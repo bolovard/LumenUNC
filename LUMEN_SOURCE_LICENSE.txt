@@ -1,0 +1,13 @@
+Lumen v1.12.2 source license
+
+This notice applies only to Lumen_v1_12_2-Source.lua.
+
+Copyright (C) 2026 Lumen project.
+
+The source file is licensed under the GNU General Public License, version 3
+only (GPL-3.0-only). The complete license terms are available at:
+
+https://www.gnu.org/licenses/gpl-3.0.html
+
+GPL-3.0 permits redistribution and modification subject to its terms,
+including preserving required notices and providing corresponding source.
