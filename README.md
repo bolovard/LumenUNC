@@ -1,8 +1,8 @@
-# Lumen v1.12.5
+# Lumen v1.12.6
 
 Executor and environment logger ENV benchmark
 
-**File:** `Lumen_v1_12_5-Source.lua`
+**File:** `Lumen_v1_12_6-Source.lua`
 
 You are free to contribute to the source code or report any bugs in it.
 
