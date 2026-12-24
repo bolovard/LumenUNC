@@ -1,5 +1,5 @@
 --[[
-    Lumen v1.12.5
+    Lumen v1.12.6
     Executor environment surface probe for executor APIs, Luau, the DataModel,
     Roblox datatypes and enums, integrity surfaces, and environment loggers,
     hooks, and proxies.
@@ -10,6 +10,19 @@
     Full license: https://www.gnu.org/licenses/gpl-3.0.html
 
     Reports: Lumen_report.json, Lumen_report.txt, and Lumen_crashlog.txt.
+
+    1.12.6 check expansion
+    ----------------------
+    - Adds 94 behavioral checks (LUMEN-T0402 through LUMEN-T0495) without
+      renumbering existing test IDs. They cover DataModel attributes, hierarchy,
+      signals, tags, tweens, Debris, camera and spatial queries; datatype
+      methods and constructors; client services and GUI layout; debug
+      traceback/info levels; Luau language and runtime libraries; GC and
+      environment isolation; closure, hook, and reflection semantics;
+      filesystem, encoding, console, Drawing, input, network, flags, FPS caps,
+      message boxes, teleport queues, and connection/signal state.
+    - Every new check exercises return values, invalid inputs, boundaries,
+      state restoration, cleanup, or observable side effects.
 
     1.12.5 runtime fixes
     --------------------
@@ -131,8 +144,8 @@
 
 local Lumen = {}
 Lumen.name = "Lumen"
-Lumen.version = "1.12.5"
-Lumen.build = "2026-12-21"
+Lumen.version = "1.12.6"
+Lumen.build = "2026-12-24"
 
  
  
@@ -1778,6 +1791,100 @@ local TEST_IDS = { version = 1, registry = {
     ['Drawing rejects proxies and spoofed values and cleardrawcache invalidates objects'] = "LUMEN-T0399",
     ['call context APIs tolerate repeated calls'] = "LUMEN-T0400",
     ['getrawmetatable(game) exposes a table while getmetatable(game) is non-nil'] = "LUMEN-T0401",
+    ['attributes validate values, expose copies, and fire change signals'] = "LUMEN-T0402",
+    ['property Changed signals fire only on real differences and reject invalid members'] = "LUMEN-T0403",
+    ['Parent reassignment updates ancestry and child signals across old and new trees'] = "LUMEN-T0404",
+    ['Destroy detaches descendants, fires Destroying once per instance, and is idempotent'] = "LUMEN-T0405",
+    ['recursive child searches honor class, name, and IsA semantics'] = "LUMEN-T0406",
+    ['typed attributes round-trip supported datatypes and reject unsupported ones'] = "LUMEN-T0407",
+    ['Camera projection helpers map world points and viewport rays consistently'] = "LUMEN-T0408",
+    ['Attachment local and world transforms follow the parent part and reject world writes'] = "LUMEN-T0409",
+    ['string.pack, string.unpack, and string.packsize round-trip typed values'] = "LUMEN-T0410",
+    ['backtick interpolation and table.move handle overlap and destination tables'] = "LUMEN-T0411",
+    ['debug.getinfo distinguishes Lua and C closures across masks and levels'] = "LUMEN-T0412",
+    ['bit32 width boundaries, rotations, fields, and counts'] = "LUMEN-T0413",
+    ['Ray ClosestPoint and Distance project points for unit, non-unit, and zero directions'] = "LUMEN-T0414",
+    ['BrickColor constructors, RGB and HSV clamping, palette lookup, and Random'] = "LUMEN-T0415",
+    ['UDim2:Lerp interpolates every field and TweenInfo equality compares values'] = "LUMEN-T0416",
+    ['getgc(true) includes environment tables and false omits them'] = "LUMEN-T0417",
+    ['filtergc matches exposed functions by predicate and enforces Limit'] = "LUMEN-T0418",
+    ['getgc observes exposed executor functions and live instances'] = "LUMEN-T0419",
+    ['getrawmetatable returns real metatables for primitives and tables'] = "LUMEN-T0420",
+    ['newcclosure and clonefunction validate inputs and preserve callable classification'] = "LUMEN-T0421",
+    ['getfenv and setfenv isolate function environments and restore them'] = "LUMEN-T0422",
+    ['getinstances and getnilinstances include live instances and exclude destroyed ones'] = "LUMEN-T0423",
+    ['setrawmetatable replaces locked metatables and rejects invalid arguments'] = "LUMEN-T0424",
+    ['getconnections returns fresh connection tables with functional fields'] = "LUMEN-T0425",
+    ['request returns structured responses for statuses, aliases, and invalid options'] = "LUMEN-T0426",
+    ['debug.traceback preserves non-string messages and includes stack frames'] = "LUMEN-T0427",
+    ['getgenv and getrenv share engine globals but isolate script globals'] = "LUMEN-T0428",
+    ['shared, _G, and getreg tables remain distinct and persistent'] = "LUMEN-T0429",
+    ['Clone duplicates attributes, properties, tags, and children independently'] = "LUMEN-T0430",
+    ['Destroy recursively tears down tagged children and leaves siblings untouched'] = "LUMEN-T0431",
+    ['CollectionService removal signals fire for each tag during Destroy and RemoveTag'] = "LUMEN-T0432",
+    ['pcall and xpcall preserve error table identity, handler results, and nil returns'] = "LUMEN-T0433",
+    ['getgenv and getrenv isolate globals while sharing the Roblox base environment'] = "LUMEN-T0434",
+    ['debug.info and debug.getinfo agree on Lua and C closure metadata and validate masks'] = "LUMEN-T0435",
+    ['newcclosure and clonefunction wrappers differ in identity and classification'] = "LUMEN-T0436",
+    ['closure predicates reject non-functions and stack hidden flags toggle independently'] = "LUMEN-T0437",
+    ['read-only members reject writes without state loss and unknown members error'] = "LUMEN-T0438",
+    ['filesystem path normalization handles separators, dot prefixes, and missing parents'] = "LUMEN-T0439",
+    ['makefolder and listfiles validate parents and return sorted direct entries'] = "LUMEN-T0440",
+    ['getcustomasset derives a deterministic rbxasset URL from the normalized path'] = "LUMEN-T0441",
+    ['base64decode rejects malformed length, characters, padding, and non-string inputs'] = "LUMEN-T0442",
+    ['crypt.hash returns raw SHA-256 digests, normalizes names, and validates algorithms'] = "LUMEN-T0443",
+    ['rconsole output helpers coerce arguments and return nil safely'] = "LUMEN-T0444",
+    ['Drawing objects expose defaults, validate property types, and reject writes after removal'] = "LUMEN-T0445",
+    ['crypt.encrypt and crypt.decrypt round-trip across explicit and generated IVs'] = "LUMEN-T0446",
+    ['Camera viewport size is read-only and projection responds to FOV, pose, and validation'] = "LUMEN-T0447",
+    ['GuiObject AbsoluteSize and AbsolutePosition follow anchors, parent layout, and resize'] = "LUMEN-T0448",
+    ['TextService GetTextSize computes line metrics, wrapping, and rejects invalid inputs'] = "LUMEN-T0449",
+    ['ScreenGui Enabled and Frame Visible defaults emit Changed signals only on real changes'] = "LUMEN-T0450",
+    ['Part properties round-trip and CanQuery controls workspace spatial visibility'] = "LUMEN-T0451",
+    ['hookfunction rejects invalid arguments and restores a wrapped slot'] = "LUMEN-T0452",
+    ['getscripts, getrunningscripts, and getloadedmodules filter by script class and Destroy'] = "LUMEN-T0453",
+    ['connection Enable, Disable, Disconnect, Fire, and Defer control delivery'] = "LUMEN-T0454",
+    ['base64 round-trips all 256 bytes and honors padding boundaries and aliases'] = "LUMEN-T0455",
+    ['hooked wrappers forward varargs, multiple returns, and nil values'] = "LUMEN-T0456",
+    ['newcclosure forwards yields, errors, nil returns, and reports closure kind'] = "LUMEN-T0457",
+    ['clonefunction preserves varargs, multiple returns, and C/Lua classification'] = "LUMEN-T0458",
+    ['isfunctionhooked, restorefunction, and getcallbackvalue track a single hook lifecycle'] = "LUMEN-T0459",
+    ['hooking one wrapper leaves unrelated wrappers unchanged and newcclosure replaces calls'] = "LUMEN-T0460",
+    ['getfflag, setfflag, and getfflagtype validate inputs and preserve flag types'] = "LUMEN-T0461",
+    ['getnilinstances tracks reparenting and cloned instances'] = "LUMEN-T0462",
+    ['firesignal forwards arguments and replicatesignal fires zero arguments with validation'] = "LUMEN-T0463",
+    ['script list functions stay duplicate-free, consistent, and drop destroyed scripts'] = "LUMEN-T0464",
+    ['getnamecallmethod and setnamecallmethod round-trip while hookmetamethod swaps table metamethods'] = "LUMEN-T0465",
+    ['loadfile compiles chunks and dofile executes them with error propagation'] = "LUMEN-T0466",
+    ['crypt.hmac matches RFC SHA-256 vectors and rejects unsupported algorithms'] = "LUMEN-T0467",
+    ['crypt.generatebytes and crypt.random honor requested byte counts and validation'] = "LUMEN-T0468",
+    ['crypt.generatekey returns base64 keys sized by requested byte count'] = "LUMEN-T0469",
+    ['Drawing.new supports every render kind and render property reflection validates objects'] = "LUMEN-T0470",
+    ['setfpscap validates finite non-negative values and getfpscap reflects updates'] = "LUMEN-T0471",
+    ['messagebox returns MessageboxResult.Ok and aliases MessageBox identically'] = "LUMEN-T0472",
+    ['queue_on_teleport validates strings and clearqueueonteleport resets safely'] = "LUMEN-T0473",
+    ['keypress and keyrelease deliver read-only InputObjects to UserInputService signals'] = "LUMEN-T0474",
+    ['request normalizes methods, echoes bodies and headers, and JSON helpers round-trip'] = "LUMEN-T0475",
+    ['CollectionService tags are idempotent, signal changes, and exclude destroyed instances'] = "LUMEN-T0476",
+    ['TweenService creates tweens, applies goals on Play, and signals completion'] = "LUMEN-T0477",
+    ['Debris validates lifetimes and destroys items on schedule'] = "LUMEN-T0478",
+    ['CollectionService tracks multiple instances, multiple tags, signals, and argument validation'] = "LUMEN-T0479",
+    ['TweenService:GetValue clamps alpha, evaluates styles, and validates enums'] = "LUMEN-T0480",
+    ['Debris resets timers on re-add and rejects invalid instances or lifetimes'] = "LUMEN-T0481",
+    ['Model pivots transform descendant BaseParts and bounding boxes span parts'] = "LUMEN-T0482",
+    ['Lighting:SetMinutesAfterMidnight wraps values and restores valid state'] = "LUMEN-T0483",
+    ['Sound play, pause, resume, and stop manage flags, events, and TimePosition'] = "LUMEN-T0484",
+    ['Workspace spatial queries filter, scale, and clamp hits and surfaces'] = "LUMEN-T0485",
+    ['UserInputService connections support firesignal, replicatesignal, Disable, Enable, Fire, and Defer'] = "LUMEN-T0486",
+    ['Players LocalPlayer, GetPlayers, character lookup, and join/leave signals behave'] = "LUMEN-T0487",
+    ['BindableEvent, BindableFunction, RemoteEvent, and RemoteFunction follow invocation contracts'] = "LUMEN-T0488",
+    ['utf8 validates malformed sequences, offsets, and codepoints'] = "LUMEN-T0489",
+    ['buffer read/write operations round-trip and reject out-of-bounds access'] = "LUMEN-T0490",
+    ['coroutine.close finalizes suspended coroutines and preserves error status'] = "LUMEN-T0491",
+    ['os.date and os.time convert date fields and reject invalid specifiers'] = "LUMEN-T0492",
+    ['debug.info reports function metadata and rejects invalid options'] = "LUMEN-T0493",
+    ['Random cloning reproduces state and methods stay within bounds'] = "LUMEN-T0494",
+    ['RunService Heartbeat reports consistent frame timestamps and deltas with multiple listeners'] = "LUMEN-T0495",
 } }
 
 TEST_IDS.get = function(name)
@@ -2451,120 +2558,120 @@ end
 -- checks ("benchmark: loadstring unavailable" is excluded from inventory
 -- matching) should not be linked as API-level manifest tests.
 local API_MANIFEST = {
-    { name = "appendfile", context = "Executor", required = true, tests = {"appendfile appends to an existing file", "writefile rejects dangerous extensions and appendfile/loadfile handle data and arguments"} },
+    { name = "appendfile", context = "Executor", required = true, tests = { "appendfile appends to an existing file", "writefile rejects dangerous extensions and appendfile/loadfile handle data and arguments", "filesystem path normalization handles separators, dot prefixes, and missing parents" } },
     { name = "Axes", context = "Roblox client/Studio", required = true, tests = { "documented Axes and Faces datatypes work" } },
-    { name = "base64decode", context = "Executor", required = true, tests = { "base64decode matches RFC 4648 vectors" } },
-    { name = "base64encode", context = "Executor", required = true, tests = {"base64encode matches RFC 4648 vectors", "crypt.base64encode/decode agree with base64encode/decode", "base64encode of long input has no trailing newline and round-trips"} },
-    { name = "BrickColor", context = "Roblox client/Studio", required = true, tests = { "BrickColor constructors" } },
-    { name = "cache.invalidate", context = "Executor", required = true, tests = {"cache identity APIs round-trip", "cache.invalidate removes the instance from the registry until reacquired", "cache.iscached is false after invalidate and true for a cached instance"} },
-    { name = "cache.iscached", context = "Executor", required = true, tests = {"cache identity APIs round-trip", "cache.iscached is false after invalidate and true for a cached instance"} },
+    { name = "base64decode", context = "Executor", required = true, tests = { "base64decode matches RFC 4648 vectors", "base64decode rejects malformed length, characters, padding, and non-string inputs", "base64 round-trips all 256 bytes and honors padding boundaries and aliases", "crypt.generatekey returns base64 keys sized by requested byte count" } },
+    { name = "base64encode", context = "Executor", required = true, tests = { "base64encode matches RFC 4648 vectors", "crypt.base64encode/decode agree with base64encode/decode", "base64encode of long input has no trailing newline and round-trips", "base64decode rejects malformed length, characters, padding, and non-string inputs", "base64 round-trips all 256 bytes and honors padding boundaries and aliases", "crypt.generatekey returns base64 keys sized by requested byte count" } },
+    { name = "BrickColor", context = "Roblox client/Studio", required = true, tests = { "BrickColor constructors", "BrickColor constructors, RGB and HSV clamping, palette lookup, and Random" } },
+    { name = "cache.invalidate", context = "Executor", required = true, tests = { "cache identity APIs round-trip", "cache.invalidate removes the instance from the registry until reacquired", "cache.iscached is false after invalidate and true for a cached instance" } },
+    { name = "cache.iscached", context = "Executor", required = true, tests = { "cache identity APIs round-trip", "cache.iscached is false after invalidate and true for a cached instance" } },
     { name = "cache.replace", context = "Executor", required = true, tests = { "cache identity APIs round-trip" } },
     { name = "CFrame", context = "Roblox client/Studio", required = true, tests = { "CFrame.new constructors", "CFrame components and vectors", "CFrame inverse and multiplication", "CFrame Lerp and Orthonormalize", "CFrame ToWorldSpace/ToObjectSpace", "CFrame PointToWorldSpace/VectorToWorldSpace", "CFrame ToEulerAngles and ToAxisAngle", "CFrame FuzzyEq", "vector, CFrame, and UI datatypes cover their core variants" } },
-    { name = "checkcaller", context = "Executor", required = true, tests = {"checkcaller is true on the executor thread", "call context APIs tolerate repeated calls"} },
-    { name = "checkclosure", context = "Executor", required = true, tests = { "iscclosure and islclosure distinguish closures" } },
-    { name = "cleardrawcache", context = "Executor", required = true, tests = {"cleardrawcache is exposed as a callable", "Drawing rejects proxies and spoofed values and cleardrawcache invalidates objects"} },
-    { name = "clonefunction", context = "Executor", required = true, tests = {"clonefunction creates an independent callable", "clonefunction preserves environment and stays independent of later hooks"} },
-    { name = "cloneref", context = "Executor", required = true, tests = {"cloneref and compareinstances preserve identity semantics", "cloneref and compareinstances share instance state", "cloneref preserves type and traverses the game tree", "compareinstances resolves nested cloneref aliases and rejects Instance clones"} },
-    { name = "Color3", context = "Roblox client/Studio", required = true, tests = { "Color3 constructors and components", "Color3 Lerp and toHSV" } },
+    { name = "checkcaller", context = "Executor", required = true, tests = { "checkcaller is true on the executor thread", "call context APIs tolerate repeated calls" } },
+    { name = "checkclosure", context = "Executor", required = true, tests = { "iscclosure and islclosure distinguish closures", "newcclosure and clonefunction validate inputs and preserve callable classification", "newcclosure and clonefunction wrappers differ in identity and classification", "closure predicates reject non-functions and stack hidden flags toggle independently", "newcclosure forwards yields, errors, nil returns, and reports closure kind" } },
+    { name = "cleardrawcache", context = "Executor", required = true, tests = { "cleardrawcache is exposed as a callable", "Drawing rejects proxies and spoofed values and cleardrawcache invalidates objects" } },
+    { name = "clonefunction", context = "Executor", required = true, tests = { "clonefunction creates an independent callable", "clonefunction preserves environment and stays independent of later hooks", "newcclosure and clonefunction validate inputs and preserve callable classification", "newcclosure and clonefunction wrappers differ in identity and classification", "closure predicates reject non-functions and stack hidden flags toggle independently", "clonefunction preserves varargs, multiple returns, and C/Lua classification" } },
+    { name = "cloneref", context = "Executor", required = true, tests = { "cloneref and compareinstances preserve identity semantics", "cloneref and compareinstances share instance state", "cloneref preserves type and traverses the game tree", "compareinstances resolves nested cloneref aliases and rejects Instance clones" } },
+    { name = "Color3", context = "Roblox client/Studio", required = true, tests = { "Color3 constructors and components", "Color3 Lerp and toHSV", "BrickColor constructors, RGB and HSV clamping, palette lookup, and Random" } },
     { name = "ColorSequence", context = "Roblox client/Studio", required = true, tests = { "ColorSequence and Keypoints" } },
     { name = "ColorSequenceKeypoint", context = "Roblox client/Studio", required = true, tests = { "ColorSequence and Keypoints" } },
-    { name = "compareinstances", context = "Executor", required = true, tests = {"cloneref and compareinstances preserve identity semantics", "cloneref and compareinstances share instance state", "cloneref preserves type and traverses the game tree", "compareinstances resolves nested cloneref aliases and rejects Instance clones"} },
-    { name = "crypt.base64decode", context = "Executor", required = true, tests = { "crypt.base64encode/decode agree with base64encode/decode" } },
-    { name = "crypt.base64encode", context = "Executor", required = true, tests = { "crypt.base64encode/decode agree with base64encode/decode" } },
-    { name = "crypt.decrypt", context = "Executor", required = true, tests = { "crypt.encrypt/crypt.decrypt round-trip" } },
-    { name = "crypt.encrypt", context = "Executor", required = true, tests = { "crypt.encrypt/crypt.decrypt round-trip", "crypt.encrypt output depends on key" } },
-    { name = "crypt.generatebytes", context = "Executor", required = true, tests = { "crypt.generatebytes produces fresh output of the requested size" } },
-    { name = "crypt.generatekey", context = "Executor", required = true, tests = { "crypt.generatekey returns distinct non-empty keys" } },
-    { name = "crypt.hash", context = "Executor", required = true, tests = { "crypt.hash matches known-answer vectors", "crypt.hash is deterministic and input-sensitive" } },
+    { name = "compareinstances", context = "Executor", required = true, tests = { "cloneref and compareinstances preserve identity semantics", "cloneref and compareinstances share instance state", "cloneref preserves type and traverses the game tree", "compareinstances resolves nested cloneref aliases and rejects Instance clones" } },
+    { name = "crypt.base64decode", context = "Executor", required = true, tests = { "crypt.base64encode/decode agree with base64encode/decode", "base64 round-trips all 256 bytes and honors padding boundaries and aliases" } },
+    { name = "crypt.base64encode", context = "Executor", required = true, tests = { "crypt.base64encode/decode agree with base64encode/decode", "base64 round-trips all 256 bytes and honors padding boundaries and aliases" } },
+    { name = "crypt.decrypt", context = "Executor", required = true, tests = { "crypt.encrypt/crypt.decrypt round-trip", "crypt.encrypt and crypt.decrypt round-trip across explicit and generated IVs" } },
+    { name = "crypt.encrypt", context = "Executor", required = true, tests = { "crypt.encrypt/crypt.decrypt round-trip", "crypt.encrypt output depends on key", "crypt.encrypt and crypt.decrypt round-trip across explicit and generated IVs" } },
+    { name = "crypt.generatebytes", context = "Executor", required = true, tests = { "crypt.generatebytes produces fresh output of the requested size", "crypt.generatebytes and crypt.random honor requested byte counts and validation" } },
+    { name = "crypt.generatekey", context = "Executor", required = true, tests = { "crypt.generatekey returns distinct non-empty keys", "crypt.generatekey returns base64 keys sized by requested byte count" } },
+    { name = "crypt.hash", context = "Executor", required = true, tests = { "crypt.hash matches known-answer vectors", "crypt.hash is deterministic and input-sensitive", "crypt.hash returns raw SHA-256 digests, normalizes names, and validates algorithms" } },
     { name = "DateTime", context = "Roblox client/Studio", required = true, tests = { "DateTime construction and methods", "DateTime pcall surface is not faked" } },
-    { name = "debug", context = "Luau runtime", required = true, tests = { "debug.info reports source and line", "debug.traceback contains a stack trace", "debug profile and memory category calls", "debug.info reports correct line numbers", "debug.info source distinguishes C and Lua", "rich debug reflection APIs expose closure metadata", "debug traceback and source remain available", "debug library is not replaced by a logging proxy", "debug library is a populated table", "debug.info / debug.getinfo report function metadata", "debug.traceback produces a usable stack string", "debug.getlocal / setlocal inspect call-frame locals", "debug.getupvalue / setupvalue / getupvalues round-trip", "debug.getconstant / setconstant / getconstants round-trip", "debug.getstack / setstack read and write frame slots", "debug.getproto / getprotos inspect nested closures", "debug.sethook / gethook install and clear a hook", "debug.getregistry returns a table", "debug.getmetatable / setmetatable operate on tables", "debug.getfenv / setfenv control a function environment", "debug.getuservalue / setuservalue on userdata", "debug.profilebegin / profileend and memory categories", "debug library members are stable across repeated access" } },
-    { name = "debug.getconstant", context = "Executor", required = true, tests = {"debug.getconstant / setconstant / getconstants round-trip", "rich debug reflection APIs expose closure metadata", "debug constant and upvalue APIs reject invalid arguments"} },
-    { name = "debug.getconstants", context = "Executor", required = true, tests = {"rich debug reflection APIs expose closure metadata", "debug constant and upvalue APIs reject invalid arguments"} },
-    { name = "debug.getinfo", context = "Executor", required = true, tests = {"debug.info / debug.getinfo report function metadata", "rich debug reflection APIs expose closure metadata", "debug.getinfo reports typed fields for a Lua function"} },
-    { name = "debug.getproto", context = "Executor", required = true, tests = {"debug.getproto / getprotos inspect nested closures", "rich debug reflection APIs expose closure metadata", "debug.getproto rejects invalid indices and inactive protos are not callable"} },
+    { name = "debug", context = "Luau runtime", required = true, tests = { "debug.info reports source and line", "debug.traceback contains a stack trace", "debug profile and memory category calls", "debug.info reports correct line numbers", "debug.info source distinguishes C and Lua", "rich debug reflection APIs expose closure metadata", "debug traceback and source remain available", "debug library is not replaced by a logging proxy", "debug library is a populated table", "debug.info / debug.getinfo report function metadata", "debug.traceback produces a usable stack string", "debug.getlocal / setlocal inspect call-frame locals", "debug.getupvalue / setupvalue / getupvalues round-trip", "debug.getconstant / setconstant / getconstants round-trip", "debug.getstack / setstack read and write frame slots", "debug.getproto / getprotos inspect nested closures", "debug.sethook / gethook install and clear a hook", "debug.getregistry returns a table", "debug.getmetatable / setmetatable operate on tables", "debug.getfenv / setfenv control a function environment", "debug.getuservalue / setuservalue on userdata", "debug.profilebegin / profileend and memory categories", "debug library members are stable across repeated access", "debug.getinfo distinguishes Lua and C closures across masks and levels", "debug.traceback preserves non-string messages and includes stack frames", "debug.info and debug.getinfo agree on Lua and C closure metadata and validate masks", "debug.info reports function metadata and rejects invalid options" } },
+    { name = "debug.getconstant", context = "Executor", required = true, tests = { "debug.getconstant / setconstant / getconstants round-trip", "rich debug reflection APIs expose closure metadata", "debug constant and upvalue APIs reject invalid arguments" } },
+    { name = "debug.getconstants", context = "Executor", required = true, tests = { "rich debug reflection APIs expose closure metadata", "debug constant and upvalue APIs reject invalid arguments" } },
+    { name = "debug.getinfo", context = "Executor", required = true, tests = { "debug.info / debug.getinfo report function metadata", "rich debug reflection APIs expose closure metadata", "debug.getinfo reports typed fields for a Lua function", "debug.getinfo distinguishes Lua and C closures across masks and levels", "debug.info and debug.getinfo agree on Lua and C closure metadata and validate masks", "debug.info reports function metadata and rejects invalid options" } },
+    { name = "debug.getproto", context = "Executor", required = true, tests = { "debug.getproto / getprotos inspect nested closures", "rich debug reflection APIs expose closure metadata", "debug.getproto rejects invalid indices and inactive protos are not callable" } },
     { name = "debug.getprotos", context = "Executor", required = true, tests = { "rich debug reflection APIs expose closure metadata" } },
-    { name = "debug.getstack", context = "Executor", required = true, tests = {"debug.getstack / setstack read and write frame slots", "rich debug reflection APIs expose closure metadata", "debug.getstack reads a foreign thread frame and rejects huge indices"} },
+    { name = "debug.getstack", context = "Executor", required = true, tests = { "debug.getstack / setstack read and write frame slots", "rich debug reflection APIs expose closure metadata", "debug.getstack reads a foreign thread frame and rejects huge indices" } },
     { name = "debug.getupvalue", context = "Executor", required = true, tests = { "debug.getupvalue / setupvalue / getupvalues round-trip", "rich debug reflection APIs expose closure metadata" } },
     { name = "debug.getupvalues", context = "Executor", required = true, tests = { "rich debug reflection APIs expose closure metadata" } },
     { name = "debug.setconstant", context = "Executor", required = true, tests = { "rich debug reflection APIs expose closure metadata" } },
     { name = "debug.setstack", context = "Executor", required = true, tests = { "rich debug reflection APIs expose closure metadata" } },
-    { name = "debug.setupvalue", context = "Executor", required = true, tests = {"rich debug reflection APIs expose closure metadata", "debug constant and upvalue APIs reject invalid arguments"} },
-    { name = "decompile", context = "Executor", required = true, tests = {"decompile returns source for a script", "decompile output recompiles"} },
+    { name = "debug.setupvalue", context = "Executor", required = true, tests = { "rich debug reflection APIs expose closure metadata", "debug constant and upvalue APIs reject invalid arguments" } },
+    { name = "decompile", context = "Executor", required = true, tests = { "decompile returns source for a script", "decompile output recompiles" } },
     { name = "delfile", context = "Executor", required = true, tests = { "delfile removes a file" } },
-    { name = "delfolder", context = "Executor", required = true, tests = { "makefolder/isfolder/delfolder lifecycle" } },
-    { name = "dofile", context = "Executor", required = true, tests = { "dofile executes a file immediately" } },
-    { name = "Drawing", context = "Executor", required = true, tests = { "Drawing.new creates a Line", "Drawing.new creates a Text object", "Drawing.new creates Circle/Square/Image/Quad/Triangle", "Drawing properties reject invalid types", "Drawing:Destroy removes the object", "Drawing.Fonts exposes standard font constants", "Drawing render-object helpers are consistent", "isrenderobj and render properties work on Drawing objects", "cleardrawcache is exposed as a callable", "Drawing rejects proxies and spoofed values and cleardrawcache invalidates objects" } },
+    { name = "delfolder", context = "Executor", required = true, tests = { "makefolder/isfolder/delfolder lifecycle", "makefolder and listfiles validate parents and return sorted direct entries" } },
+    { name = "dofile", context = "Executor", required = true, tests = { "dofile executes a file immediately", "loadfile compiles chunks and dofile executes them with error propagation" } },
+    { name = "Drawing", context = "Executor", required = true, tests = { "Drawing.new creates a Line", "Drawing.new creates a Text object", "Drawing.new creates Circle/Square/Image/Quad/Triangle", "Drawing properties reject invalid types", "Drawing:Destroy removes the object", "Drawing.Fonts exposes standard font constants", "Drawing render-object helpers are consistent", "isrenderobj and render properties work on Drawing objects", "cleardrawcache is exposed as a callable", "Drawing rejects proxies and spoofed values and cleardrawcache invalidates objects", "Drawing objects expose defaults, validate property types, and reject writes after removal", "Drawing.new supports every render kind and render property reflection validates objects" } },
     { name = "Drawing.Fonts", context = "Executor", required = true, tests = { "Drawing.Fonts exposes standard font constants" } },
     { name = "Enum", context = "Roblox client/Studio", required = true, tests = { "Enum:GetEnums returns all enum types", "Enum round-trip: every item of every enum", "Enum lookups reject unknown names and values", "Enum identity: stable item values", "Enum iteration and GetEnumItems", "curated enum coverage" } },
     { name = "Faces", context = "Roblox client/Studio", required = true, tests = { "documented Axes and Faces datatypes work" } },
-    { name = "filtergc", context = "Executor", required = true, tests = {"filtergc returns filtered collections", "filtergc accepts structured function filter options", "filtergc default options return a table and returnOne returns the function", "filtergc matches tables and functions by keys, values, hash, and NaN constants"} },
-    { name = "fireclickdetector", context = "Executor", required = true, tests = {"fireclickdetector fires MouseClick", "fireclickdetector is callable when ClickDetector exists", "fireclickdetector fires unparented detectors and selects events by third argument"} },
+    { name = "filtergc", context = "Executor", required = true, tests = { "filtergc returns filtered collections", "filtergc accepts structured function filter options", "filtergc default options return a table and returnOne returns the function", "filtergc matches tables and functions by keys, values, hash, and NaN constants", "filtergc matches exposed functions by predicate and enforces Limit" } },
+    { name = "fireclickdetector", context = "Executor", required = true, tests = { "fireclickdetector fires MouseClick", "fireclickdetector is callable when ClickDetector exists", "fireclickdetector fires unparented detectors and selects events by third argument" } },
     { name = "fireproximityprompt", context = "Executor", required = true, tests = { "fireproximityprompt fires Triggered", "fireproximityprompt is callable when ProximityPrompt exists" } },
-    { name = "firesignal", context = "Executor", required = true, tests = {"firesignal invokes a connected callback with arguments", "firesignal invokes connected callbacks", "firesignal forwards arguments to GUI and property signals without leaking the caller"} },
-    { name = "firetouchinterest", context = "Executor", required = true, tests = {"firetouchinterest fires Touched", "firetouchinterest synthesizes contact at a distance"} },
+    { name = "firesignal", context = "Executor", required = true, tests = { "firesignal invokes a connected callback with arguments", "firesignal invokes connected callbacks", "firesignal forwards arguments to GUI and property signals without leaking the caller", "firesignal forwards arguments and replicatesignal fires zero arguments with validation", "UserInputService connections support firesignal, replicatesignal, Disable, Enable, Fire, and Defer" } },
+    { name = "firetouchinterest", context = "Executor", required = true, tests = { "firetouchinterest fires Touched", "firetouchinterest synthesizes contact at a distance" } },
     { name = "Font", context = "Roblox client/Studio", required = true, tests = { "Drawing.Fonts exposes standard font constants", "Font construction" } },
     { name = "game", context = "Roblox client/Studio", required = true, tests = { "getrenv returns the game environment", "executor environment is isolated from the game", "game:HttpGet returns the response body", "game metatable proxies are detectable", "pairs/ipairs on game and Instance are consistent", "game:GetService returns valid services", "game:GetService returns same instance on repeated calls", "game:GetService errors for invalid names", "executor and game globals are numerically distinguishable" } },
     { name = "getactors", context = "Executor", required = true, tests = { "getactors and runonactor handle Actor threads" } },
-    { name = "getcallbackvalue", context = "Executor", required = true, tests = {"getcallbackvalue returns a stored callback", "getcallbackvalue reads BindableFunction.OnInvoke", "getcallbackvalue rejects invalid instances and returns the assigned callback"} },
-    { name = "getcallingscript", context = "Executor", required = true, tests = {"getcallingscript returns nil or a BaseScript", "call context APIs tolerate repeated calls"} },
+    { name = "getcallbackvalue", context = "Executor", required = true, tests = { "getcallbackvalue returns a stored callback", "getcallbackvalue reads BindableFunction.OnInvoke", "getcallbackvalue rejects invalid instances and returns the assigned callback", "isfunctionhooked, restorefunction, and getcallbackvalue track a single hook lifecycle" } },
+    { name = "getcallingscript", context = "Executor", required = true, tests = { "getcallingscript returns nil or a BaseScript", "call context APIs tolerate repeated calls" } },
     { name = "getclipboard", context = "Executor", required = false, tests = { "setclipboard/getclipboard round-trip" } },
-    { name = "getconnections", context = "Executor", required = true, tests = {"getconnections exposes a live connection", "getconnections returns an empty list for a fresh signal", "getconnections returns live connections", "getconnections exposes lifecycle, C, and foreign connection state", "connection Fire preserves binary arguments and hides the caller"} },
+    { name = "getconnections", context = "Executor", required = true, tests = { "getconnections exposes a live connection", "getconnections returns an empty list for a fresh signal", "getconnections returns live connections", "getconnections exposes lifecycle, C, and foreign connection state", "connection Fire preserves binary arguments and hides the caller", "getconnections returns fresh connection tables with functional fields", "connection Enable, Disable, Disconnect, Fire, and Defer control delivery", "UserInputService connections support firesignal, replicatesignal, Disable, Enable, Fire, and Defer" } },
     { name = "getconstant", context = "Executor", required = true, tests = { "getconstant/setconstant read and write literals", "debug.getconstant / setconstant / getconstants round-trip" } },
     { name = "getconstants", context = "Executor", required = true, tests = { "getconstants exposes literals in a function", "debug.getconstant / setconstant / getconstants round-trip" } },
-    { name = "getcustomasset", context = "Executor", required = true, tests = { "getcustomasset maps a file to an asset URL" } },
+    { name = "getcustomasset", context = "Executor", required = true, tests = { "getcustomasset maps a file to an asset URL", "getcustomasset derives a deterministic rbxasset URL from the normalized path" } },
     { name = "getexecutor", context = "Executor", required = false, tests = { "getexecutorname and getexecutor alias identifyexecutor" } },
     { name = "getexecutorname", context = "Executor", required = true, tests = { "getexecutorname and getexecutor alias identifyexecutor" } },
-    { name = "getfenv", context = "Luau runtime", required = true, tests = { "getfenv(0) is an environment table", "setfenv/getfenv control a function environment", "getfenv returns usable environments", "setfenv/getfenv(0) does not leak into other closures", "debug.getfenv / setfenv control a function environment" } },
-    { name = "getfpscap", context = "Executor", required = true, tests = { "getfpscap and setfpscap read and restore the frame cap" } },
-    { name = "getfunctionhash", context = "Executor", required = true, tests = {"getfunctionhash is stable and discriminates", "getfunctionhash is stable for identical bytecode", "getfunctionhash discriminates vararg, instructions, and empty functions"} },
-    { name = "getgc", context = "Executor", required = true, tests = {"getgc returns live values", "getgc includes closures created by this script", "getgc can observe a just-created closure", "silent logger does not change function identity under getgc", "getgc(true) contains function, table, and userdata values"} },
-    { name = "getgenv", context = "Executor", required = true, tests = {"getgenv returns a table", "getgenv persists globals", "getgenv exposes the DataModel", "getgenv returns the same table on every call", "getgenv table identity is stable across calls", "getgenv shares globals with the current environment but not its function env"} },
-    { name = "gethiddenproperty", context = "Executor", required = true, tests = {"gethiddenproperty and sethiddenproperty round-trip", "gethiddenproperty reads specific hidden values and rejects invalid names"} },
-    { name = "gethui", context = "Executor", required = true, tests = {"gethui returns a hidden UI container", "gethui returns a container suitable for UI", "gethui returns a stable hidden container outside CoreGui"} },
+    { name = "getfenv", context = "Luau runtime", required = true, tests = { "getfenv(0) is an environment table", "setfenv/getfenv control a function environment", "getfenv returns usable environments", "setfenv/getfenv(0) does not leak into other closures", "debug.getfenv / setfenv control a function environment", "getfenv and setfenv isolate function environments and restore them" } },
+    { name = "getfpscap", context = "Executor", required = true, tests = { "getfpscap and setfpscap read and restore the frame cap", "hooking one wrapper leaves unrelated wrappers unchanged and newcclosure replaces calls", "setfpscap validates finite non-negative values and getfpscap reflects updates" } },
+    { name = "getfunctionhash", context = "Executor", required = true, tests = { "getfunctionhash is stable and discriminates", "getfunctionhash is stable for identical bytecode", "getfunctionhash discriminates vararg, instructions, and empty functions" } },
+    { name = "getgc", context = "Executor", required = true, tests = { "getgc returns live values", "getgc includes closures created by this script", "getgc can observe a just-created closure", "silent logger does not change function identity under getgc", "getgc(true) contains function, table, and userdata values", "getgc(true) includes environment tables and false omits them", "getgc observes exposed executor functions and live instances" } },
+    { name = "getgenv", context = "Executor", required = true, tests = { "getgenv returns a table", "getgenv persists globals", "getgenv exposes the DataModel", "getgenv returns the same table on every call", "getgenv table identity is stable across calls", "getgenv shares globals with the current environment but not its function env", "getgenv and getrenv share engine globals but isolate script globals", "shared, _G, and getreg tables remain distinct and persistent", "getgenv and getrenv isolate globals while sharing the Roblox base environment" } },
+    { name = "gethiddenproperty", context = "Executor", required = true, tests = { "gethiddenproperty and sethiddenproperty round-trip", "gethiddenproperty reads specific hidden values and rejects invalid names" } },
+    { name = "gethui", context = "Executor", required = true, tests = { "gethui returns a hidden UI container", "gethui returns a container suitable for UI", "gethui returns a stable hidden container outside CoreGui" } },
     { name = "gethwid", context = "Executor", required = true, tests = { "gethwid returns a stable non-empty identifier" } },
-    { name = "getinstances", context = "Executor", required = true, tests = { "getinstances includes a newly parented instance", "getinstances returns a table containing live instances" } },
-    { name = "getloadedmodules", context = "Executor", required = true, tests = {"getloadedmodules returns ModuleScripts", "getloadedmodules returns no duplicate modules"} },
-    { name = "getnamecallmethod", context = "Executor", required = true, tests = {"getnamecallmethod is callable outside namecall", "namecall hook observes and forwards GetService", "call context APIs tolerate repeated calls"} },
-    { name = "getnilinstances", context = "Executor", required = true, tests = { "getnilinstances includes an unparented instance", "getnilinstances includes unparented instances" } },
+    { name = "getinstances", context = "Executor", required = true, tests = { "getinstances includes a newly parented instance", "getinstances returns a table containing live instances", "getinstances and getnilinstances include live instances and exclude destroyed ones", "getnilinstances tracks reparenting and cloned instances", "script list functions stay duplicate-free, consistent, and drop destroyed scripts" } },
+    { name = "getloadedmodules", context = "Executor", required = true, tests = { "getloadedmodules returns ModuleScripts", "getloadedmodules returns no duplicate modules", "getscripts, getrunningscripts, and getloadedmodules filter by script class and Destroy", "script list functions stay duplicate-free, consistent, and drop destroyed scripts" } },
+    { name = "getnamecallmethod", context = "Executor", required = true, tests = { "getnamecallmethod is callable outside namecall", "namecall hook observes and forwards GetService", "call context APIs tolerate repeated calls", "getnamecallmethod and setnamecallmethod round-trip while hookmetamethod swaps table metamethods" } },
+    { name = "getnilinstances", context = "Executor", required = true, tests = { "getnilinstances includes an unparented instance", "getnilinstances includes unparented instances", "getinstances and getnilinstances include live instances and exclude destroyed ones", "getnilinstances tracks reparenting and cloned instances" } },
     { name = "getobjects", context = "Executor", required = false, tests = { "getobjects loads or validates asset requests" } },
     { name = "getproto", context = "Executor", required = true, tests = { "getproto/getprotos inspect nested closures", "debug.getproto / getprotos inspect nested closures" } },
     { name = "getprotos", context = "Executor", required = true, tests = { "getproto/getprotos inspect nested closures", "debug.getproto / getprotos inspect nested closures" } },
-    { name = "getrawmetatable", context = "Executor", required = true, tests = {"getrawmetatable returns the real table metatable", "getrawmetatable exposes the DataModel metatable", "getrawmetatable exposes a distinct metatable for locked tables", "getrawmetatable(game) exposes a table while getmetatable(game) is non-nil"} },
-    { name = "getreg", context = "Executor", required = true, tests = { "getreg returns a populated registry" } },
-    { name = "getrenderproperty", context = "Executor", required = true, tests = {"isrenderobj and render properties work on Drawing objects", "Drawing render-object helpers are consistent", "Drawing render properties round-trip exact values"} },
-    { name = "getrenv", context = "Executor", required = true, tests = {"getrenv returns the game environment", "getrenv exposes _G and stable primitive members distinct from getgenv"} },
-    { name = "getrunningscripts", context = "Executor", required = true, tests = { "getrunningscripts returns BaseScripts" } },
-    { name = "getscriptbytecode", context = "Executor", required = true, tests = {"getscriptbytecode returns bytecode", "getscriptbytecode returns bytecode with a valid header byte"} },
+    { name = "getrawmetatable", context = "Executor", required = true, tests = { "getrawmetatable returns the real table metatable", "getrawmetatable exposes the DataModel metatable", "getrawmetatable exposes a distinct metatable for locked tables", "getrawmetatable(game) exposes a table while getmetatable(game) is non-nil", "getrawmetatable returns real metatables for primitives and tables", "setrawmetatable replaces locked metatables and rejects invalid arguments", "getnamecallmethod and setnamecallmethod round-trip while hookmetamethod swaps table metamethods" } },
+    { name = "getreg", context = "Executor", required = true, tests = { "getreg returns a populated registry", "shared, _G, and getreg tables remain distinct and persistent" } },
+    { name = "getrenderproperty", context = "Executor", required = true, tests = { "isrenderobj and render properties work on Drawing objects", "Drawing render-object helpers are consistent", "Drawing render properties round-trip exact values", "Drawing.new supports every render kind and render property reflection validates objects" } },
+    { name = "getrenv", context = "Executor", required = true, tests = { "getrenv returns the game environment", "getrenv exposes _G and stable primitive members distinct from getgenv", "getgenv and getrenv share engine globals but isolate script globals", "getgenv and getrenv isolate globals while sharing the Roblox base environment" } },
+    { name = "getrunningscripts", context = "Executor", required = true, tests = { "getrunningscripts returns BaseScripts", "getscripts, getrunningscripts, and getloadedmodules filter by script class and Destroy", "script list functions stay duplicate-free, consistent, and drop destroyed scripts" } },
+    { name = "getscriptbytecode", context = "Executor", required = true, tests = { "getscriptbytecode returns bytecode", "getscriptbytecode returns bytecode with a valid header byte" } },
     { name = "getscriptclosure", context = "Executor", required = true, tests = { "getscriptclosure returns a Lua closure" } },
     { name = "getscriptfromthread", context = "Executor", required = true, tests = { "getscriptfromthread returns the script for the running thread" } },
-    { name = "getscripthash", context = "Executor", required = true, tests = {"getscripthash returns a SHA-384 digest for compiled scripts", "getscripthash changes with source and hashes client scripts"} },
-    { name = "getscripts", context = "Executor", required = true, tests = {"getscripts includes a Script instance", "getscripts excludes CoreGui and CorePackages descendants"} },
-    { name = "getsenv", context = "Executor", required = true, tests = {"getsenv reads an active script environment", "getsenv returns a stable environment carrying the script global"} },
+    { name = "getscripthash", context = "Executor", required = true, tests = { "getscripthash returns a SHA-384 digest for compiled scripts", "getscripthash changes with source and hashes client scripts" } },
+    { name = "getscripts", context = "Executor", required = true, tests = { "getscripts includes a Script instance", "getscripts excludes CoreGui and CorePackages descendants", "getscripts, getrunningscripts, and getloadedmodules filter by script class and Destroy", "script list functions stay duplicate-free, consistent, and drop destroyed scripts" } },
+    { name = "getsenv", context = "Executor", required = true, tests = { "getsenv reads an active script environment", "getsenv returns a stable environment carrying the script global" } },
     { name = "getstack", context = "Executor", required = true, tests = { "getstack/setstack read and write call-frame locals", "debug.getstack / setstack read and write frame slots" } },
     { name = "getthreadidentity", context = "Executor", required = true, tests = { "getthreadidentity returns a number", "setthreadidentity round-trips" } },
     { name = "getupvalue", context = "Executor", required = true, tests = { "getupvalue/setupvalue read and write captured locals", "debug.getupvalue / setupvalue / getupvalues round-trip" } },
     { name = "getupvalues", context = "Executor", required = true, tests = { "getupvalues lists every captured local", "debug.getupvalue / setupvalue / getupvalues round-trip" } },
-    { name = "hookfunction", context = "Executor", required = true, tests = {"hookfunction replaces and restores a Lua function", "hookfunction forwards arguments and multiple returns", "getfunctionhash remains callable around hookfunction", "hookfunction hooks and restores a C function", "hookfunction original is not a hook trampoline", "hookfunction leaves a restorable original", "hookfunction rejects one argument and supports Lua-to-C replacement", "hookfunction supports newcclosure replacements in both directions", "hookfunction exact replacement matrix restores cleanly"} },
-    { name = "hookmetamethod", context = "Executor", required = true, tests = { "hookmetamethod intercepts __index and restores it" } },
+    { name = "hookfunction", context = "Executor", required = true, tests = { "hookfunction replaces and restores a Lua function", "hookfunction forwards arguments and multiple returns", "getfunctionhash remains callable around hookfunction", "hookfunction hooks and restores a C function", "hookfunction original is not a hook trampoline", "hookfunction leaves a restorable original", "hookfunction rejects one argument and supports Lua-to-C replacement", "hookfunction supports newcclosure replacements in both directions", "hookfunction exact replacement matrix restores cleanly", "hookfunction rejects invalid arguments and restores a wrapped slot", "hooked wrappers forward varargs, multiple returns, and nil values", "isfunctionhooked, restorefunction, and getcallbackvalue track a single hook lifecycle", "hooking one wrapper leaves unrelated wrappers unchanged and newcclosure replaces calls" } },
+    { name = "hookmetamethod", context = "Executor", required = true, tests = { "hookmetamethod intercepts __index and restores it", "getnamecallmethod and setnamecallmethod round-trip while hookmetamethod swaps table metamethods" } },
     { name = "identifyexecutor", context = "Executor", required = true, tests = { "identifyexecutor returns a name and optional version", "getexecutorname and getexecutor alias identifyexecutor" } },
-    { name = "Instance", context = "Roblox client/Studio", required = true, tests = { "getinstances includes a newly parented instance", "getnilinstances includes an unparented instance", "getscripts includes a Script instance", "Instance metatable cannot be spoofed", "pairs/ipairs on game and Instance are consistent", "game:GetService returns same instance on repeated calls", "Instance.new creates all basic types", "Instance:Clone produces an identical copy", "Instance:IsA matches the inheritance chain", "Instance:FindFirstChild and :WaitForChild", "Instance:GetChildren/GetDescendants", "Instance:Destroy removes from parent and disconnects", "Instance properties reflect changes", "setscriptable toggles and restores an Instance property", "gethiddenproperty and sethiddenproperty round-trip", "Instance lifecycle and documented signals work", "cloneref and compareinstances share instance state", "expanded Instance class census (client-constructible)" } },
-    { name = "iscclosure", context = "Executor", required = true, tests = {"iscclosure and islclosure distinguish closures", "closure classification covers native wraps and script closures"} },
-    { name = "isexecutorclosure", context = "Executor", required = true, tests = {"isexecutorclosure separates executor and engine closures", "closure classification covers native wraps and script closures"} },
-    { name = "isfile", context = "Executor", required = true, tests = { "isfile distinguishes files and folders" } },
-    { name = "isfolder", context = "Executor", required = true, tests = { "makefolder/isfolder/delfolder lifecycle" } },
-    { name = "islclosure", context = "Executor", required = true, tests = { "iscclosure and islclosure distinguish closures" } },
+    { name = "Instance", context = "Roblox client/Studio", required = true, tests = { "getinstances includes a newly parented instance", "getnilinstances includes an unparented instance", "getscripts includes a Script instance", "Instance metatable cannot be spoofed", "pairs/ipairs on game and Instance are consistent", "game:GetService returns same instance on repeated calls", "Instance.new creates all basic types", "Instance:Clone produces an identical copy", "Instance:IsA matches the inheritance chain", "Instance:FindFirstChild and :WaitForChild", "Instance:GetChildren/GetDescendants", "Instance:Destroy removes from parent and disconnects", "Instance properties reflect changes", "setscriptable toggles and restores an Instance property", "gethiddenproperty and sethiddenproperty round-trip", "Instance lifecycle and documented signals work", "cloneref and compareinstances share instance state", "expanded Instance class census (client-constructible)", "attributes validate values, expose copies, and fire change signals", "property Changed signals fire only on real differences and reject invalid members", "Parent reassignment updates ancestry and child signals across old and new trees", "Destroy detaches descendants, fires Destroying once per instance, and is idempotent", "recursive child searches honor class, name, and IsA semantics", "typed attributes round-trip supported datatypes and reject unsupported ones", "getinstances and getnilinstances include live instances and exclude destroyed ones", "Clone duplicates attributes, properties, tags, and children independently", "Destroy recursively tears down tagged children and leaves siblings untouched", "read-only members reject writes without state loss and unknown members error", "Part properties round-trip and CanQuery controls workspace spatial visibility", "getnilinstances tracks reparenting and cloned instances", "Workspace spatial queries filter, scale, and clamp hits and surfaces" } },
+    { name = "iscclosure", context = "Executor", required = true, tests = { "iscclosure and islclosure distinguish closures", "closure classification covers native wraps and script closures", "newcclosure and clonefunction validate inputs and preserve callable classification", "newcclosure and clonefunction wrappers differ in identity and classification", "closure predicates reject non-functions and stack hidden flags toggle independently", "newcclosure forwards yields, errors, nil returns, and reports closure kind", "clonefunction preserves varargs, multiple returns, and C/Lua classification" } },
+    { name = "isexecutorclosure", context = "Executor", required = true, tests = { "isexecutorclosure separates executor and engine closures", "closure classification covers native wraps and script closures", "newcclosure and clonefunction wrappers differ in identity and classification" } },
+    { name = "isfile", context = "Executor", required = true, tests = { "isfile distinguishes files and folders", "filesystem path normalization handles separators, dot prefixes, and missing parents" } },
+    { name = "isfolder", context = "Executor", required = true, tests = { "makefolder/isfolder/delfolder lifecycle", "makefolder and listfiles validate parents and return sorted direct entries" } },
+    { name = "islclosure", context = "Executor", required = true, tests = { "iscclosure and islclosure distinguish closures", "newcclosure and clonefunction validate inputs and preserve callable classification", "newcclosure and clonefunction wrappers differ in identity and classification", "closure predicates reject non-functions and stack hidden flags toggle independently", "newcclosure forwards yields, errors, nil returns, and reports closure kind", "clonefunction preserves varargs, multiple returns, and C/Lua classification" } },
     { name = "isrbxactive", context = "Executor", required = true, tests = { "isrbxactive returns a boolean" } },
-    { name = "isreadonly", context = "Executor", required = true, tests = {"setreadonly toggles write protection", "isreadonly detects table.freeze"} },
-    { name = "isrenderobj", context = "Executor", required = true, tests = {"isrenderobj and render properties work on Drawing objects", "Drawing render-object helpers are consistent", "Drawing rejects proxies and spoofed values and cleardrawcache invalidates objects"} },
-    { name = "isscriptable", context = "Executor", required = true, tests = {"setscriptable toggles and restores an Instance property", "setscriptable makes hidden properties indexable by name", "isscriptable reports initially-hidden and toggled properties"} },
-    { name = "keypress", context = "Executor", required = true, tests = { "keypress/keyrelease pair" } },
-    { name = "keyrelease", context = "Executor", required = true, tests = { "keypress/keyrelease pair" } },
-    { name = "listfiles", context = "Executor", required = true, tests = {"listfiles lists created files", "listfiles returns an empty table for an empty folder", "filesystem creates nested folders and files and lists the root"} },
-    { name = "loadfile", context = "Executor", required = true, tests = {"loadfile compiles a file without executing it", "writefile rejects dangerous extensions and appendfile/loadfile handle data and arguments"} },
-    { name = "loadstring", context = "Luau runtime", required = true, tests = {"loadstring compiles and runs a chunk", "loadstring chunks see the executor environment", "loadstring chunks see the executor environment and world", "loadstring rejects raw bytecode"} },
-    { name = "lz4compress", context = "Executor", required = true, tests = {"lz4 compression round-trips", "lz4compress frames small input with byte 48 and shrinks repetitive input"} },
-    { name = "lz4decompress", context = "Executor", required = true, tests = {"lz4 compression round-trips", "lz4compress frames small input with byte 48 and shrinks repetitive input"} },
-    { name = "makefolder", context = "Executor", required = true, tests = {"makefolder/isfolder/delfolder lifecycle", "filesystem creates nested folders and files and lists the root"} },
+    { name = "isreadonly", context = "Executor", required = true, tests = { "setreadonly toggles write protection", "isreadonly detects table.freeze" } },
+    { name = "isrenderobj", context = "Executor", required = true, tests = { "isrenderobj and render properties work on Drawing objects", "Drawing render-object helpers are consistent", "Drawing rejects proxies and spoofed values and cleardrawcache invalidates objects", "Drawing objects expose defaults, validate property types, and reject writes after removal", "Drawing.new supports every render kind and render property reflection validates objects" } },
+    { name = "isscriptable", context = "Executor", required = true, tests = { "setscriptable toggles and restores an Instance property", "setscriptable makes hidden properties indexable by name", "isscriptable reports initially-hidden and toggled properties" } },
+    { name = "keypress", context = "Executor", required = true, tests = { "keypress/keyrelease pair", "keypress and keyrelease deliver read-only InputObjects to UserInputService signals" } },
+    { name = "keyrelease", context = "Executor", required = true, tests = { "keypress/keyrelease pair", "keypress and keyrelease deliver read-only InputObjects to UserInputService signals" } },
+    { name = "listfiles", context = "Executor", required = true, tests = { "listfiles lists created files", "listfiles returns an empty table for an empty folder", "filesystem creates nested folders and files and lists the root", "makefolder and listfiles validate parents and return sorted direct entries" } },
+    { name = "loadfile", context = "Executor", required = true, tests = { "loadfile compiles a file without executing it", "writefile rejects dangerous extensions and appendfile/loadfile handle data and arguments", "loadfile compiles chunks and dofile executes them with error propagation" } },
+    { name = "loadstring", context = "Luau runtime", required = true, tests = { "loadstring compiles and runs a chunk", "loadstring chunks see the executor environment", "loadstring chunks see the executor environment and world", "loadstring rejects raw bytecode" } },
+    { name = "lz4compress", context = "Executor", required = true, tests = { "lz4 compression round-trips", "lz4compress frames small input with byte 48 and shrinks repetitive input" } },
+    { name = "lz4decompress", context = "Executor", required = true, tests = { "lz4 compression round-trips", "lz4compress frames small input with byte 48 and shrinks repetitive input" } },
+    { name = "makefolder", context = "Executor", required = true, tests = { "makefolder/isfolder/delfolder lifecycle", "filesystem creates nested folders and files and lists the root", "makefolder and listfiles validate parents and return sorted direct entries" } },
     { name = "mouse1click", context = "Executor", required = true, tests = { "mouse1click/mouse2click fire" } },
     { name = "mouse1press", context = "Executor", required = true, tests = { "mouse1press/mouse1release pair" } },
     { name = "mouse1release", context = "Executor", required = true, tests = { "mouse1press/mouse1release pair" } },
@@ -2574,60 +2681,60 @@ local API_MANIFEST = {
     { name = "mousemoveabs", context = "Executor", required = true, tests = { "mousemoveabs moves the mouse absolutely" } },
     { name = "mousemoverel", context = "Executor", required = true, tests = { "mousemoverel moves the mouse relatively" } },
     { name = "mousescroll", context = "Executor", required = true, tests = { "mousescroll scrolls the mouse wheel" } },
-    { name = "newcclosure", context = "Executor", required = true, tests = {"newcclosure produces a callable C closure", "newcclosure preserves varargs", "newcclosure wrapper is detectable as a C closure", "newcclosure yield behavior follows a documented contract", "newcclosure preserves running thread identity and reports line -1", "newcclosure yields through clone nestings and preserves typed arguments"} },
+    { name = "newcclosure", context = "Executor", required = true, tests = { "newcclosure produces a callable C closure", "newcclosure preserves varargs", "newcclosure wrapper is detectable as a C closure", "newcclosure yield behavior follows a documented contract", "newcclosure preserves running thread identity and reports line -1", "newcclosure yields through clone nestings and preserves typed arguments", "getgc observes exposed executor functions and live instances", "newcclosure and clonefunction validate inputs and preserve callable classification", "newcclosure and clonefunction wrappers differ in identity and classification", "closure predicates reject non-functions and stack hidden flags toggle independently", "newcclosure forwards yields, errors, nil returns, and reports closure kind", "clonefunction preserves varargs, multiple returns, and C/Lua classification", "hooking one wrapper leaves unrelated wrappers unchanged and newcclosure replaces calls" } },
     { name = "NumberRange", context = "Roblox client/Studio", required = true, tests = { "NumberRange constructors" } },
     { name = "NumberSequence", context = "Roblox client/Studio", required = true, tests = { "NumberSequence and Keypoints" } },
     { name = "NumberSequenceKeypoint", context = "Roblox client/Studio", required = true, tests = { "NumberSequence and Keypoints" } },
-    { name = "OverlapParams", context = "Roblox client/Studio", required = true, tests = { "Workspace:GetPartBoundsInRadius finds a known part", "Workspace:GetPartBoundsInBox finds a known part" } },
+    { name = "OverlapParams", context = "Roblox client/Studio", required = true, tests = { "Workspace:GetPartBoundsInRadius finds a known part", "Workspace:GetPartBoundsInBox finds a known part", "Part properties round-trip and CanQuery controls workspace spatial visibility", "Workspace spatial queries filter, scale, and clamp hits and surfaces" } },
     { name = "PhysicalProperties", context = "Roblox client/Studio", required = true, tests = { "PhysicalProperties construction" } },
-    { name = "queue_on_teleport", context = "Executor", required = true, tests = { "queue_on_teleport is present (deferred execution not invoked)" } },
-    { name = "Random", context = "Roblox client/Studio", required = true, tests = { "math.random range and seed determinism", "Random construction and methods" } },
-    { name = "Ray", context = "Roblox client/Studio", required = true, tests = { "Ray construction and properties" } },
-    { name = "RaycastParams", context = "Roblox client/Studio", required = true, tests = { "Workspace:Raycast hits a known part", "Workspace:Raycast honours Exclude filters and misses", "Workspace:Spherecast hits a known part", "Workspace:Blockcast hits a known part" } },
-    { name = "rconsolecreate", context = "Executor", required = true, tests = { "rconsolecreate/rconsoledestroy lifecycle" } },
-    { name = "rconsoledestroy", context = "Executor", required = true, tests = { "rconsolecreate/rconsoledestroy lifecycle" } },
-    { name = "rconsoleerr", context = "Executor", required = true, tests = { "rconsoleinfo/rconsolewarn/rconsoleerr output calls" } },
-    { name = "rconsoleinfo", context = "Executor", required = true, tests = { "rconsoleinfo/rconsolewarn/rconsoleerr output calls" } },
-    { name = "rconsoleinput", context = "Executor", required = true, tests = { "rconsoleinput is exposed as a callable" } },
-    { name = "rconsoleprint", context = "Executor", required = true, tests = { "rconsoleprint writes without error" } },
-    { name = "rconsolesettitle", context = "Executor", required = true, tests = { "rconsolesettitle updates the title" } },
-    { name = "rconsolewarn", context = "Executor", required = true, tests = { "rconsoleinfo/rconsolewarn/rconsoleerr output calls" } },
-    { name = "readfile", context = "Executor", required = true, tests = { "writefile/readfile round-trip", "readfile errors for a missing file" } },
+    { name = "queue_on_teleport", context = "Executor", required = true, tests = { "queue_on_teleport is present (deferred execution not invoked)", "queue_on_teleport validates strings and clearqueueonteleport resets safely" } },
+    { name = "Random", context = "Roblox client/Studio", required = true, tests = { "math.random range and seed determinism", "Random construction and methods", "Random cloning reproduces state and methods stay within bounds" } },
+    { name = "Ray", context = "Roblox client/Studio", required = true, tests = { "Ray construction and properties", "Ray ClosestPoint and Distance project points for unit, non-unit, and zero directions" } },
+    { name = "RaycastParams", context = "Roblox client/Studio", required = true, tests = { "Workspace:Raycast hits a known part", "Workspace:Raycast honours Exclude filters and misses", "Workspace:Spherecast hits a known part", "Workspace:Blockcast hits a known part", "Part properties round-trip and CanQuery controls workspace spatial visibility", "Workspace spatial queries filter, scale, and clamp hits and surfaces" } },
+    { name = "rconsolecreate", context = "Executor", required = true, tests = { "rconsolecreate/rconsoledestroy lifecycle", "rconsole output helpers coerce arguments and return nil safely" } },
+    { name = "rconsoledestroy", context = "Executor", required = true, tests = { "rconsolecreate/rconsoledestroy lifecycle", "rconsole output helpers coerce arguments and return nil safely" } },
+    { name = "rconsoleerr", context = "Executor", required = true, tests = { "rconsoleinfo/rconsolewarn/rconsoleerr output calls", "rconsole output helpers coerce arguments and return nil safely" } },
+    { name = "rconsoleinfo", context = "Executor", required = true, tests = { "rconsoleinfo/rconsolewarn/rconsoleerr output calls", "rconsole output helpers coerce arguments and return nil safely" } },
+    { name = "rconsoleinput", context = "Executor", required = true, tests = { "rconsoleinput is exposed as a callable", "rconsole output helpers coerce arguments and return nil safely" } },
+    { name = "rconsoleprint", context = "Executor", required = true, tests = { "rconsoleprint writes without error", "rconsole output helpers coerce arguments and return nil safely" } },
+    { name = "rconsolesettitle", context = "Executor", required = true, tests = { "rconsolesettitle updates the title", "rconsole output helpers coerce arguments and return nil safely" } },
+    { name = "rconsolewarn", context = "Executor", required = true, tests = { "rconsoleinfo/rconsolewarn/rconsoleerr output calls", "rconsole output helpers coerce arguments and return nil safely" } },
+    { name = "readfile", context = "Executor", required = true, tests = { "writefile/readfile round-trip", "readfile errors for a missing file", "filesystem path normalization handles separators, dot prefixes, and missing parents" } },
     { name = "Rect", context = "Roblox client/Studio", required = true, tests = { "Rect construction and properties" } },
     { name = "Region3", context = "Roblox client/Studio", required = true, tests = { "Region3 construction and properties" } },
-    { name = "replicatesignal", context = "Executor", required = true, tests = { "replicatesignal validates signal arguments" } },
-    { name = "request", context = "Executor", required = true, tests = {"request returns a well-formed response table", "request sends a custom header and a POST body", "request rejects malformed arguments", "request reports Content-Length matching the body and decodes JSON"} },
-    { name = "restorefunction", context = "Executor", required = true, tests = {"restorefunction restores the first original across stacked hooks", "restorefunction restores Lua, C, and native replacements"} },
+    { name = "replicatesignal", context = "Executor", required = true, tests = { "replicatesignal validates signal arguments", "firesignal forwards arguments and replicatesignal fires zero arguments with validation", "UserInputService connections support firesignal, replicatesignal, Disable, Enable, Fire, and Defer" } },
+    { name = "request", context = "Executor", required = true, tests = { "request returns a well-formed response table", "request sends a custom header and a POST body", "request rejects malformed arguments", "request reports Content-Length matching the body and decodes JSON", "request returns structured responses for statuses, aliases, and invalid options", "request normalizes methods, echoes bodies and headers, and JSON helpers round-trip" } },
+    { name = "restorefunction", context = "Executor", required = true, tests = { "restorefunction restores the first original across stacked hooks", "restorefunction restores Lua, C, and native replacements", "hookfunction rejects invalid arguments and restores a wrapped slot", "isfunctionhooked, restorefunction, and getcallbackvalue track a single hook lifecycle", "hooking one wrapper leaves unrelated wrappers unchanged and newcclosure replaces calls" } },
     { name = "runonactor", context = "Executor", required = true, tests = { "getactors and runonactor handle Actor threads" } },
-    { name = "RunService", context = "Roblox client/Studio", required = true, tests = { "RunService events fire", "RunService identity and frame events are accessible" } },
+    { name = "RunService", context = "Roblox client/Studio", required = true, tests = { "RunService events fire", "RunService identity and frame events are accessible", "RunService Heartbeat reports consistent frame timestamps and deltas with multiple listeners" } },
     { name = "saveinstance", context = "Executor", required = true, tests = { "saveinstance is exposed as a callable" } },
     { name = "setclipboard", context = "Executor", required = true, tests = { "setclipboard/getclipboard round-trip" } },
     { name = "setconstant", context = "Executor", required = true, tests = { "getconstant/setconstant read and write literals", "debug.getconstant / setconstant / getconstants round-trip" } },
-    { name = "setfenv", context = "Luau runtime", required = true, tests = { "setfenv/getfenv control a function environment", "setfenv/getfenv(0) does not leak into other closures", "debug.getfenv / setfenv control a function environment" } },
-    { name = "setfpscap", context = "Executor", required = true, tests = { "getfpscap and setfpscap read and restore the frame cap" } },
-    { name = "sethiddenproperty", context = "Executor", required = true, tests = {"gethiddenproperty and sethiddenproperty round-trip", "gethiddenproperty reads specific hidden values and rejects invalid names"} },
-    { name = "setnamecallmethod", context = "Executor", required = true, tests = { "setnamecallmethod redirects the active namecall", "namecall hook observes and forwards GetService" } },
-    { name = "setrawmetatable", context = "Executor", required = true, tests = {"setrawmetatable replaces a locked metatable", "setrawmetatable returns the object and transfers metatables faithfully"} },
+    { name = "setfenv", context = "Luau runtime", required = true, tests = { "setfenv/getfenv control a function environment", "setfenv/getfenv(0) does not leak into other closures", "debug.getfenv / setfenv control a function environment", "getfenv and setfenv isolate function environments and restore them" } },
+    { name = "setfpscap", context = "Executor", required = true, tests = { "getfpscap and setfpscap read and restore the frame cap", "setfpscap validates finite non-negative values and getfpscap reflects updates" } },
+    { name = "sethiddenproperty", context = "Executor", required = true, tests = { "gethiddenproperty and sethiddenproperty round-trip", "gethiddenproperty reads specific hidden values and rejects invalid names" } },
+    { name = "setnamecallmethod", context = "Executor", required = true, tests = { "setnamecallmethod redirects the active namecall", "namecall hook observes and forwards GetService", "getnamecallmethod and setnamecallmethod round-trip while hookmetamethod swaps table metamethods" } },
+    { name = "setrawmetatable", context = "Executor", required = true, tests = { "setrawmetatable replaces a locked metatable", "setrawmetatable returns the object and transfers metatables faithfully", "setrawmetatable replaces locked metatables and rejects invalid arguments" } },
     { name = "setreadonly", context = "Executor", required = true, tests = { "setreadonly toggles write protection" } },
-    { name = "setrenderproperty", context = "Executor", required = true, tests = {"isrenderobj and render properties work on Drawing objects", "Drawing render-object helpers are consistent", "Drawing render properties round-trip exact values"} },
-    { name = "setscriptable", context = "Executor", required = true, tests = {"setscriptable toggles and restores an Instance property", "setscriptable makes hidden properties indexable by name", "isscriptable reports initially-hidden and toggled properties"} },
+    { name = "setrenderproperty", context = "Executor", required = true, tests = { "isrenderobj and render properties work on Drawing objects", "Drawing render-object helpers are consistent", "Drawing render properties round-trip exact values", "Drawing.new supports every render kind and render property reflection validates objects" } },
+    { name = "setscriptable", context = "Executor", required = true, tests = { "setscriptable toggles and restores an Instance property", "setscriptable makes hidden properties indexable by name", "isscriptable reports initially-hidden and toggled properties" } },
     { name = "setstack", context = "Executor", required = true, tests = { "getstack/setstack read and write call-frame locals", "debug.getstack / setstack read and write frame slots" } },
-    { name = "setthreadidentity", context = "Executor", required = true, tests = {"setthreadidentity round-trips", "setthreadidentity applies capability limits at identities 0, 2, 6, and 8"} },
+    { name = "setthreadidentity", context = "Executor", required = true, tests = { "setthreadidentity round-trips", "setthreadidentity applies capability limits at identities 0, 2, 6, and 8" } },
     { name = "setupvalue", context = "Executor", required = true, tests = { "getupvalue/setupvalue read and write captured locals", "debug.getupvalue / setupvalue / getupvalues round-trip" } },
-    { name = "shared", context = "Luau runtime", required = true, tests = { "shared behaves as a plain table", "shared table is not a proxy of the executor environment" } },
+    { name = "shared", context = "Luau runtime", required = true, tests = { "shared behaves as a plain table", "shared table is not a proxy of the executor environment", "shared, _G, and getreg tables remain distinct and persistent" } },
     { name = "tostring", context = "Luau runtime", required = true, tests = { "buffer fill/fromstring/tostring" } },
-    { name = "TweenInfo", context = "Roblox client/Studio", required = true, tests = { "TweenInfo construction" } },
+    { name = "TweenInfo", context = "Roblox client/Studio", required = true, tests = { "TweenInfo construction", "UDim2:Lerp interpolates every field and TweenInfo equality compares values", "TweenService creates tweens, applies goals on Play, and signals completion" } },
     { name = "UDim", context = "Roblox client/Studio", required = true, tests = { "UDim and UDim2 constructors" } },
-    { name = "UDim2", context = "Roblox client/Studio", required = true, tests = { "UDim and UDim2 constructors" } },
-    { name = "UserInputService", context = "Roblox client/Studio", required = true, tests = { "common client service methods are callable" } },
+    { name = "UDim2", context = "Roblox client/Studio", required = true, tests = { "UDim and UDim2 constructors", "UDim2:Lerp interpolates every field and TweenInfo equality compares values" } },
+    { name = "UserInputService", context = "Roblox client/Studio", required = true, tests = { "common client service methods are callable", "keypress and keyrelease deliver read-only InputObjects to UserInputService signals", "UserInputService connections support firesignal, replicatesignal, Disable, Enable, Fire, and Defer" } },
     { name = "vector", context = "Luau runtime", required = true, tests = { "vector library operations" } },
     { name = "Vector2", context = "Roblox client/Studio", required = true, tests = { "Vector2.new and components", "Vector2 arithmetic", "Vector2 math operations" } },
     { name = "Vector2int16", context = "Roblox client/Studio", required = true, tests = { "Vector2int16 construction" } },
     { name = "Vector3", context = "Roblox client/Studio", required = true, tests = { "Vector3.new and components", "Vector3 arithmetic", "Vector3 math operations", "Vector3 FuzzyEq and component access" } },
     { name = "Vector3int16", context = "Roblox client/Studio", required = true, tests = { "Vector3int16 construction" } },
-    { name = "WebSocket.connect", context = "Executor", required = true, tests = {"WebSocket.connect echoes a message", "WebSocket rejects invalid URLs and fires OnClose when closed"} },
-    { name = "Workspace", context = "Roblox client/Studio", required = true, tests = { "Workspace:Raycast hits a known part", "Workspace:Raycast honours Exclude filters and misses", "Workspace:GetPartBoundsInRadius finds a known part", "Workspace:GetPartBoundsInBox finds a known part", "Workspace:Spherecast hits a known part", "Workspace:Blockcast hits a known part" } },
-    { name = "writefile", context = "Executor", required = true, tests = {"writefile/readfile round-trip", "filesystem creates nested folders and files and lists the root", "writefile rejects dangerous extensions and appendfile/loadfile handle data and arguments"} },
+    { name = "WebSocket.connect", context = "Executor", required = true, tests = { "WebSocket.connect echoes a message", "WebSocket rejects invalid URLs and fires OnClose when closed" } },
+    { name = "Workspace", context = "Roblox client/Studio", required = true, tests = { "Workspace:Raycast hits a known part", "Workspace:Raycast honours Exclude filters and misses", "Workspace:GetPartBoundsInRadius finds a known part", "Workspace:GetPartBoundsInBox finds a known part", "Workspace:Spherecast hits a known part", "Workspace:Blockcast hits a known part", "Part properties round-trip and CanQuery controls workspace spatial visibility", "Workspace spatial queries filter, scale, and clamp hits and surfaces" } },
+    { name = "writefile", context = "Executor", required = true, tests = { "writefile/readfile round-trip", "filesystem creates nested folders and files and lists the root", "writefile rejects dangerous extensions and appendfile/loadfile handle data and arguments", "filesystem path normalization handles separators, dot prefixes, and missing parents", "makefolder and listfiles validate parents and return sorted direct entries", "getcustomasset derives a deterministic rbxasset URL from the normalized path", "loadfile compiles chunks and dofile executes them with error propagation" } },
 }
 
  
@@ -4411,6 +4518,235 @@ suiteRunners.suiteEnvironment = function()
         end
         expect(found, "getgc(false) did not include a closure created by this script")
     end)
+    check("getgc(true) includes environment tables and false omits them", function()
+        if config.enableGcTests == false then
+            skip("getgc disabled (enableGcTests=false; heap walks crash some executors)")
+        end
+        local getgc = need("getgc")
+        local getgenv = need("getgenv")
+        local env = getgenv()
+        local withTables = getgc(true)
+        local withoutTables = getgc(false)
+        expectType(withTables, "table", "getgc(true)")
+        expectType(withoutTables, "table", "getgc(false)")
+
+        local foundEnv, foundTarget = false, false
+        local targetFn = resolve("getgenv")
+        for _, value in ipairs(withTables) do
+            if rawequal(value, env) then foundEnv = true end
+            if targetFn ~= nil and rawequal(value, targetFn) then foundTarget = true end
+        end
+        expect(foundEnv, "getgc(true) did not include the executor environment table")
+        expect(foundTarget, "getgc(true) did not include an exposed executor function")
+
+        local tableFound
+        for _, value in ipairs(withoutTables) do
+            if type(value) == "table" then tableFound = value break end
+        end
+        expect(tableFound == nil, "getgc(false) returned a table value")
+
+        local fnCount = 0
+        for _, value in ipairs(withTables) do
+            if type(value) == "function" then fnCount = fnCount + 1 end
+        end
+        expect(fnCount > 0, "getgc(true) returned no functions")
+        return fmt("values=%d functions=%d", #withTables, fnCount)
+    end)
+
+    check("filtergc matches exposed functions by predicate and enforces Limit", function()
+        if config.enableGcTests == false then
+            skip("filtergc disabled (enableGcTests=false)")
+        end
+        local filtergc = need("filtergc")
+        local target = resolve("getgenv")
+        if type(target) ~= "function" then missing("getgenv") end
+
+        local exact = filtergc("function", function(fn)
+            return rawequal(fn, target)
+        end)
+        expectType(exact, "table", "filtergc exact result")
+        expectEq(#exact, 1, "filtergc exact match count")
+        expect(rawequal(exact[1], target), "filtergc exact match identity")
+
+        local limited = filtergc("function", function()
+            return true
+        end, { Limit = 3 })
+        expectType(limited, "table", "filtergc limited result")
+        expectEq(#limited, 3, "filtergc Limit count")
+        for _, value in ipairs(limited) do
+            expectType(value, "function", "limited entry")
+        end
+
+        local single = filtergc("function", function(fn)
+            return rawequal(fn, target)
+        end, { Limit = 1 })
+        expectEq(#single, 1, "filtergc Limit=1 count")
+
+        local none = filtergc("function", function()
+            return false
+        end)
+        expectEq(#none, 0, "filtergc false predicate count")
+
+        local truthyIgnored = filtergc("function", function()
+            return "yes"
+        end, { Limit = 5 })
+        expectEq(#truthyIgnored, 0, "filtergc non-boolean predicate matches")
+
+        local errorsIgnored = filtergc("function", function()
+            error("predicate failure")
+        end, { Limit = 5 })
+        expectEq(#errorsIgnored, 0, "filtergc predicate error count")
+
+        local tables = filtergc("table", function()
+            return true
+        end)
+        expectType(tables, "table", "filtergc table kind result")
+        return fmt("exact=%d limited=%d", #exact, #limited)
+    end)
+
+    check("getgc observes exposed executor functions and live instances", function()
+        if config.enableGcTests == false then
+            skip("getgc disabled (enableGcTests=false)")
+        end
+        local getgc = need("getgc")
+        local newcclosure = need("newcclosure")
+        local InstanceLib = need("Instance")
+        local folder = trackInstance(InstanceLib.new("Folder"))
+        local wrapped = newcclosure(function() return "gc-probe" end)
+        local names = { "getgenv", "writefile", "request", "hookfunction" }
+        local values = getgc(false)
+        expectType(values, "table", "getgc(false)")
+
+        local function contains(target)
+            for _, value in ipairs(values) do
+                if rawequal(value, target) then return true end
+            end
+            return false
+        end
+
+        for _, name in ipairs(names) do
+            local fn = resolve(name)
+            if type(fn) == "function" then
+                expect(contains(fn), "getgc(false) omitted exposed function " .. name)
+            end
+        end
+        expect(contains(folder), "getgc(false) omitted a live instance")
+        expect(contains(wrapped), "getgc(false) omitted a newcclosure wrapper")
+
+        local again = getgc(false)
+        local stillThere = false
+        for _, value in ipairs(again) do
+            if rawequal(value, folder) then stillThere = true break end
+        end
+        expect(stillThere, "getgc(false) lost an instance across calls")
+        return fmt("values=%d", #values)
+    end)
+
+    check("getfenv and setfenv isolate function environments and restore them", function()
+        local getfenv = need("getfenv")
+        local setfenv = need("setfenv")
+        local function readProbe() return probeGlobal end
+        local oldEnv = getfenv(readProbe)
+        expectType(oldEnv, "table", "initial function environment")
+        local custom = setmetatable({ probeGlobal = 42 }, { __index = oldEnv })
+        deferCheckCleanup(function()
+            pcall(setfenv, readProbe, oldEnv)
+        end)
+
+        setfenv(readProbe, custom)
+        expect(rawequal(getfenv(readProbe), custom), "getfenv did not return the assigned table")
+        expectEq(readProbe(), 42, "function reads custom environment")
+        custom.probeGlobal = 99
+        expectEq(readProbe(), 99, "environment mutation is visible")
+        custom.probeGlobal = nil
+        expectEq(readProbe(), nil, "fallback lookup after clearing custom value")
+
+        setfenv(readProbe, oldEnv)
+        expect(rawequal(getfenv(readProbe), oldEnv), "environment restore identity")
+        expectEq(readProbe(), nil, "restored environment result")
+
+        local okStringSet = pcall(setfenv, "not a function", {})
+        expect(not okStringSet, "setfenv accepted a string target")
+        local okStringGet = pcall(getfenv, "not a function")
+        expect(not okStringGet, "getfenv accepted a string target")
+    end)
+
+    check("getgenv and getrenv share engine globals but isolate script globals", function()
+        local getgenv = need("getgenv")
+        local getrenv = need("getrenv")
+        local env = getgenv()
+        local renv = getrenv()
+        expectType(env, "table", "getgenv()")
+        expectType(renv, "table", "getrenv()")
+        expect(not rawequal(env, renv), "getgenv and getrenv returned the same table")
+
+        expect(rawequal(rawget(env, "game"), rawget(renv, "game")), "game identity across environments")
+        expect(rawequal(rawget(env, "workspace"), rawget(renv, "workspace")), "workspace identity across environments")
+        expect(rawequal(rawget(env, "Instance"), rawget(renv, "Instance")), "Instance identity across environments")
+        expect(rawequal(rawget(env, "Enum"), rawget(renv, "Enum")), "Enum identity across environments")
+        expect(rawequal(rawget(env, "print"), rawget(renv, "print")), "print identity across environments")
+
+        expect(rawget(env, "writefile") ~= nil, "executor env lacks writefile")
+        expectEq(rawget(renv, "writefile"), nil, "game env exposed executor writefile")
+        expectEq(rawget(renv, "getgenv"), nil, "game env exposed executor getgenv")
+        expectEq(rawget(renv, "hookfunction"), nil, "game env exposed executor hookfunction")
+
+        local envKey = uniqueName("__Lumen_env_only")
+        local renvKey = uniqueName("__Lumen_renv_only")
+        deferCheckCleanup(function()
+            pcall(rawset, env, envKey, nil)
+            pcall(rawset, renv, renvKey, nil)
+        end)
+        rawset(env, envKey, "executor")
+        expectEq(renv[envKey], nil, "executor global leaked into game env")
+        rawset(renv, renvKey, "game")
+        expectEq(env[renvKey], nil, "game global leaked into executor env")
+    end)
+
+    check("shared, _G, and getreg tables remain distinct and persistent", function()
+        local getgenv = need("getgenv")
+        local getreg = need("getreg")
+        local shared = resolve("shared")
+        expectType(shared, "table", "shared global")
+        local env = getgenv()
+        local globalTable = _G
+        expectType(globalTable, "table", "_G")
+        local reg = getreg()
+        expectType(reg, "table", "getreg()")
+        expect(rawequal(getreg(), reg), "getreg() identity")
+        local gameObj = resolve("game")
+        if gameObj ~= nil then
+            expect(rawequal(reg.game, gameObj), "getreg().game")
+        end
+        expectType(reg.shared, "table", "getreg().shared")
+        expect(not rawequal(shared, globalTable), "shared aliases _G")
+        expect(not rawequal(shared, reg.shared), "shared aliases getreg().shared")
+        expect(not rawequal(shared, env), "shared aliases getgenv()")
+        expect(not rawequal(globalTable, env), "_G aliases getgenv()")
+
+        local k1 = uniqueName("__Lumen_global")
+        local k2 = uniqueName("__Lumen_shared")
+        local k3 = uniqueName("__Lumen_reg")
+        deferCheckCleanup(function()
+            pcall(rawset, globalTable, k1, nil)
+            pcall(rawset, shared, k2, nil)
+            pcall(rawset, reg.shared, k3, nil)
+        end)
+        rawset(globalTable, k1, "global-only")
+        expectEq(shared[k1], nil, "_G write appeared in shared")
+        expectEq(reg.shared[k1], nil, "_G write appeared in getreg().shared")
+        expectEq(env[k1], nil, "_G write appeared in getgenv()")
+        rawset(shared, k2, "shared-only")
+        expectEq(globalTable[k2], nil, "shared write appeared in _G")
+        expectEq(reg.shared[k2], nil, "shared write appeared in getreg().shared")
+        rawset(reg.shared, k3, "registry-only")
+        expectEq(globalTable[k3], nil, "getreg().shared write appeared in _G")
+        expectEq(shared[k3], nil, "getreg().shared write appeared in shared")
+        expectEq(getreg().shared[k3], "registry-only", "getreg().shared persistence")
+        expectEq(shared[k2], "shared-only", "shared persistence")
+        expectEq(globalTable[k1], "global-only", "_G persistence")
+    end)
+
 end
 
  
@@ -5010,6 +5346,405 @@ suiteRunners.suiteLanguage = function()
         expectType(elapsed, "number", "task.wait(0)")
         expect(elapsed >= 0, "task.wait returned a negative duration")
     end)
+    check("string.pack, string.unpack, and string.packsize round-trip typed values", function()
+        local stringLib = string
+        if type(stringLib.pack) ~= "function" or type(stringLib.unpack) ~= "function"
+            or type(stringLib.packsize) ~= "function" then
+            skip("string.pack family is not available in this Luau runtime")
+        end
+        local packed = stringLib.pack("<I4", 0x12345678)
+        expectType(packed, "string", "pack result")
+        expectEq(#packed, 4, "packed I4 length")
+        local value, nextPos = stringLib.unpack("<I4", packed)
+        expectEq(value, 0x12345678, "unpacked I4 value")
+        expectEq(nextPos, 5, "next position after I4")
+        expectEq(select("#", stringLib.unpack("<I4", packed)), 2, "unpack return count")
+
+        local mixed = stringLib.pack("<i4I2", -7, 9)
+        expectEq(#mixed, 6, "packed mixed length")
+        local count = select("#", stringLib.unpack("<i4I2", mixed))
+        expectEq(count, 3, "mixed unpack return count")
+        local signed, unsigned = stringLib.unpack("<i4I2", mixed)
+        expectEq(signed, -7, "signed i4 value")
+        expectEq(unsigned, 9, "unsigned I2 value")
+        local offsetValue, offsetNext = stringLib.unpack("<I2", mixed, 5)
+        expectEq(offsetValue, 9, "unpack at offset 5")
+        expectEq(offsetNext, 7, "next position from offset 5")
+
+        local bigEndian = stringLib.pack(">I2", 0x1234)
+        local littleEndian = stringLib.pack("<I2", 0x1234)
+        expectEq(stringLib.byte(bigEndian, 1, 2), 18, "big-endian first byte")
+        expectEq(stringLib.byte(littleEndian, 1, 2), 52, "little-endian first byte")
+
+        local doublePacked = stringLib.pack("<d", 3.5)
+        local doubleValue, doublePos = stringLib.unpack("<d", doublePacked)
+        expectNear(doubleValue, 3.5, 1e-12, "double round-trip")
+        expectEq(doublePos, 9, "double next position")
+
+        local stringPacked = stringLib.pack("s1", "hi")
+        expectEq(stringLib.unpack("s1", stringPacked), "hi", "s1 round-trip")
+        expectEq(stringLib.unpack("z", "abc\0def"), "abc", "z string round-trip")
+        local extraValue, extraPos = stringLib.unpack("<I4", packed .. "extra")
+        expectEq(extraValue, 0x12345678, "unpack ignores trailing data")
+        expectEq(extraPos, 5, "unpack trailing data position")
+
+        expectEq(stringLib.packsize("<I4I2"), 6, "packsize I4I2")
+        expectEq(stringLib.packsize("<i2d"), 10, "packsize i2d")
+        local okPadded = pcall(stringLib.pack, "c3", "abcdef")
+        expect(not okPadded, "pack accepted a string longer than c3")
+        local okShort = pcall(stringLib.unpack, "<I4", "abc")
+        expect(not okShort, "unpack accepted truncated data")
+        local okVariable = pcall(stringLib.packsize, "z")
+        expect(not okVariable, "packsize accepted a variable-length format")
+    end)
+
+    check("backtick interpolation and table.move handle overlap and destination tables", function()
+        local who = "Lumen"
+        local n = 2
+        expectEq(`hello {who} {n + 1}`, "hello Lumen 3", "backtick string interpolation")
+        local record = { x = 3 }
+        expectEq(`nested {record.x * 2}`, "nested 6", "backtick field expression")
+        expectEq(`{who}:{n}:`, "Lumen:2:", "backtick adjacent interpolation")
+
+        local okBroken = pcall(function()
+            local missingValue = nil
+            return `{missingValue + 1}`
+        end)
+        expect(not okBroken, "backtick interpolation did not propagate expression errors")
+
+        local tableLib = table
+        local t = { 1, 2, 3, 4, 5 }
+        local returned = tableLib.move(t, 1, 3, 2)
+        expect(rawequal(returned, t), "table.move returns the source/destination table")
+        expectEq(tableLib.concat(t, ","), "1,1,2,3,5", "overlapping table.move result")
+        expectEq(#t, 5, "overlapping table.move length")
+
+        local src = { 10, 20, 30 }
+        local dst = { 0, 0, 0, 0 }
+        local dstReturned = tableLib.move(src, 1, 3, 2, dst)
+        expect(rawequal(dstReturned, dst), "table.move returns explicit destination")
+        expectEq(dst[1], 0, "table.move preserves untouched slot")
+        expectEq(dst[2], 10, "table.move destination index 2")
+        expectEq(dst[3], 20, "table.move destination index 3")
+        expectEq(dst[4], 30, "table.move destination index 4")
+        expectEq(tableLib.concat(src, ","), "10,20,30", "table.move leaves source untouched")
+
+        local u = { 7, 8, 9 }
+        local emptyReturned = tableLib.move(u, 1, 0, 2)
+        expect(rawequal(emptyReturned, u), "empty table.move returns table")
+        expectEq(tableLib.concat(u, ","), "7,8,9", "empty table.move leaves table unchanged")
+
+        local okBad = pcall(tableLib.move, { 1, 2 }, "x", 2, 1)
+        expect(not okBad, "table.move accepted a non-numeric start index")
+    end)
+
+    check("bit32 width boundaries, rotations, fields, and counts", function()
+        local bit = bit32
+        if type(bit) ~= "table" then skip("bit32 is not available") end
+        expectEq(bit.lshift(1, 31), 0x80000000, "lshift to sign bit")
+        expectEq(bit.lshift(1, 32), 0, "lshift by 32 clears")
+        expectEq(bit.lshift(1, 33), 0, "lshift by 33 clears")
+        expectEq(bit.lshift(0xFFFFFFFF, 1), 0xFFFFFFFE, "lshift drops high bit")
+        expectEq(bit.rshift(0x80000000, 31), 1, "rshift from sign bit")
+        expectEq(bit.rshift(0x80000000, 32), 0, "rshift by 32 clears")
+        expectEq(bit.arshift(0x80000000, 31), 0xFFFFFFFF, "arshift sign fill")
+        expectEq(bit.arshift(0x80000000, 32), 0xFFFFFFFF, "arshift by 32 sign fills")
+        expectEq(bit.bnot(0), 0xFFFFFFFF, "bnot 0")
+        expectEq(bit.band(0x1FFFFFFFF, 0xFFFFFFFF), 0xFFFFFFFF, "band truncates to 32 bits")
+
+        expectEq(bit.lrotate(0x12345678, 0), 0x12345678, "lrotate by 0")
+        expectEq(bit.lrotate(0x12345678, 4), 0x23456781, "lrotate by 4")
+        expectEq(bit.lrotate(0x12345678, 32), 0x12345678, "lrotate by 32")
+        expectEq(bit.lrotate(0x12345678, 36), 0x23456781, "lrotate wraps modulo 32")
+        expectEq(bit.rrotate(0x12345678, 4), 0x81234567, "rrotate by 4")
+        expectEq(bit.lrotate(1, -1), 0x80000000, "lrotate accepts negative shift")
+        expectEq(bit.byteswap(0x12345678), 0x78563412, "byteswap")
+
+        expectEq(bit.extract(0xF0, 4, 4), 15, "extract nibble")
+        expectEq(bit.extract(0xFF, 0, 8), 255, "extract full byte")
+        expectEq(bit.replace(0, 0xF, 4, 4), 0xF0, "replace nibble")
+        expectEq(bit.replace(0xFFFFFFFF, 0, 0, 4), 0xFFFFFFF0, "replace low nibble")
+        expectEq(bit.countlz(1), 31, "countlz(1)")
+        expectEq(bit.countlz(0), 32, "countlz(0)")
+        expectEq(bit.countrz(8), 3, "countrz(8)")
+        expectEq(bit.countrz(0), 32, "countrz(0)")
+
+        local okOutOfRange = pcall(bit.extract, 0xFF, 32, 1)
+        expect(not okOutOfRange, "extract accepted an out-of-range field")
+        local okZeroWidth = pcall(bit.extract, 0xFF, 0, 0)
+        expect(not okZeroWidth, "extract accepted a zero-width field")
+        local okNegative = pcall(bit.extract, 0xFF, -1, 1)
+        expect(not okNegative, "extract accepted a negative field position")
+        local okReplace = pcall(bit.replace, 1, 1, 32, 1)
+        expect(not okReplace, "replace accepted an out-of-range field")
+    end)
+
+    check("utf8 validates malformed sequences, offsets, and codepoints", function()
+        local utf8Lib = utf8
+        if type(utf8Lib) ~= "table" then skip("utf8 is not available") end
+        local emoji = utf8Lib.char(0x1F600)
+        expectEq(#emoji, 4, "emoji byte length")
+        expectEq(utf8Lib.len(emoji), 1, "emoji codepoint count")
+        expectEq(utf8Lib.codepoint(emoji), 128512, "emoji codepoint value")
+        expectEq(utf8Lib.len(""), 0, "empty string length")
+        expectEq(utf8Lib.len("héllo"), 5, "accented string length")
+
+        local bad = "a" .. string.char(255)
+        local badLength, badPosition = utf8Lib.len(bad)
+        expectEq(badLength, nil, "malformed string has no valid length")
+        expectEq(badPosition, 2, "malformed byte position")
+
+        local okMalformed = pcall(utf8Lib.codepoint, string.char(255))
+        expect(not okMalformed, "codepoint accepted malformed UTF-8")
+        local codepointCount = select("#", utf8Lib.codepoint("abc", 1, -1))
+        expectEq(codepointCount, 3, "codepoint range return count")
+        local c1, c2, c3 = utf8Lib.codepoint("abc", 1, -1)
+        expectEq(c1, 97, "codepoint a")
+        expectEq(c2, 98, "codepoint b")
+        expectEq(c3, 99, "codepoint c")
+        local okOutOfRange = pcall(utf8Lib.codepoint, "abc", 4)
+        expect(not okOutOfRange, "codepoint accepted an out-of-range index")
+
+        local okCodes = pcall(function()
+            for _ in utf8Lib.codes(bad) do end
+        end)
+        expect(not okCodes, "codes iteration accepted malformed UTF-8")
+        local positions = {}
+        for position, code in utf8Lib.codes("hé") do
+            positions[#positions + 1] = position .. ":" .. code
+        end
+        expectEq(table.concat(positions, ","), "1:104,2:233", "codes positions and values")
+
+        expectEq(utf8Lib.offset("héllo", 1), 1, "offset char 1")
+        expectEq(utf8Lib.offset("héllo", 2), 2, "offset char 2")
+        expectEq(utf8Lib.offset("héllo", 3), 4, "offset char 3")
+        expectEq(utf8Lib.offset("héllo", 6), 7, "offset past last char")
+        expectEq(utf8Lib.offset("héllo", 0, 3), 2, "offset zero inside char")
+        expectEq(utf8Lib.offset("héllo", 0, 4), 4, "offset zero at char start")
+        local okOffset = pcall(utf8Lib.offset, "abc", 0, 10)
+        expect(not okOffset, "offset accepted an out-of-range position")
+
+        local okBig = pcall(utf8Lib.char, 0x110000)
+        expect(not okBig, "utf8.char accepted a codepoint above 0x10FFFF")
+        local okNegative = pcall(utf8Lib.char, -1)
+        expect(not okNegative, "utf8.char accepted a negative codepoint")
+    end)
+
+    check("buffer read/write operations round-trip and reject out-of-bounds access", function()
+        local bufferLib = buffer
+        if type(bufferLib) ~= "table" then skip("buffer is not available") end
+        local b = bufferLib.create(8)
+        expectEq(type(b), "buffer", "buffer.create type")
+        expectEq(bufferLib.len(b), 8, "buffer length")
+        bufferLib.writeu8(b, 0, 0xAB)
+        bufferLib.writei8(b, 1, -2)
+        bufferLib.writeu16(b, 2, 0x1234)
+        bufferLib.writeu32(b, 4, 0xDEADBEEF)
+        expectEq(bufferLib.readu8(b, 0), 0xAB, "readu8")
+        expectEq(bufferLib.readi8(b, 1), -2, "readi8")
+        expectEq(bufferLib.readu16(b, 2), 0x1234, "readu16")
+        expectEq(bufferLib.readu32(b, 4), 0xDEADBEEF, "readu32")
+
+        local fb = bufferLib.create(8)
+        bufferLib.writef32(fb, 0, 1.5)
+        expectNear(bufferLib.readf32(fb, 0), 1.5, 1e-6, "readf32")
+        bufferLib.writef64(fb, 0, 1.25)
+        expectNear(bufferLib.readf64(fb, 0), 1.25, 1e-12, "readf64")
+
+        local fromText = bufferLib.fromstring("abcdef")
+        expectEq(bufferLib.len(fromText), 6, "fromstring length")
+        expectEq(bufferLib.tostring(fromText), "abcdef", "tostring round-trip")
+        bufferLib.copy(fromText, 1, fromText, 0, 5)
+        expectEq(bufferLib.tostring(fromText), "aabcde", "overlapping buffer.copy")
+        local filled = bufferLib.create(4)
+        bufferLib.fill(filled, 1, 0xAA, 2)
+        expectEq(bufferLib.readu8(filled, 0), 0, "fill leaves byte before range")
+        expectEq(bufferLib.readu8(filled, 1), 170, "fill first byte")
+        expectEq(bufferLib.readu8(filled, 2), 170, "fill second byte")
+        expectEq(bufferLib.readu8(filled, 3), 0, "fill leaves byte after range")
+        local textBuf = bufferLib.create(4)
+        bufferLib.writestring(textBuf, 1, "xyz")
+        expectEq(bufferLib.readstring(textBuf, 1, 3), "xyz", "writestring/readstring")
+
+        if type(bufferLib.writebits) == "function" and type(bufferLib.readbits) == "function" then
+            local bits = bufferLib.create(4)
+            bufferLib.writebits(bits, 3, 5, 0x1F)
+            expectEq(bufferLib.readbits(bits, 3, 5), 31, "writebits/readbits round-trip")
+            local okBitsWrite = pcall(bufferLib.writebits, bits, 28, 5, 1)
+            expect(not okBitsWrite, "writebits accepted an out-of-bounds bit range")
+            local okBitsRead = pcall(bufferLib.readbits, bits, 28, 5)
+            expect(not okBitsRead, "readbits accepted an out-of-bounds bit range")
+        end
+
+        local okShort = pcall(bufferLib.readu32, b, 5)
+        expect(not okShort, "readu32 accepted a short remainder")
+        local okNegativeRead = pcall(bufferLib.readu8, b, -1)
+        expect(not okNegativeRead, "readu8 accepted a negative offset")
+        local okShortFloat = pcall(bufferLib.readf32, bufferLib.create(3), 0)
+        expect(not okShortFloat, "readf32 accepted a 3-byte buffer")
+        local okNegativeCreate = pcall(bufferLib.create, -1)
+        expect(not okNegativeCreate, "buffer.create accepted a negative size")
+    end)
+
+    check("coroutine.close finalizes suspended coroutines and preserves error status", function()
+        local coLib = coroutine
+        local co = coLib.create(function() coLib.yield("yielded") end)
+        local resumed, yielded = coLib.resume(co)
+        expect(resumed, "first resume succeeded")
+        expectEq(yielded, "yielded", "yielded value")
+        expectEq(coLib.status(co), "suspended", "status after yield")
+        local closed, closeErr = coLib.close(co)
+        expect(closed, "close suspended coroutine")
+        expectEq(closeErr, nil, "close suspended error value")
+        expectEq(coLib.status(co), "dead", "status after close")
+        local resumedAgain, resumeErr = coLib.resume(co)
+        expect(not resumedAgain, "resume after close must fail")
+        expect(type(resumeErr) == "string" and #resumeErr > 0, "resume error is a message")
+
+        local errored = coLib.create(function() error("boom") end)
+        local okErr, errValue = coLib.resume(errored)
+        expect(not okErr, "errored coroutine resume returns false")
+        expect(type(errValue) == "string" and string.find(errValue, "boom", 1, true) ~= nil,
+            "errored coroutine message")
+        expectEq(coLib.status(errored), "dead", "errored coroutine is dead")
+        local closedErr, closeMessage = coLib.close(errored)
+        expectEq(closedErr, false, "close errored coroutine reports failure")
+        expect(type(closeMessage) == "string" and string.find(closeMessage, "boom", 1, true) ~= nil,
+            "close error preserves original failure")
+        local deadClosed = coLib.close(coLib.create(function() return 1 end))
+        expectEq(deadClosed, true, "close never-started coroutine succeeds")
+
+        local okBadClose = pcall(coLib.close, 5)
+        expect(not okBadClose, "close accepted a non-thread argument")
+        local okCloseRunning = pcall(coLib.close, coLib.running())
+        expect(not okCloseRunning, "close refused to close the running coroutine")
+
+        local wrapped = coLib.wrap(function(x)
+            local y = coLib.yield(x + 1)
+            return y * 2
+        end)
+        expectEq(wrapped(10), 11, "wrap returns yielded value")
+        expectEq(wrapped(21), 42, "wrap resumes with argument")
+        local okDeadWrap = pcall(wrapped)
+        expect(not okDeadWrap, "wrap after completion raised an error")
+        local badWrap = coLib.wrap(function() error("werr") end)
+        local okBadWrap, badWrapErr = pcall(badWrap)
+        expect(not okBadWrap, "wrap propagated inner error")
+        expect(string.find(tostring(badWrapErr), "werr", 1, true) ~= nil, "wrap error message")
+
+        local outer
+        outer = coLib.create(function()
+            local inner = coLib.create(function() return coLib.status(outer) end)
+            local ok, innerStatus = coLib.resume(inner)
+            coLib.yield(innerStatus)
+        end)
+        local okOuter, nestedStatus = coLib.resume(outer)
+        expect(okOuter, "outer coroutine resumed")
+        expectEq(nestedStatus, "normal", "status of resumer coroutine")
+        expectEq(coLib.status(outer), "suspended", "outer suspended after inner yield")
+        expectEq(coLib.close(outer), true, "close suspended outer coroutine")
+        if type(coLib.isyieldable) == "function" then
+            expectType(coLib.isyieldable(), "boolean", "coroutine.isyieldable result")
+        end
+    end)
+
+    check("os.date and os.time convert date fields and reject invalid specifiers", function()
+        local osLib = os
+        expectEq(osLib.date("!%Y-%m-%dT%H:%M:%S", 1700000000), "2023-11-14T22:13:20",
+            "UTC formatted timestamp")
+        expectEq(osLib.date("!%Y-%m-%dT%H:%M:%S", 0), "1970-01-01T00:00:00",
+            "UTC epoch")
+        local fields = osLib.date("!*t", 1700000000)
+        expectType(fields, "table", "os.date table result")
+        expectEq(fields.year, 2023, "UTC year")
+        expectEq(fields.month, 11, "UTC month")
+        expectEq(fields.day, 14, "UTC day")
+        expectEq(fields.hour, 22, "UTC hour")
+        expectEq(fields.min, 13, "UTC minute")
+        expectEq(fields.sec, 20, "UTC second")
+        expectEq(fields.wday, 3, "UTC weekday")
+        expectEq(fields.yday, 318, "UTC day of year")
+        expectEq(fields.isdst, false, "UTC isdst")
+
+        local localFields = osLib.date("*t", 1700000000)
+        expectType(localFields, "table", "local os.date table result")
+        expectType(localFields.year, "number", "local year type")
+        expect(localFields.month >= 1 and localFields.month <= 12, "local month in range")
+        expect(localFields.day >= 1 and localFields.day <= 31, "local day in range")
+        expect(localFields.hour >= 0 and localFields.hour <= 23, "local hour in range")
+        expect(localFields.min >= 0 and localFields.min <= 59, "local minute in range")
+        expect(localFields.sec >= 0 and localFields.sec <= 59, "local second in range")
+
+        local constructed = osLib.time({ year = 2024, month = 1, day = 15, hour = 12, min = 30, sec = 45 })
+        expectType(constructed, "number", "os.time table result")
+        local asUtc = osLib.date("!*t", constructed)
+        local asLocal = osLib.date("*t", constructed)
+        local function matches(tbl)
+            return tbl.year == 2024 and tbl.month == 1 and tbl.day == 15
+                and tbl.hour == 12 and tbl.min == 30 and tbl.sec == 45
+        end
+        expect(matches(asUtc) or matches(asLocal), "os.time table round-trip via UTC or local fields")
+        expectType(osLib.time(), "number", "os.time current timestamp type")
+        expect(osLib.time() > 0, "os.time current timestamp is positive")
+        expectType(osLib.clock(), "number", "os.clock type")
+        expectNear(osLib.difftime(10, 4), 6, 1e-9, "os.difftime")
+        expectType(osLib.date(), "string", "os.date default format type")
+
+        local okBadFormat = pcall(osLib.date, "!%Q", 0)
+        expect(not okBadFormat, "os.date accepted an invalid conversion specifier")
+        local okBadType = pcall(osLib.date, "!%Y", "not a number")
+        expect(not okBadType, "os.date accepted a string timestamp")
+        local okBadTable = pcall(osLib.time, { year = "not a number" })
+        expect(not okBadTable, "os.time accepted a table with non-numeric year")
+    end)
+
+    check("debug.info reports function metadata and rejects invalid options", function()
+        local debugLib = debug
+        if type(debugLib) ~= "table" or type(debugLib.info) ~= "function" then
+            skip("debug.info is not available")
+        end
+        local function sample(a, b, ...)
+            local total = a + b
+            return total
+        end
+
+        local source = debugLib.info(sample, "s")
+        local line = debugLib.info(sample, "l")
+        expectType(source, "string", "debug.info source")
+        expect(#source > 0 and source ~= "[C]", "debug.info Lua source is not [C]")
+        expectType(line, "number", "debug.info line")
+        expect(line > 0, "debug.info Lua line is positive")
+
+        local multiSource, multiLine = debugLib.info(sample, "sl")
+        expectEq(multiSource, source, "multi-option source matches single")
+        expectEq(multiLine, line, "multi-option line matches single")
+        expectEq(debugLib.info(sample, "n"), "sample", "debug.info name")
+        expectEq(debugLib.info(sample, "f"), sample, "debug.info function identity")
+        local arityCount, arityVararg, arityLine = debugLib.info(sample, "al")
+        expectEq(arityCount, 2, "debug.info parameter count")
+        expectEq(arityVararg, true, "debug.info vararg flag")
+        expectEq(arityLine, line, "debug.info arity line matches")
+        expectEq(debugLib.info(sample, ""), nil, "debug.info empty option mask returns nil")
+
+        local printValue = print
+        expectEq(debugLib.info(printValue, "s"), "[C]", "debug.info C source")
+        expectEq(debugLib.info(printValue, "l"), -1, "debug.info C line")
+        expectEq(debugLib.info(printValue, "f"), printValue, "debug.info C function identity")
+
+        local levelSource, levelLine = debugLib.info(1, "sl")
+        expectType(levelSource, "string", "debug.info level source type")
+        expect(#levelSource > 0, "debug.info level source is non-empty")
+        expectType(levelLine, "number", "debug.info level line type")
+        expect(levelLine > 0, "debug.info level line is positive")
+
+        local okInvalidOption = pcall(debugLib.info, sample, "z")
+        expect(not okInvalidOption, "debug.info accepted an invalid option")
+        local okInvalidTarget = pcall(debugLib.info, nil, "s")
+        expect(not okInvalidTarget, "debug.info accepted a nil target")
+        local okStringTarget = pcall(debugLib.info, "not a function", "s")
+        expect(not okStringTarget, "debug.info accepted a string target")
+    end)
+
 end
 
  
@@ -5579,6 +6314,384 @@ suiteRunners.suiteExecutorClosures = function()
         restored = true
         expectEq(relay("a", nil, "b"), 3, "restored relay argument count")
     end)
+    check("newcclosure and clonefunction validate inputs and preserve callable classification", function()
+        local newcclosure = need("newcclosure")
+        local clonefunction = need("clonefunction")
+        local iscclosure = need("iscclosure")
+        local islclosure = need("islclosure")
+        local isnewcclosure = need("isnewcclosure")
+        local checkclosure = need("checkclosure")
+        local function base(a, b)
+            return a + b, "base"
+        end
+
+        local nc = newcclosure(base)
+        local cf = clonefunction(base)
+        expectType(nc, "function", "newcclosure result type")
+        expectType(cf, "function", "clonefunction result type")
+        expect(nc ~= base, "newcclosure returned the original closure")
+        expect(cf ~= base, "clonefunction returned the original closure")
+        expect(nc ~= cf, "newcclosure and clonefunction returned the same closure")
+        expectEq(select("#", base(2, 3)), 2, "base return count")
+        local sum, label = nc(2, 3)
+        expectEq(sum, 5, "newcclosure forwarded first return")
+        expectEq(label, "base", "newcclosure forwarded extra return")
+        local csum, clabel = cf(2, 3)
+        expectEq(csum, 5, "clonefunction forwarded first return")
+        expectEq(clabel, "base", "clonefunction forwarded extra return")
+
+        expect(iscclosure(nc), "newcclosure result was not classified as C")
+        expect(not islclosure(nc), "newcclosure result was classified as L")
+        expect(isnewcclosure(nc), "newcclosure result was not classified as newcclosure")
+        expect(not iscclosure(cf), "clonefunction of a Lua closure was classified as C")
+        expect(islclosure(cf), "clonefunction of a Lua closure was not classified as L")
+        expect(not isnewcclosure(cf), "clonefunction result was classified as newcclosure")
+        expect(checkclosure(nc), "newcclosure result failed checkclosure")
+        expect(checkclosure(cf), "clonefunction result failed checkclosure")
+
+        local typeClone = clonefunction(type)
+        expect(typeClone ~= type, "clonefunction returned the original C function")
+        expect(iscclosure(typeClone), "clonefunction of a C function was not C")
+        expect(not islclosure(typeClone), "clonefunction of a C function was classified as L")
+        expect(not isnewcclosure(typeClone), "clonefunction of a C function was classified as newcclosure")
+        expectEq(typeClone(42), "number", "clonefunction of type works")
+
+        local ncClone = clonefunction(nc)
+        expect(ncClone ~= nc, "clonefunction returned the original newcclosure")
+        expect(iscclosure(ncClone), "clonefunction of newcclosure was not C")
+        expect(not isnewcclosure(ncClone), "clonefunction of newcclosure kept the newcclosure flag")
+        local ncCloneSum, ncCloneLabel = ncClone(4, 5)
+        expectEq(ncCloneSum, 9, "clone of newcclosure forwarded first return")
+        expectEq(ncCloneLabel, "base", "clone of newcclosure forwarded extra return")
+
+        local second = newcclosure(base)
+        expect(second ~= nc, "separate newcclosure calls returned the same wrapper")
+        expectEq(second(1, 1), 2, "second newcclosure callable")
+
+        local badArgs = { { nil }, { false }, { 5 }, { "function" }, { {} } }
+        for index, args in ipairs(badArgs) do
+            local okNew = pcall(newcclosure, args[1])
+            expect(not okNew, "newcclosure accepted invalid argument #" .. index)
+            local okClone = pcall(clonefunction, args[1])
+            expect(not okClone, "clonefunction accepted invalid argument #" .. index)
+        end
+    end)
+
+    check("hookfunction rejects invalid arguments and restores a wrapped slot", function()
+        local hookfunction = need("hookfunction")
+        local restorefunction = need("restorefunction")
+        local isfunctionhooked = need("isfunctionhooked")
+        local getfflag = resolve("getfflag")
+        if type(getfflag) ~= "function" then missing("getfflag") end
+        local function dummy() return 1 end
+        local flag = uniqueName("__Lumen_hook_slot")
+
+        expectEq(getfflag(flag), true, "default flag before hook")
+
+        local invalidPairs = {
+            { false, dummy },
+            { 5, dummy },
+            { dummy, 5 },
+            { "target", dummy },
+            { dummy, "hook" },
+            { true, dummy },
+            { dummy, true },
+        }
+        for index, pair in ipairs(invalidPairs) do
+            local ok = pcall(hookfunction, pair[1], pair[2])
+            expect(not ok, "hookfunction accepted invalid pair #" .. index)
+        end
+        expect(not pcall(hookfunction, nil, dummy), "hookfunction accepted nil target")
+        expect(not pcall(hookfunction, dummy, nil), "hookfunction accepted nil hook")
+        expectEq(getfflag(flag), true, "failed hookfunction calls changed behavior")
+        expectEq(isfunctionhooked(getfflag), false, "failed hookfunction call marked target hooked")
+
+        local function replacement(name)
+            return "hooked:" .. tostring(name)
+        end
+        local previous = hookfunction(getfflag, replacement)
+        local restored = false
+        deferCheckCleanup(function()
+            if not restored then pcall(restorefunction, getfflag) end
+        end)
+        expectType(previous, "function", "hookfunction previous value")
+        expectEq(isfunctionhooked(getfflag), true, "target not marked hooked")
+        expectEq(getfflag(flag), "hooked:" .. flag, "hooked slot return")
+        expectEq(previous(flag), true, "returned previous implementation still works")
+
+        local restoredOk = restorefunction(getfflag)
+        restored = true
+        expectEq(restoredOk, true, "restorefunction result")
+        expectEq(isfunctionhooked(getfflag), false, "target still marked hooked after restore")
+        expectEq(getfflag(flag), true, "original slot behavior after restore")
+    end)
+
+    check("hooked wrappers forward varargs, multiple returns, and nil values", function()
+        local hookfunction = need("hookfunction")
+        local restorefunction = need("restorefunction")
+        local getfflag = resolve("getfflag")
+        if type(getfflag) ~= "function" then missing("getfflag") end
+        local function pack(...)
+            return { n = select("#", ...), ... }
+        end
+        local flag = uniqueName("__Lumen_vararg_flag")
+
+        local previous
+        local replacement = function(...)
+            local count = select("#", ...)
+            local first, second = ...
+            local result = previous(first)
+            return result, nil, count, first, second, ...
+        end
+        previous = hookfunction(getfflag, replacement)
+        local restored = false
+        deferCheckCleanup(function()
+            if not restored then pcall(restorefunction, getfflag) end
+        end)
+        expectType(previous, "function", "previous getfflag implementation")
+        expectEq(select("#", previous(flag)), 1, "previous getfflag returns one value")
+
+        local results = pack(getfflag(flag, "second", nil, "fourth"))
+        expectEq(results.n, 9, "hooked vararg return count")
+        expectEq(results[1], true, "forwarded original return")
+        expectEq(results[2], nil, "explicit nil return slot")
+        expectEq(results[3], 4, "vararg count including nil")
+        expectEq(results[4], flag, "first argument slot")
+        expectEq(results[5], "second", "second argument slot")
+        expectEq(results[6], flag, "first forwarded vararg")
+        expectEq(results[7], "second", "second forwarded vararg")
+        expectEq(results[8], nil, "nil forwarded vararg")
+        expectEq(results[9], "fourth", "fourth forwarded vararg")
+        expectEq(select("#", getfflag(flag, "second", nil, "fourth")), 9,
+            "select count across hooked wrapper")
+
+        local restoredOk = restorefunction(getfflag)
+        restored = true
+        expectEq(restoredOk, true, "restore after vararg hook")
+        local after = pack(getfflag(flag, "ignored"))
+        expectEq(after.n, 1, "restored slot return count")
+        expectEq(after[1], true, "restored slot value")
+    end)
+
+    check("newcclosure forwards yields, errors, nil returns, and reports closure kind", function()
+        local newcclosure = need("newcclosure")
+        local iscclosure = need("iscclosure")
+        local islclosure = need("islclosure")
+        local isnewcclosure = need("isnewcclosure")
+        local checkclosure = need("checkclosure")
+        local function pack(...)
+            return { n = select("#", ...), ... }
+        end
+
+        local function base(a, b, c, ...)
+            coroutine.yield("nc-yield")
+            return nil, a, b, c, select("#", ...), ...
+        end
+        local wrapped = newcclosure(base)
+        expect(iscclosure(wrapped), "yielding newcclosure was not C")
+        expect(not islclosure(wrapped), "yielding newcclosure was L")
+        expect(isnewcclosure(wrapped), "yielding newcclosure lost classification")
+        expect(checkclosure(wrapped), "yielding newcclosure failed checkclosure")
+
+        local co = coroutine.create(function(...)
+            return wrapped(...)
+        end)
+        local resumed, yielded = coroutine.resume(co, "A", nil, "C", "D", nil)
+        expect(resumed, "coroutine resumed wrapper failed: " .. tostring(yielded))
+        expectEq(yielded, "nc-yield", "yielded value through newcclosure")
+        expectEq(coroutine.status(co), "suspended", "coroutine status after wrapped yield")
+        local resumeResults = pack(coroutine.resume(co))
+        expectEq(resumeResults[1], true, "second resume succeeded")
+        expectEq(resumeResults.n, 8, "resume result count with preserved nil")
+        expectEq(resumeResults[2], nil, "wrapped first nil return")
+        expectEq(resumeResults[3], "A", "wrapped first forwarded argument")
+        expectEq(resumeResults[4], nil, "wrapped middle nil argument")
+        expectEq(resumeResults[5], "C", "wrapped last named argument")
+        expectEq(resumeResults[6], 2, "vararg count through yield")
+        expectEq(resumeResults[7], "D", "first vararg through yield")
+        expectEq(resumeResults[8], nil, "trailing nil vararg through yield")
+        expectEq(select("#", coroutine.resume(coroutine.create(function() end))), 1,
+            "baseline resume result count check")
+
+        local failing = newcclosure(function()
+            error("nc-boom", 0)
+        end)
+        local ok, err = pcall(failing)
+        expect(not ok, "newcclosure swallowed inner error")
+        expect(string.find(tostring(err), "nc-boom", 1, true) ~= nil,
+            "newcclosure error text: " .. tostring(err))
+
+        local empty = newcclosure(function() end)
+        expectEq(select("#", empty()), 0, "newcclosure empty function returned values")
+        local nilOnly = newcclosure(function() return nil end)
+        expectEq(select("#", nilOnly()), 1, "newcclosure nil-only return count")
+        expectEq((nilOnly()), nil, "newcclosure nil-only return value")
+
+        expect(not pcall(newcclosure, nil), "newcclosure accepted nil")
+        expect(not pcall(newcclosure, 5), "newcclosure accepted number")
+        expect(not pcall(newcclosure, {}), "newcclosure accepted table")
+    end)
+
+    check("clonefunction preserves varargs, multiple returns, and C/Lua classification", function()
+        local clonefunction = need("clonefunction")
+        local iscclosure = need("iscclosure")
+        local islclosure = need("islclosure")
+        local isnewcclosure = need("isnewcclosure")
+        local function pack(...)
+            return { n = select("#", ...), ... }
+        end
+        local function multi(a, ...)
+            return a, nil, select("#", ...), ...
+        end
+
+        local copy = clonefunction(multi)
+        expect(copy ~= multi, "clonefunction returned the original function")
+        expect(islclosure(copy), "Lua clone was not classified as L")
+        expect(not iscclosure(copy), "Lua clone was classified as C")
+        expect(not isnewcclosure(copy), "Lua clone was classified as newcclosure")
+        local results = pack(copy("head", "x", nil, "z"))
+        expectEq(results.n, 6, "Lua clone multiple-return count")
+        expectEq(results[1], "head", "Lua clone first return")
+        expectEq(results[2], nil, "Lua clone explicit nil slot")
+        expectEq(results[3], 3, "Lua clone vararg count")
+        expectEq(results[4], "x", "Lua clone first vararg")
+        expectEq(results[5], nil, "Lua clone nil vararg")
+        expectEq(results[6], "z", "Lua clone last vararg")
+        expectEq(select("#", multi("head", "x", nil, "z")), 6, "original return count")
+
+        local typeClone = clonefunction(type)
+        expect(typeClone ~= type, "C clone returned original function")
+        expect(iscclosure(typeClone), "C clone was not classified as C")
+        expect(not islclosure(typeClone), "C clone was classified as L")
+        expect(not isnewcclosure(typeClone), "C clone was classified as newcclosure")
+        expectEq(typeClone(123), "number", "C clone call result")
+
+        local nc = need("newcclosure")(multi)
+        local ncClone = clonefunction(nc)
+        expect(ncClone ~= nc, "newcclosure clone returned original wrapper")
+        expect(iscclosure(ncClone), "newcclosure clone was not C")
+        expect(not isnewcclosure(ncClone), "newcclosure clone kept newcclosure flag")
+        local ncResults = pack(ncClone("h", "a"))
+        expectEq(ncResults.n, 4, "newcclosure clone return count")
+        expectEq(ncResults[1], "h", "newcclosure clone first return")
+        expectEq(ncResults[2], nil, "newcclosure clone nil slot")
+        expectEq(ncResults[3], 1, "newcclosure clone vararg count")
+        expectEq(ncResults[4], "a", "newcclosure clone vararg")
+
+        local c1 = clonefunction(multi)
+        local c2 = clonefunction(multi)
+        expect(c1 ~= c2, "separate clonefunction calls returned the same clone")
+        expectEq(c1("a"), "a", "first clone independent call")
+        expectEq(c2("b"), "b", "second clone independent call")
+        expectEq(multi("c"), "c", "original remains callable")
+
+        local badArgs = { { nil }, { false }, { 5 }, { "fn" }, { {} } }
+        for index, args in ipairs(badArgs) do
+            expect(not pcall(clonefunction, args[1]),
+                "clonefunction accepted invalid argument #" .. index)
+        end
+    end)
+
+    check("isfunctionhooked, restorefunction, and getcallbackvalue track a single hook lifecycle", function()
+        local hookfunction = need("hookfunction")
+        local restorefunction = need("restorefunction")
+        local isfunctionhooked = need("isfunctionhooked")
+        local getcallbackvalue = need("getcallbackvalue")
+        local getgenv = resolve("getgenv")
+        if type(getgenv) ~= "function" then missing("getgenv") end
+
+        expectEq(isfunctionhooked(getgenv), false, "getgenv starts unhooked")
+        local hook = function() return "hooked-env" end
+        local previous = hookfunction(getgenv, hook)
+        local restored = false
+        deferCheckCleanup(function()
+            if not restored then pcall(restorefunction, getgenv) end
+        end)
+        expectEq(isfunctionhooked(getgenv), true, "hooked target reported unhooked")
+        expectEq(getcallbackvalue(getgenv), hook, "getcallbackvalue returned wrong hook")
+        expectEq(getgenv(), "hooked-env", "hooked getgenv call")
+
+        local restoreResult = restorefunction(getgenv)
+        restored = true
+        expectEq(restoreResult, true, "restorefunction return value")
+        expectEq(isfunctionhooked(getgenv), false, "target still hooked after restore")
+        expectEq(type(getgenv()), "table", "restored getgenv returns table")
+        expectEq(getcallbackvalue(getgenv), previous, "getcallbackvalue did not show restored callback")
+        expectEq(restorefunction(getgenv), false, "second restorefunction returned true")
+
+        local plain = function() return 5 end
+        expectEq(getcallbackvalue(plain), plain, "getcallbackvalue plain function identity")
+
+        local InstanceLib = need("Instance")
+        local bindable = trackInstance(InstanceLib.new("BindableFunction"))
+        deferCheckCleanup(function() pcall(function() bindable:Destroy() end) end)
+        local callback = function(value) return value * 2 end
+        bindable.OnInvoke = callback
+        expectEq(getcallbackvalue(bindable), callback, "getcallbackvalue default OnInvoke")
+        expectEq(getcallbackvalue(bindable, "OnInvoke"), callback, "getcallbackvalue named OnInvoke")
+        expectEq(bindable:Invoke(21), 42, "BindableFunction Invoke with stored callback")
+
+        expect(not pcall(getcallbackvalue, 5), "getcallbackvalue accepted number")
+        expect(not pcall(getcallbackvalue, "function"), "getcallbackvalue accepted string")
+        expect(not pcall(getcallbackvalue, nil), "getcallbackvalue accepted nil")
+        expect(not pcall(getcallbackvalue, bindable, 5), "getcallbackvalue accepted numeric property")
+        expect(not pcall(getcallbackvalue, bindable, "MissingCallback"),
+            "getcallbackvalue accepted missing property")
+        local folder = trackInstance(InstanceLib.new("Folder"))
+        deferCheckCleanup(function() pcall(function() folder:Destroy() end) end)
+        expect(not pcall(getcallbackvalue, folder), "getcallbackvalue accepted instance without callback")
+    end)
+
+    check("hooking one wrapper leaves unrelated wrappers unchanged and newcclosure replaces calls", function()
+        local hookfunction = need("hookfunction")
+        local restorefunction = need("restorefunction")
+        local isfunctionhooked = need("isfunctionhooked")
+        local newcclosure = need("newcclosure")
+        local isnewcclosure = need("isnewcclosure")
+        local iscclosure = need("iscclosure")
+        local getfflag = resolve("getfflag")
+        local getfpscap = resolve("getfpscap")
+        if type(getfflag) ~= "function" or type(getfpscap) ~= "function" then
+            missing("getfflag/getfpscap")
+        end
+        local flag = uniqueName("__Lumen_hook_isolation")
+        local otherBefore = getfpscap()
+        expectEq(getfflag(flag), true, "isolated flag default")
+        deferCheckCleanup(function() pcall(restorefunction, getfflag) end)
+
+        local function firstReplacement(name)
+            return "first:" .. tostring(name)
+        end
+        local previous = hookfunction(getfflag, firstReplacement)
+        expectType(previous, "function", "first wrapper replacement previous")
+        expectEq(getfflag(flag), "first:" .. flag, "hooked wrapper result")
+        expectEq(getfpscap(), otherBefore, "unrelated wrapper result changed")
+        expectEq(isfunctionhooked(getfflag), true, "target not marked hooked")
+        expectEq(isfunctionhooked(getfpscap), false, "unrelated wrapper marked hooked")
+        expectEq(restorefunction(getfflag), true, "restore first hook")
+        expectEq(isfunctionhooked(getfflag), false, "target still hooked after first restore")
+        expectEq(getfflag(flag), true, "target behavior after first restore")
+        expectEq(getfpscap(), otherBefore, "unrelated wrapper changed after restore")
+
+        local secondReplacement = newcclosure(function(name)
+            return "second:" .. tostring(name), name
+        end)
+        expect(isnewcclosure(secondReplacement), "replacement was not marked newcclosure")
+        expect(iscclosure(secondReplacement), "replacement was not marked C")
+        local previous2 = hookfunction(getfflag, secondReplacement)
+        expectType(previous2, "function", "second wrapper replacement previous")
+        local label, echoedName = getfflag(flag)
+        expectEq(label, "second:" .. flag, "newcclosure replacement return")
+        expectEq(echoedName, flag, "newcclosure replacement extra return")
+        expectEq(getfpscap(), otherBefore, "unrelated wrapper changed under newcclosure hook")
+        expectEq(isfunctionhooked(getfpscap), false, "unrelated wrapper marked hooked under newcclosure")
+        expectEq(restorefunction(getfflag), true, "restore second hook")
+        expectEq(isfunctionhooked(getfflag), false, "target still hooked after second restore")
+        expectEq(getfflag(flag), true, "target behavior after second restore")
+        expectEq(restorefunction(getfflag), false, "restore on already restored target returned true")
+        expectEq(getfpscap(), otherBefore, "unrelated wrapper changed at end")
+    end)
+
 end
 
  
@@ -5730,6 +6843,172 @@ suiteRunners.suiteExecutorReflection = function()
         expectEq(seen, "GetService", "observed namecall method")
         expectInstance(gameObj:GetService("Workspace"), "GetService after restore")
     end)
+    check("getrawmetatable returns real metatables for primitives and tables", function()
+        local getrawmetatable = need("getrawmetatable")
+        expectEq(getrawmetatable(nil), nil, "raw metatable of nil")
+        expectEq(getrawmetatable(5), nil, "raw metatable of number")
+        expectEq(getrawmetatable(true), nil, "raw metatable of boolean")
+        expectEq(getrawmetatable(false), nil, "raw metatable of false")
+
+        local stringMt = getrawmetatable("Lumen")
+        expectType(stringMt, "table", "string raw metatable")
+        expect(rawget(stringMt, "__index") ~= nil, "string metatable has no __index")
+
+        local plain = {}
+        expectEq(getrawmetatable(plain), nil, "raw metatable of plain table")
+
+        local mt = {
+            __index = function() return "table-value" end,
+        }
+        local object = setmetatable({}, mt)
+        expectEq(getrawmetatable(object), mt, "raw metatable identity")
+        expectEq(object.missing, "table-value", "table metatable behavior")
+
+        local lockedMt = {
+            __metatable = "locked",
+            __index = function() return "locked-value" end,
+        }
+        local locked = setmetatable({}, lockedMt)
+        expectEq(getmetatable(locked), "locked", "getmetatable respects __metatable lock")
+        local rawLocked = getrawmetatable(locked)
+        expectEq(rawLocked, lockedMt, "getrawmetatable bypassed __metatable lock")
+        expect(rawLocked ~= "locked", "getrawmetatable returned lock sentinel")
+        expectEq(locked.anyKey, "locked-value", "locked metatable behavior")
+
+        local gameObj = resolve("game")
+        if gameObj ~= nil then
+            local gameMt = getrawmetatable(gameObj)
+            expectType(gameMt, "table", "game raw metatable")
+            expectType(rawget(gameMt, "__index"), "function", "game __index")
+            expectType(rawget(gameMt, "__newindex"), "function", "game __newindex")
+            expectType(rawget(gameMt, "__tostring"), "function", "game __tostring")
+        end
+
+        local userdata = newproxy(true)
+        local userdataMt = getmetatable(userdata)
+        userdataMt.__index = function(_, key) return "ud:" .. tostring(key) end
+        expectEq(getrawmetatable(userdata), userdataMt, "userdata raw metatable identity")
+        expectEq(userdata.hello, "ud:hello", "userdata metatable behavior")
+    end)
+
+    check("setrawmetatable replaces locked metatables and rejects invalid arguments", function()
+        local setrawmetatable = need("setrawmetatable")
+        local getrawmetatable = need("getrawmetatable")
+        local originalMt = {
+            __metatable = "locked",
+            __index = function() return "before" end,
+        }
+        local object = setmetatable({}, originalMt)
+        expectEq(getmetatable(object), "locked", "initial locked sentinel")
+        expectEq(object.key, "before", "initial locked behavior")
+
+        local replacement1 = {
+            __index = function() return "after" end,
+        }
+        local returned = setrawmetatable(object, replacement1)
+        expectEq(returned, object, "setrawmetatable return value")
+        expectEq(object.key, "after", "behavior after first replacement")
+        expectEq(getrawmetatable(object), replacement1, "stored raw metatable after first replacement")
+
+        local replacement2 = {
+            __index = function() return "third" end,
+        }
+        expectEq(setrawmetatable(object, replacement2), object, "second replacement return")
+        expectEq(object.key, "third", "behavior after second replacement")
+        expectEq(getrawmetatable(object), replacement2, "stored raw metatable after second replacement")
+
+        expectEq(setrawmetatable(object, originalMt), object, "restore original metatable return")
+        expectEq(object.key, "before", "behavior after restoring original metatable")
+        expectEq(getrawmetatable(object), originalMt, "stored raw metatable after restore")
+
+        local plain = {}
+        local plainMt = {
+            __index = function() return "plain" end,
+        }
+        expectEq(setrawmetatable(plain, plainMt), plain, "plain table replacement return")
+        expectEq(plain.foo, "plain", "plain table behavior after setrawmetatable")
+        expectEq(getrawmetatable(plain), plainMt, "plain table raw metatable")
+
+        local userdata = newproxy(true)
+        local userdataMt = {
+            __index = function(_, key) return "ud:" .. tostring(key) end,
+        }
+        expectEq(setrawmetatable(userdata, userdataMt), userdata, "userdata replacement return")
+        expectEq(userdata.foo, "ud:foo", "userdata behavior after setrawmetatable")
+        expectEq(getrawmetatable(userdata), userdataMt, "userdata raw metatable")
+
+        expect(not pcall(setrawmetatable, nil, {}), "setrawmetatable accepted nil object")
+        local invalidObjects = { 5, true, "table", function() end }
+        for index, value in ipairs(invalidObjects) do
+            expect(not pcall(setrawmetatable, value, {}),
+                "setrawmetatable accepted invalid object #" .. index)
+        end
+        expect(not pcall(setrawmetatable, object, nil), "setrawmetatable accepted nil metatable")
+        local invalidMetatables = { false, 5, "metatable", true }
+        for index, value in ipairs(invalidMetatables) do
+            expect(not pcall(setrawmetatable, object, value),
+                "setrawmetatable accepted invalid metatable #" .. index)
+        end
+        expectEq(object.key, "before", "failed replacements altered behavior")
+        expectEq(getrawmetatable(object), originalMt, "failed replacements altered raw metatable")
+    end)
+
+    check("getnamecallmethod and setnamecallmethod round-trip while hookmetamethod swaps table metamethods", function()
+        local getnamecallmethod = need("getnamecallmethod")
+        local setnamecallmethod = need("setnamecallmethod")
+        local hookmetamethod = need("hookmetamethod")
+        local getrawmetatable = need("getrawmetatable")
+        local previousMethod = getnamecallmethod()
+        deferCheckCleanup(function() pcall(setnamecallmethod, previousMethod) end)
+
+        expect(setnamecallmethod("GetService") == nil, "setnamecallmethod return value")
+        expectEq(getnamecallmethod(), "GetService", "namecall round-trip GetService")
+        setnamecallmethod("LumenNamecallProbe")
+        expectEq(getnamecallmethod(), "LumenNamecallProbe", "namecall round-trip custom")
+        setnamecallmethod(nil)
+        expectEq(getnamecallmethod(), nil, "namecall cleared to nil")
+        setnamecallmethod("RestoreCheck")
+        expectEq(getnamecallmethod(), "RestoreCheck", "namecall set before hook tests")
+
+        expect(not pcall(hookmetamethod, {}, "__index", "not a function"),
+            "hookmetamethod accepted a string hook")
+        local object = setmetatable({}, {
+            __index = function(_, key) return "orig:" .. tostring(key) end,
+        })
+        expect(not pcall(hookmetamethod, object, 5, function() end),
+            "hookmetamethod accepted a numeric method")
+        expect(not pcall(hookmetamethod, object, nil, function() end),
+            "hookmetamethod accepted a nil method")
+        expect(not pcall(hookmetamethod, object, "__index", 5),
+            "hookmetamethod accepted a numeric hook")
+        expect(not pcall(hookmetamethod, {}, "__index", function() end),
+            "hookmetamethod accepted a table without a metatable")
+
+        local original = hookmetamethod(object, "__index", function(_, key)
+            return "hook:" .. tostring(key)
+        end)
+        local restored = false
+        deferCheckCleanup(function()
+            if not restored then pcall(hookmetamethod, object, "__index", original) end
+        end)
+        expectType(original, "function", "hookmetamethod original metamethod")
+        expectEq(object.alpha, "hook:alpha", "hooked table __index")
+
+        local previous = hookmetamethod(object, "__index", original)
+        restored = true
+        expectType(previous, "function", "hookmetamethod return on restore")
+        expectEq(object.alpha, "orig:alpha", "restored table __index")
+        expectEq(rawget(getrawmetatable(object), "__index"), original,
+            "metatable slot after restore")
+
+        local missingTarget = setmetatable({}, {})
+        local fallback = hookmetamethod(missingTarget, "__tostring", function()
+            return "stringified"
+        end)
+        expectType(fallback, "function", "missing metamethod fallback result")
+        expectEq(tostring(missingTarget), "stringified", "installed missing metamethod works")
+    end)
+
 end
 
  
@@ -6075,6 +7354,266 @@ suiteRunners.suiteExecutorScripts = function()
         end
         return fmt("actors=%d", #actors)
     end, { tier = "extended" })
+    local function scriptListContains(list, target)
+        for _, value in ipairs(list) do
+            if value == target then return true end
+        end
+        return false
+    end
+
+    local function scriptListCount(list, target)
+        local count = 0
+        for _, value in ipairs(list) do
+            if value == target then count = count + 1 end
+        end
+        return count
+    end
+
+    check("getinstances and getnilinstances include live instances and exclude destroyed ones", function()
+        local getinstances = need("getinstances")
+        local getnilinstances = need("getnilinstances")
+        local InstanceLib = need("Instance")
+        local workspace = getService("Workspace")
+        local parented = trackInstance(InstanceLib.new("Folder"))
+        local unparented = trackInstance(InstanceLib.new("Folder"))
+        parented.Name = uniqueName("__Lumen_parented")
+        unparented.Name = uniqueName("__Lumen_unparented")
+        deferCheckCleanup(function()
+            pcall(function() parented:Destroy() end)
+            pcall(function() unparented:Destroy() end)
+        end)
+        parented.Parent = workspace
+
+        local all = getinstances()
+        expectType(all, "table", "getinstances result")
+        expect(scriptListContains(all, workspace), "getinstances omitted workspace")
+        expect(scriptListContains(all, parented), "getinstances omitted parented folder")
+        expect(scriptListContains(all, unparented), "getinstances omitted unparented folder")
+        expectEq(scriptListCount(all, parented), 1, "parented folder duplicated in getinstances")
+        expectEq(scriptListCount(all, unparented), 1, "unparented folder duplicated in getinstances")
+
+        local nilList = getnilinstances()
+        expectType(nilList, "table", "getnilinstances result")
+        expect(scriptListContains(nilList, unparented), "getnilinstances omitted unparented folder")
+        expect(not scriptListContains(nilList, parented), "getnilinstances included parented folder")
+        expect(not scriptListContains(nilList, workspace), "getnilinstances included workspace")
+
+        parented:Destroy()
+        unparented:Destroy()
+        all = getinstances()
+        nilList = getnilinstances()
+        expect(not scriptListContains(all, parented), "getinstances kept destroyed parented folder")
+        expect(not scriptListContains(all, unparented), "getinstances kept destroyed unparented folder")
+        expect(not scriptListContains(nilList, parented), "getnilinstances kept destroyed parented folder")
+        expect(not scriptListContains(nilList, unparented), "getnilinstances kept destroyed unparented folder")
+    end)
+
+    check("getscripts, getrunningscripts, and getloadedmodules filter by script class and Destroy", function()
+        local getscripts = need("getscripts")
+        local getrunningscripts = need("getrunningscripts")
+        local getloadedmodules = need("getloadedmodules")
+        local InstanceLib = need("Instance")
+        local workspace = getService("Workspace")
+
+        local scriptInst = InstanceLib.new("Script")
+        local localInst = InstanceLib.new("LocalScript")
+        local moduleInst = InstanceLib.new("ModuleScript")
+        for _, instance in ipairs({ scriptInst, localInst, moduleInst }) do
+            trackInstance(instance)
+            instance.Name = uniqueName("__Lumen_scripts_" .. instance.ClassName)
+            instance.Parent = workspace
+        end
+        deferCheckCleanup(function()
+            pcall(function() scriptInst:Destroy() end)
+            pcall(function() localInst:Destroy() end)
+            pcall(function() moduleInst:Destroy() end)
+        end)
+
+        local scripts = getscripts()
+        local running = getrunningscripts()
+        local modules = getloadedmodules()
+        expect(scriptListContains(scripts, scriptInst), "getscripts omitted Script")
+        expect(scriptListContains(scripts, localInst), "getscripts omitted LocalScript")
+        expect(scriptListContains(scripts, moduleInst), "getscripts omitted ModuleScript")
+        expect(scriptListContains(running, scriptInst), "getrunningscripts omitted Script")
+        expect(scriptListContains(running, localInst), "getrunningscripts omitted LocalScript")
+        expect(not scriptListContains(running, moduleInst), "getrunningscripts included ModuleScript")
+        expect(scriptListContains(modules, moduleInst), "getloadedmodules omitted ModuleScript")
+        expect(not scriptListContains(modules, scriptInst), "getloadedmodules included Script")
+        expect(not scriptListContains(modules, localInst), "getloadedmodules included LocalScript")
+        expect(scriptInst:IsA("BaseScript"), "Script is not BaseScript")
+        expect(localInst:IsA("BaseScript"), "LocalScript is not BaseScript")
+        expect(moduleInst:IsA("ModuleScript"), "ModuleScript is not ModuleScript")
+        expect(not moduleInst:IsA("BaseScript"), "ModuleScript unexpectedly BaseScript")
+
+        scriptInst:Destroy()
+        localInst:Destroy()
+        moduleInst:Destroy()
+        scripts = getscripts()
+        running = getrunningscripts()
+        modules = getloadedmodules()
+        expect(not scriptListContains(scripts, scriptInst), "getscripts kept destroyed Script")
+        expect(not scriptListContains(scripts, localInst), "getscripts kept destroyed LocalScript")
+        expect(not scriptListContains(scripts, moduleInst), "getscripts kept destroyed ModuleScript")
+        expect(not scriptListContains(running, scriptInst), "getrunningscripts kept destroyed Script")
+        expect(not scriptListContains(running, localInst), "getrunningscripts kept destroyed LocalScript")
+        expect(not scriptListContains(modules, moduleInst), "getloadedmodules kept destroyed ModuleScript")
+    end)
+
+    check("getnilinstances tracks reparenting and cloned instances", function()
+        local getnilinstances = need("getnilinstances")
+        local getinstances = need("getinstances")
+        local InstanceLib = need("Instance")
+        local workspace = getService("Workspace")
+
+        local folder = trackInstance(InstanceLib.new("Folder"))
+        folder.Name = uniqueName("__Lumen_nil_root")
+        local child = trackInstance(InstanceLib.new("Folder"))
+        child.Name = uniqueName("__Lumen_nil_child")
+        deferCheckCleanup(function()
+            pcall(function() folder:Destroy() end)
+            pcall(function() child:Destroy() end)
+        end)
+        child.Parent = folder
+
+        local nilList = getnilinstances()
+        expect(scriptListContains(nilList, folder), "unparented folder missing from getnilinstances")
+        expect(not scriptListContains(nilList, child), "child with a parent was in getnilinstances")
+
+        folder.Parent = workspace
+        nilList = getnilinstances()
+        local all = getinstances()
+        expect(not scriptListContains(nilList, folder), "parented folder stayed in getnilinstances")
+        expect(scriptListContains(all, folder), "parented folder missing from getinstances")
+        expect(scriptListContains(all, child), "child missing from getinstances")
+
+        folder.Parent = nil
+        nilList = getnilinstances()
+        expect(scriptListContains(nilList, folder), "detached folder missing from getnilinstances")
+
+        local clone = folder:Clone()
+        trackInstance(clone)
+        deferCheckCleanup(function() pcall(function() clone:Destroy() end) end)
+        expectEq(clone.Parent, nil, "Clone unexpectedly has a parent")
+        local clonedChildren = clone:GetChildren()
+        expectEq(#clonedChildren, 1, "Clone child count")
+        local clonedChild = clonedChildren[1]
+        expect(clonedChild ~= child, "Clone reused child instance")
+        local clonedChildDestroyed = false
+        deferCheckCleanup(function()
+            if not clonedChildDestroyed then pcall(function() clonedChild:Destroy() end) end
+        end)
+
+        nilList = getnilinstances()
+        expect(scriptListContains(nilList, clone), "Clone missing from getnilinstances")
+        expect(not scriptListContains(nilList, clonedChild), "cloned child with parent was in getnilinstances")
+
+        clone.Parent = workspace
+        nilList = getnilinstances()
+        expect(not scriptListContains(nilList, clone), "parented Clone stayed in getnilinstances")
+        expect(scriptListContains(getinstances(), clone), "parented Clone missing from getinstances")
+
+        clone.Parent = nil
+        nilList = getnilinstances()
+        expect(scriptListContains(nilList, clone), "detached Clone missing from getnilinstances")
+
+        folder:Destroy()
+        nilList = getnilinstances()
+        all = getinstances()
+        expect(not scriptListContains(nilList, folder), "destroyed folder stayed in getnilinstances")
+        expect(not scriptListContains(nilList, child), "destroyed child stayed in getnilinstances")
+        expect(not scriptListContains(all, folder), "destroyed folder stayed in getinstances")
+        expect(not scriptListContains(all, child), "destroyed child stayed in getinstances")
+        expect(scriptListContains(nilList, clone), "Destroying folder removed its Clone from getnilinstances")
+        expect(scriptListContains(getinstances(), clonedChild), "Destroying folder removed clone child")
+
+        clone:Destroy()
+        clonedChildDestroyed = true
+        nilList = getnilinstances()
+        all = getinstances()
+        expect(not scriptListContains(nilList, clone), "destroyed Clone stayed in getnilinstances")
+        expect(not scriptListContains(all, clonedChild), "destroyed clone child stayed in getinstances")
+    end)
+
+    check("script list functions stay duplicate-free, consistent, and drop destroyed scripts", function()
+        local getinstances = need("getinstances")
+        local getscripts = need("getscripts")
+        local getrunningscripts = need("getrunningscripts")
+        local getloadedmodules = need("getloadedmodules")
+        local InstanceLib = need("Instance")
+        local workspace = getService("Workspace")
+
+        local function buildSet(list, label)
+            local set = {}
+            for index, instance in ipairs(list) do
+                expectEq(typeof(instance), "Instance", label .. " entry #" .. index .. " type")
+                expect(set[instance] == nil, label .. " duplicated an entry")
+                set[instance] = true
+            end
+            return set
+        end
+        local function assertSubset(subset, superset, label)
+            for instance in pairs(subset) do
+                expect(superset[instance] == true, label .. " contained an entry absent from getinstances")
+            end
+        end
+
+        local allSet = buildSet(getinstances(), "getinstances")
+        local scriptsSet = buildSet(getscripts(), "getscripts")
+        local runningSet = buildSet(getrunningscripts(), "getrunningscripts")
+        local modulesSet = buildSet(getloadedmodules(), "getloadedmodules")
+        assertSubset(scriptsSet, allSet, "getscripts")
+        assertSubset(runningSet, allSet, "getrunningscripts")
+        assertSubset(modulesSet, allSet, "getloadedmodules")
+
+        local scriptInst = InstanceLib.new("Script")
+        local moduleInst = InstanceLib.new("ModuleScript")
+        scriptInst.Name = uniqueName("__Lumen_consistent_script")
+        moduleInst.Name = uniqueName("__Lumen_consistent_module")
+        scriptInst.Parent = workspace
+        moduleInst.Parent = workspace
+        trackInstance(scriptInst)
+        trackInstance(moduleInst)
+        deferCheckCleanup(function()
+            pcall(function() scriptInst:Destroy() end)
+            pcall(function() moduleInst:Destroy() end)
+        end)
+
+        local scripts = getscripts()
+        local running = getrunningscripts()
+        local modules = getloadedmodules()
+        expect(scriptListContains(scripts, scriptInst), "new Script missing from getscripts")
+        expect(scriptListContains(running, scriptInst), "new Script missing from getrunningscripts")
+        expect(not scriptListContains(modules, scriptInst), "new Script appeared in getloadedmodules")
+        expect(scriptListContains(scripts, moduleInst), "new ModuleScript missing from getscripts")
+        expect(scriptListContains(modules, moduleInst), "new ModuleScript missing from getloadedmodules")
+        expect(not scriptListContains(running, moduleInst), "new ModuleScript appeared in getrunningscripts")
+
+        local freshAll = buildSet(getinstances(), "getinstances after create")
+        local freshScripts = buildSet(getscripts(), "getscripts after create")
+        local freshRunning = buildSet(getrunningscripts(), "getrunningscripts after create")
+        local freshModules = buildSet(getloadedmodules(), "getloadedmodules after create")
+        assertSubset(freshScripts, freshAll, "getscripts after create")
+        assertSubset(freshRunning, freshAll, "getrunningscripts after create")
+        assertSubset(freshModules, freshAll, "getloadedmodules after create")
+        for instance in pairs(freshRunning) do
+            expect(freshScripts[instance] == true, "getrunningscripts entry missing from getscripts")
+        end
+        for instance in pairs(freshModules) do
+            expect(freshScripts[instance] == true, "getloadedmodules entry missing from getscripts")
+        end
+
+        scriptInst:Destroy()
+        moduleInst:Destroy()
+        scripts = getscripts()
+        running = getrunningscripts()
+        modules = getloadedmodules()
+        expect(not scriptListContains(scripts, scriptInst), "destroyed Script remained in getscripts")
+        expect(not scriptListContains(running, scriptInst), "destroyed Script remained in getrunningscripts")
+        expect(not scriptListContains(scripts, moduleInst), "destroyed ModuleScript remained in getscripts")
+        expect(not scriptListContains(modules, moduleInst), "destroyed ModuleScript remained in getloadedmodules")
+    end)
+
 end
 
  
@@ -6201,6 +7740,212 @@ suiteRunners.suiteExecutorSignals = function()
             expectType(errSignal, "string", "replicatesignal error")
         end
     end)
+    check("getconnections returns fresh connection tables with functional fields", function()
+        local getconnections = need("getconnections")
+        local InstanceLib = need("Instance")
+        local bindable = InstanceLib.new("BindableEvent")
+        trackInstance(bindable)
+        deferCheckCleanup(function() pcall(function() bindable:Destroy() end) end)
+
+        local fresh = getconnections(bindable.Event)
+        expectType(fresh, "table", "fresh getconnections result")
+        expectEq(#fresh, 0, "fresh BindableEvent reported connections")
+        local invalid = getconnections("not a signal")
+        expectType(invalid, "table", "non-signal getconnections result")
+        expectEq(#invalid, 0, "non-signal getconnections returned entries")
+
+        local hitsA, hitsB = 0, 0
+        local function callbackA() hitsA = hitsA + 1 end
+        local function callbackB() hitsB = hitsB + 1 end
+        local connectionA = bindable.Event:Connect(callbackA)
+        local connectionB = bindable.Event:Connect(callbackB)
+        trackConnection(connectionA)
+        trackConnection(connectionB)
+        deferCheckCleanup(function()
+            pcall(function() connectionA:Disconnect() end)
+            pcall(function() connectionB:Disconnect() end)
+        end)
+
+        local list1 = getconnections(bindable.Event)
+        local list2 = getconnections(bindable.Event)
+        expectType(list1, "table", "getconnections first result")
+        expectType(list2, "table", "getconnections second result")
+        expectEq(#list1, 2, "first getconnections count")
+        expectEq(#list2, 2, "second getconnections count")
+        expect(list1 ~= list2, "getconnections returned the same table twice")
+
+        local function findByFunction(list, target)
+            for _, entry in ipairs(list) do
+                if entry.Function == target then return entry end
+            end
+            return nil
+        end
+        local entryA1 = findByFunction(list1, callbackA)
+        local entryB1 = findByFunction(list1, callbackB)
+        local entryA2 = findByFunction(list2, callbackA)
+        local entryB2 = findByFunction(list2, callbackB)
+        expect(entryA1 ~= nil, "first list omitted callbackA")
+        expect(entryB1 ~= nil, "first list omitted callbackB")
+        expect(entryA2 ~= nil, "second list omitted callbackA")
+        expect(entryB2 ~= nil, "second list omitted callbackB")
+        expect(entryA1 ~= entryA2, "fresh getconnections reused wrapper table")
+        expect(entryB1 ~= entryB2, "fresh getconnections reused second wrapper table")
+        expect(entryA1 ~= entryB1, "distinct connections shared wrapper table")
+
+        local fields = { "Function", "Thread", "LuaConnection", "ForeignState", "Enabled",
+            "Disconnect", "Enable", "Disable", "Fire", "Defer" }
+        for _, entry in ipairs({ entryA1, entryB1 }) do
+            expectType(entry.Function, "function", "connection Function")
+            expectType(entry.Thread, "thread", "connection Thread")
+            expectEq(entry.LuaConnection, true, "connection LuaConnection")
+            expectEq(entry.ForeignState, false, "connection ForeignState")
+            expectEq(entry.Enabled, true, "connection Enabled")
+            for _, field in ipairs(fields) do
+                expect(entry[field] ~= nil, "connection missing field " .. field)
+            end
+            for _, method in ipairs({ "Disconnect", "Enable", "Disable", "Fire", "Defer" }) do
+                expectType(entry[method], "function", "connection method " .. method)
+            end
+        end
+
+        entryA1:Disable()
+        expectEq(entryA1.Enabled, false, "entry disabled state")
+        expectEq(entryA2.Enabled, false, "fresh wrapper reflects disabled state")
+        bindable:Fire()
+        expectEq(hitsA, 0, "disabled callback A fired")
+        expectEq(hitsB, 1, "enabled callback B did not fire")
+        entryA1:Enable()
+        expectEq(entryA1.Enabled, true, "entry re-enabled state")
+        expectEq(entryA2.Enabled, true, "fresh wrapper reflects re-enabled state")
+        bindable:Fire()
+        expectEq(hitsA, 1, "re-enabled callback A did not fire")
+        expectEq(hitsB, 2, "callback B second fire")
+    end)
+
+    check("connection Enable, Disable, Disconnect, Fire, and Defer control delivery", function()
+        local getconnections = need("getconnections")
+        local InstanceLib = need("Instance")
+        local function pack(...)
+            return { n = select("#", ...), ... }
+        end
+        local bindable = InstanceLib.new("BindableEvent")
+        trackInstance(bindable)
+        deferCheckCleanup(function() pcall(function() bindable:Destroy() end) end)
+
+        local calls = {}
+        local callback = function(...)
+            calls[#calls + 1] = pack(...)
+        end
+        local connection = bindable.Event:Connect(callback)
+        local otherHits = 0
+        local otherConnection = bindable.Event:Connect(function()
+            otherHits = otherHits + 1
+        end)
+        trackConnection(connection)
+        trackConnection(otherConnection)
+        deferCheckCleanup(function()
+            pcall(function() connection:Disconnect() end)
+            pcall(function() otherConnection:Disconnect() end)
+        end)
+
+        local list = getconnections(bindable.Event)
+        local entry
+        for _, candidate in ipairs(list) do
+            if candidate.Function == callback then entry = candidate break end
+        end
+        expect(entry ~= nil, "callback connection entry not found")
+        expectEq(entry.Enabled, true, "entry starts enabled")
+
+        expectEq(entry:Disable(), nil, "Disable return value")
+        expectEq(entry.Enabled, false, "Enabled after Disable")
+        bindable:Fire("disabled")
+        expectEq(#calls, 0, "disabled callback received event")
+        expectEq(otherHits, 1, "other callback did not receive event while first disabled")
+
+        expectEq(entry:Enable(), nil, "Enable return value")
+        expectEq(entry.Enabled, true, "Enabled after Enable")
+        bindable:Fire("enabled", 1)
+        expectEq(#calls, 1, "enabled callback did not receive event")
+        expectEq(calls[1].n, 2, "enabled event argument count")
+        expectEq(calls[1][1], "enabled", "enabled event first argument")
+        expectEq(calls[1][2], 1, "enabled event second argument")
+        expectEq(otherHits, 2, "other callback second event count")
+
+        expectEq(entry:Fire("direct", 2), nil, "connection Fire return value")
+        expectEq(#calls, 2, "connection Fire call count")
+        expectEq(calls[2][1], "direct", "connection Fire first argument")
+        expectEq(calls[2][2], 2, "connection Fire second argument")
+        expectEq(otherHits, 2, "connection Fire unexpectedly fired other callback")
+
+        expectType(entry:Defer("deferred", 3), "thread", "connection Defer return value")
+        expectEq(#calls, 2, "Defer invoked callback immediately")
+        expect(waitFor(function() return #calls >= 3 end, 2), "deferred callback did not run")
+        expectEq(calls[3][1], "deferred", "deferred first argument")
+        expectEq(calls[3][2], 3, "deferred second argument")
+
+        expectEq(entry:Disconnect(), nil, "Disconnect return value")
+        expectEq(entry.Enabled, false, "Enabled after Disconnect")
+        bindable:Fire("after-disconnect")
+        expectEq(#calls, 3, "disconnected callback received event")
+        expectEq(otherHits, 3, "other callback affected by sibling Disconnect")
+        expectEq(entry:Fire("ignored"), nil, "disconnected connection Fire return")
+        expectEq(#calls, 3, "disconnected connection Fire reached callback")
+
+        local remaining = getconnections(bindable.Event)
+        for _, candidate in ipairs(remaining) do
+            expect(candidate.Function ~= callback, "disconnected callback still listed")
+        end
+        expectEq(#remaining, 1, "remaining connection count")
+    end)
+
+    check("firesignal forwards arguments and replicatesignal fires zero arguments with validation", function()
+        local firesignal = need("firesignal")
+        local replicatesignal = need("replicatesignal")
+        local InstanceLib = need("Instance")
+        local function pack(...)
+            return { n = select("#", ...), ... }
+        end
+        local bindable = InstanceLib.new("BindableEvent")
+        trackInstance(bindable)
+        deferCheckCleanup(function() pcall(function() bindable:Destroy() end) end)
+        local calls = {}
+        local connection = bindable.Event:Connect(function(...)
+            calls[#calls + 1] = pack(...)
+        end)
+        trackConnection(connection)
+        deferCheckCleanup(function() pcall(function() connection:Disconnect() end) end)
+
+        expectEq(firesignal(bindable.Event, "Lumen", 42, nil), nil, "firesignal return value")
+        expectEq(#calls, 1, "firesignal callback count")
+        expectEq(calls[1].n, 3, "firesignal forwarded argument count")
+        expectEq(calls[1][1], "Lumen", "firesignal first forwarded argument")
+        expectEq(calls[1][2], 42, "firesignal second forwarded argument")
+        expectEq(calls[1][3], nil, "firesignal nil forwarded argument")
+
+        expectEq(firesignal(bindable.Event), nil, "firesignal no-arg return value")
+        expectEq(#calls, 2, "firesignal no-arg callback count")
+        expectEq(calls[2].n, 0, "firesignal no-arg argument count")
+
+        local badTargets = { "not a signal", {}, 5, true }
+        for index, target in ipairs(badTargets) do
+            expect(not pcall(firesignal, target, "x"), "firesignal accepted invalid target #" .. index)
+        end
+        expect(not pcall(firesignal, nil, "x"), "firesignal accepted nil target")
+        expectEq(#calls, 2, "invalid firesignal calls reached callback")
+
+        expectEq(replicatesignal(bindable.Event), nil, "replicatesignal return value")
+        expectEq(#calls, 3, "replicatesignal callback count")
+        expectEq(calls[3].n, 0, "replicatesignal argument count")
+        expectEq(replicatesignal(bindable.Event), nil, "second replicatesignal return value")
+        expectEq(#calls, 4, "second replicatesignal callback count")
+        expectEq(calls[4].n, 0, "second replicatesignal argument count")
+        for index, target in ipairs(badTargets) do
+            expect(not pcall(replicatesignal, target), "replicatesignal accepted invalid target #" .. index)
+        end
+        expect(not pcall(replicatesignal, nil), "replicatesignal accepted nil target")
+        expectEq(#calls, 4, "invalid replicatesignal calls reached callback")
+    end)
+
 end
 
  
@@ -6615,6 +8360,244 @@ suiteRunners.suiteExecutorFilesystem = function()
             expectEq(value, 9876, "dofile side effect")
         end)
     end)
+    check("filesystem path normalization handles separators, dot prefixes, and missing parents", function()
+        withTempFolder(function(folder)
+            local writefile = need("writefile")
+            local readfile = need("readfile")
+            local appendfile = need("appendfile")
+            local getfilesize = need("getfilesize")
+            local isfile = need("isfile")
+
+            local slashPath = folder .. "/normalized.txt"
+            local backslashPath = folder:gsub("/", "\\") .. "\\normalized.txt"
+            local dotPath = "./" .. slashPath
+
+            expectEq(writefile(backslashPath, "alpha"), nil, "writefile return value")
+            expectEq(readfile(slashPath), "alpha", "read back through normalized slash path")
+            expectEq(readfile(backslashPath), "alpha", "read back through backslash path")
+            expectEq(readfile(dotPath), "alpha", "read back through dot-prefixed path")
+            expectEq(getfilesize(dotPath), 5, "file size after initial write")
+            expect(isfile(backslashPath), "isfile accepted normalized backslash path")
+
+            expectEq(appendfile(dotPath, "-beta"), nil, "appendfile return value")
+            expectEq(readfile(slashPath), "alpha-beta", "appendfile content")
+            expectEq(getfilesize(slashPath), 10, "file size after append")
+
+            writefile(slashPath, "")
+            expectEq(readfile(slashPath), "", "overwrite with empty string")
+            expectEq(getfilesize(slashPath), 0, "size of empty file")
+            expectEq(isfile(slashPath), true, "empty file still exists")
+
+            local binary = "\0\1\255\254Lumen"
+            writefile(slashPath, binary)
+            expectEq(readfile(slashPath), binary, "binary content round-trip")
+            expectEq(getfilesize(slashPath), #binary, "binary content size")
+
+            local missingParent = folder .. "/missing_parent/child.txt"
+            local okWrite, writeErr = pcall(writefile, missingParent, "x")
+            expect(not okWrite, "writefile accepted a missing parent directory")
+            expect(type(writeErr) == "string" and string.find(writeErr, "does not exist", 1, true) ~= nil,
+                "missing parent write error text: " .. tostring(writeErr))
+            expectEq(isfile(missingParent), false, "failed write created a file")
+
+            local missingFile = folder .. "/never_created.txt"
+            local okRead, readErr = pcall(readfile, missingFile)
+            expect(not okRead, "readfile accepted a missing file")
+            expect(type(readErr) == "string" and string.find(readErr, "does not exist", 1, true) ~= nil,
+                "missing read error text: " .. tostring(readErr))
+
+            local okAppend, appendErr = pcall(appendfile, missingFile, "x")
+            expect(not okAppend, "appendfile accepted a missing file")
+            expect(type(appendErr) == "string" and string.find(appendErr, "does not exist", 1, true) ~= nil,
+                "missing append error text: " .. tostring(appendErr))
+
+            local okSize, sizeErr = pcall(getfilesize, missingFile)
+            expect(not okSize, "getfilesize accepted a missing file")
+            expect(type(sizeErr) == "string" and string.find(sizeErr, "does not exist", 1, true) ~= nil,
+                "missing size error text: " .. tostring(sizeErr))
+
+            expect(not pcall(writefile, 5, "x"), "writefile accepted a numeric path")
+            expect(not pcall(writefile, slashPath, 5), "writefile accepted numeric contents")
+            expect(not pcall(writefile, slashPath, nil), "writefile accepted nil contents")
+            expect(not pcall(readfile, nil), "readfile accepted nil path")
+            expect(not pcall(appendfile, slashPath, {}), "appendfile accepted table contents")
+            expect(not pcall(isfile, 5), "isfile accepted a numeric path")
+            expect(not pcall(getfilesize, {}), "getfilesize accepted a table path")
+            expectEq(readfile(slashPath), binary, "failed calls did not alter stored file")
+        end)
+    end)
+
+    check("makefolder and listfiles validate parents and return sorted direct entries", function()
+        withTempFolder(function(folder)
+            local makefolder = need("makefolder")
+            local listfiles = need("listfiles")
+            local writefile = need("writefile")
+            local delfolder = need("delfolder")
+            local isfolder = need("isfolder")
+
+            expectEq(makefolder(folder .. "/alpha"), nil, "nested makefolder return")
+            expectEq(makefolder(folder .. "/zeta"), nil, "second nested makefolder return")
+            local okDup, dupErr = pcall(makefolder, folder .. "/alpha")
+            expect(not okDup, "makefolder accepted an existing folder")
+            expect(type(dupErr) == "string" and string.find(dupErr, "already exists", 1, true) ~= nil,
+                "duplicate folder error text: " .. tostring(dupErr))
+
+            local okParent, parentErr = pcall(makefolder, folder .. "/absent/child")
+            expect(not okParent, "makefolder accepted a missing parent")
+            expect(type(parentErr) == "string" and string.find(parentErr, "parent", 1, true) ~= nil,
+                "missing parent folder error text: " .. tostring(parentErr))
+            expect(not pcall(makefolder, 5), "makefolder accepted a numeric path")
+            expect(not pcall(makefolder, nil), "makefolder accepted nil path")
+
+            writefile(folder .. "/b.txt", "b")
+            writefile(folder .. "/a.txt", "a")
+            writefile(folder .. "/alpha/inside.txt", "inside")
+            writefile(folder .. "/zeta/z.txt", "z")
+
+            local entries = listfiles(folder)
+            expectType(entries, "table", "listfiles result")
+            expectEq(#entries, 4, "listfiles direct entry count")
+            expectEq(entries[1], folder .. "/a.txt", "listfiles first sorted entry")
+            expectEq(entries[2], folder .. "/alpha", "listfiles second sorted entry")
+            expectEq(entries[3], folder .. "/b.txt", "listfiles third sorted entry")
+            expectEq(entries[4], folder .. "/zeta", "listfiles fourth sorted entry")
+            for _, entry in ipairs(entries) do
+                expect(entry ~= folder .. "/alpha/inside.txt", "listfiles leaked nested file")
+                expect(entry ~= folder .. "/zeta/z.txt", "listfiles leaked second nested file")
+            end
+
+            local okListFile, listFileErr = pcall(listfiles, folder .. "/a.txt")
+            expect(not okListFile, "listfiles accepted a file path")
+            expect(type(listFileErr) == "string" and string.find(listFileErr, "folder", 1, true) ~= nil,
+                "listfiles file error text: " .. tostring(listFileErr))
+            expect(not pcall(listfiles, folder .. "/does_not_exist"), "listfiles accepted a missing folder")
+            expect(not pcall(listfiles, nil), "listfiles accepted nil path")
+
+            local okNonEmpty, nonEmptyErr = pcall(delfolder, folder .. "/alpha")
+            expect(not okNonEmpty, "delfolder accepted a non-empty folder")
+            expect(type(nonEmptyErr) == "string" and string.find(nonEmptyErr, "not empty", 1, true) ~= nil,
+                "non-empty folder error text: " .. tostring(nonEmptyErr))
+            expect(isfolder(folder .. "/alpha"), "failed delfolder removed the folder")
+
+            expectEq(makefolder(folder .. "/empty"), nil, "empty folder creation")
+            expect(isfolder(folder .. "/empty"), "empty folder exists")
+            expectEq(delfolder(folder .. "/empty"), nil, "empty folder deletion return")
+            expectEq(isfolder(folder .. "/empty"), false, "empty folder removed")
+            local okMissing, missingErr = pcall(delfolder, folder .. "/empty")
+            expect(not okMissing, "delfolder accepted a missing folder")
+            expect(type(missingErr) == "string" and string.find(missingErr, "does not exist", 1, true) ~= nil,
+                "missing folder delete error text: " .. tostring(missingErr))
+        end)
+    end)
+
+    check("getcustomasset derives a deterministic rbxasset URL from the normalized path", function()
+        withTempFolder(function(folder)
+            local writefile = need("writefile")
+            local getcustomasset = need("getcustomasset")
+            local unique = uniqueName("asset")
+            local path = folder .. "/" .. unique .. ".txt"
+            writefile(path, "first payload")
+
+            local asset = getcustomasset(path)
+            expectType(asset, "string", "getcustomasset result type")
+            local prefix = "rbxasset://"
+            expectEq(string.sub(asset, 1, #prefix), prefix, "getcustomasset prefix")
+            local suffix = string.sub(asset, #prefix + 1)
+            expectEq(#suffix, 32, "getcustomasset hash length")
+            expect(suffix:match("^[0-9a-f]+$") ~= nil, "getcustomasset hash is not lowercase hex: " .. suffix)
+            expectEq(getcustomasset(path), asset, "getcustomasset repeated determinism")
+
+            local backslashPath = folder:gsub("/", "\\") .. "\\" .. unique .. ".txt"
+            expectEq(getcustomasset(backslashPath), asset, "backslash path normalization")
+            expectEq(getcustomasset("./" .. path), asset, "dot-prefix normalization")
+
+            writefile(path, "a different and noticeably longer payload than before")
+            expectEq(getcustomasset(path), asset, "asset URL changed with file contents")
+
+            local otherPath = folder .. "/" .. unique .. "_other.txt"
+            writefile(otherPath, "first payload")
+            local otherAsset = getcustomasset(otherPath)
+            expect(otherAsset ~= asset, "different paths produced the same asset URL")
+            expectEq(#string.sub(otherAsset, #prefix + 1), 32, "second asset hash length")
+            expect(otherAsset:match("^rbxasset://[0-9a-f]+$") ~= nil, "second asset URL format")
+
+            local missing = folder .. "/missing_asset.txt"
+            local okMissing, missingErr = pcall(getcustomasset, missing)
+            expect(not okMissing, "getcustomasset accepted a missing file")
+            expect(type(missingErr) == "string" and string.find(missingErr, "does not exist", 1, true) ~= nil,
+                "missing asset error text: " .. tostring(missingErr))
+            expect(not pcall(getcustomasset, 5), "getcustomasset accepted numeric path")
+            expect(not pcall(getcustomasset, nil), "getcustomasset accepted nil path")
+            expectEq(getcustomasset(path), asset, "failed getcustomasset calls changed the path mapping")
+        end)
+    end)
+
+    check("loadfile compiles chunks and dofile executes them with error propagation", function()
+        withTempFolder(function(folder)
+            local writefile = need("writefile")
+            local loadfileFn = need("loadfile")
+            local dofileFn = need("dofile")
+
+            local goodPath = folder .. "/good.lua"
+            writefile(goodPath, "local a, b = ...; return a + b, a * b, nil, 'tail'")
+            local chunk, loadErr = loadfileFn(goodPath)
+            expectType(chunk, "function", "loadfile valid chunk: " .. tostring(loadErr))
+            local first, second, third, fourth = chunk(3, 4)
+            expectEq(first, 7, "loaded chunk first result")
+            expectEq(second, 12, "loaded chunk second result")
+            expectEq(third, nil, "loaded chunk nil result")
+            expectEq(fourth, "tail", "loaded chunk fourth result")
+            expectEq(select("#", chunk(3, 4)), 4, "loaded chunk return count")
+
+            local argsPath = folder .. "/args.lua"
+            writefile(argsPath, "local state = ...; state.calls = (state.calls or 0) + 1; return 'ran'")
+            local state = { calls = 0 }
+            local argsChunk = loadfileFn(argsPath)
+            expectType(argsChunk, "function", "args chunk compiled")
+            expectEq(state.calls, 0, "loadfile executed chunk before call")
+            expectEq(argsChunk(state), "ran", "args chunk result")
+            expectEq(state.calls, 1, "args chunk side effect")
+            expectEq(argsChunk(state), "ran", "second chunk call result")
+            expectEq(state.calls, 2, "second chunk call side effect")
+
+            local syntaxPath = folder .. "/syntax.lua"
+            writefile(syntaxPath, "local = = =")
+            local badChunk, syntaxErr = loadfileFn(syntaxPath)
+            expectEq(badChunk, nil, "loadfile syntax error returned a chunk")
+            expectType(syntaxErr, "string", "loadfile syntax error message type")
+            expect(#syntaxErr > 0, "loadfile syntax error message empty")
+
+            local missingPath = folder .. "/absent.lua"
+            local okMissing, missingErr = pcall(loadfileFn, missingPath)
+            expect(not okMissing, "loadfile accepted a missing file")
+            expect(type(missingErr) == "string" and string.find(missingErr, "does not exist", 1, true) ~= nil,
+                "missing loadfile error text: " .. tostring(missingErr))
+            expect(not pcall(loadfileFn, 5), "loadfile accepted a numeric path")
+            expect(not pcall(loadfileFn, nil), "loadfile accepted nil path")
+
+            local doPath = folder .. "/do.lua"
+            writefile(doPath, "return 'executed', 7, nil")
+            local doResults = { dofileFn(doPath) }
+            expectEq(doResults[1], "executed", "dofile first return")
+            expectEq(doResults[2], 7, "dofile second return")
+            expectEq(doResults[3], nil, "dofile third return")
+            expectEq(select("#", dofileFn(doPath)), 3, "dofile preserved nil return slot")
+
+            local runtimePath = folder .. "/runtime.lua"
+            writefile(runtimePath, "error('lumen-dofile-runtime')")
+            local okRuntime, runtimeErr = pcall(dofileFn, runtimePath)
+            expect(not okRuntime, "dofile swallowed runtime error")
+            expect(string.find(tostring(runtimeErr), "lumen-dofile-runtime", 1, true) ~= nil,
+                "dofile runtime error text: " .. tostring(runtimeErr))
+
+            local okSyntax, syntaxRunErr = pcall(dofileFn, syntaxPath)
+            expect(not okSyntax, "dofile accepted a syntactically invalid chunk")
+            expect(type(syntaxRunErr) == "string", "dofile syntax error type")
+            local okDofileMissing = pcall(dofileFn, missingPath)
+            expect(not okDofileMissing, "dofile accepted a missing file")
+        end)
+    end)
+
 end
 
  
@@ -6851,6 +8834,304 @@ suiteRunners.suiteExecutorEncoding = function()
         expect(ok2, "crypt.hmac with a second key errored: " .. tostring(otherMac))
         expect(otherMac ~= mac, "crypt.hmac output does not depend on the key")
     end, { coverage = { validInputs = true, returnTypes = true } })
+    local function encodingHex(s)
+        return (s:gsub(".", function(c) return string.format("%02x", string.byte(c)) end))
+    end
+
+    check("base64decode rejects malformed length, characters, padding, and non-string inputs", function()
+        local encode = need("base64encode")
+        local decode = need("base64decode")
+
+        expectEq(encode(""), "", "encode empty")
+        expectEq(decode(""), "", "decode empty")
+        expectEq(encode("f"), "Zg==", "encode single byte")
+        expectEq(encode("fo"), "Zm8=", "encode two bytes")
+        expectEq(encode("foo"), "Zm9v", "encode three bytes")
+        expectEq(encode("foob"), "Zm9vYg==", "encode four bytes")
+        expectEq(encode("fooba"), "Zm9vYmE=", "encode five bytes")
+        expectEq(encode("foobar"), "Zm9vYmFy", "encode six bytes")
+
+        local vectors = {
+            { "f", "Zg==" }, { "fo", "Zm8=" }, { "foo", "Zm9v" },
+            { "foob", "Zm9vYg==" }, { "fooba", "Zm9vYmE=" }, { "foobar", "Zm9vYmFy" },
+        }
+        for _, vector in ipairs(vectors) do
+            expectEq(decode(vector[2]), vector[1], "decode known vector " .. vector[2])
+        end
+        expectEq(decode(encode("Lumen\0binary\r\n")), "Lumen\0binary\r\n", "binary round-trip")
+
+        local badLengths = { "Z", "Zg", "Zg=", "AAAAA", "Zm9vY" }
+        for index, input in ipairs(badLengths) do
+            local ok, err = pcall(decode, input)
+            expect(not ok, "base64decode accepted bad length input #" .. index)
+            expect(type(err) == "string" and string.find(err, "multiple of 4", 1, true) ~= nil,
+                "bad length error text for #" .. index .. ": " .. tostring(err))
+        end
+
+        local badChars = { "!!!!", "Zm9!", "Zm-v", "Zm_v", "Zm9v AAAA", "Zm9v\nAAA" }
+        for index, input in ipairs(badChars) do
+            expect(not pcall(decode, input), "base64decode accepted invalid character input #" .. index)
+        end
+
+        local badPadding = {
+            "====", "A===", "Zg=a", "AA=B", "Zm9v====", "Zg==AAAA", "AAA=AAAA", "A=AA",
+        }
+        for index, input in ipairs(badPadding) do
+            expect(not pcall(decode, input), "base64decode accepted malformed padding #" .. index)
+        end
+
+        local invalidTypes = { 5, true, {}, function() end }
+        for index, value in ipairs(invalidTypes) do
+            expect(not pcall(decode, value), "base64decode accepted non-string #" .. index)
+            expect(not pcall(encode, value), "base64encode accepted non-string #" .. index)
+        end
+        expect(not pcall(decode, nil), "base64decode accepted nil")
+        expect(not pcall(encode, nil), "base64encode accepted nil")
+        expectEq(decode("Zm9v"), "foo", "failed decodes did not corrupt valid decoding")
+    end)
+
+    check("crypt.hash returns raw SHA-256 digests, normalizes names, and validates algorithms", function()
+        local crypt = need("crypt")
+        expectType(crypt.hash, "function", "crypt.hash exposed")
+        local emptyHex = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        local abcHex = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+
+        local rawEmpty = crypt.hash("", "sha256")
+        expectType(rawEmpty, "string", "raw empty digest type")
+        expectEq(#rawEmpty, 32, "raw empty digest length")
+        expectEq(encodingHex(rawEmpty), emptyHex, "empty digest bytes")
+        expectEq(crypt.hash("", "sha256", { ReturnHex = true }), emptyHex, "empty hex digest")
+        expectEq(crypt.hash("", "SHA-256", { ReturnHex = true }), emptyHex, "dash/case normalized algorithm")
+        expectEq(crypt.hash("", "SHa256", { ReturnHex = true }), emptyHex, "mixed-case algorithm")
+
+        local rawAbc = crypt.hash("abc", "sha256")
+        expectEq(#rawAbc, 32, "abc digest length")
+        expectEq(encodingHex(rawAbc), abcHex, "abc digest bytes")
+        expectEq(crypt.hash("abc", "Sha-256", { ReturnHex = true }), abcHex, "abc hex digest")
+        expectEq(crypt.hash("abc", "sha256", { ReturnHex = false }), rawAbc, "ReturnHex=false returns raw bytes")
+        expectEq(crypt.hash("abc", "sha256", { ReturnHex = 1 }), rawAbc, "non-boolean ReturnHex returns raw bytes")
+        expectEq(encodingHex(crypt.hash("abc", "sha256", "ReturnHex")), abcHex, "non-table options ignored")
+
+        local expected123 = encodingHex(crypt.hash("123", "sha256"))
+        expectEq(encodingHex(crypt.hash(123, "sha256")), expected123, "number data is stringified")
+        expectEq(encodingHex(crypt.hash("sha256", 123)), expected123, "swapped data/algorithm arguments")
+        expectEq(encodingHex(crypt.hash(true, "sha256")),
+            encodingHex(crypt.hash("true", "sha256")), "boolean data is stringified")
+        expectEq(encodingHex(crypt.hash("long input " .. string.rep("x", 200), "sha256")),
+            encodingHex(crypt.hash("long input " .. string.rep("x", 200), "SHA256")), "long input algorithm alias")
+
+        local okMd5, md5Err = pcall(crypt.hash, "abc", "md5")
+        expect(not okMd5, "crypt.hash accepted md5")
+        expect(type(md5Err) == "string" and string.find(md5Err, "unsupported algorithm", 1, true) ~= nil,
+            "md5 error text: " .. tostring(md5Err))
+        local okDash, dashErr = pcall(crypt.hash, "abc", "MD-5")
+        expect(not okDash, "crypt.hash accepted dash-normalized MD-5")
+        expect(type(dashErr) == "string" and string.find(dashErr, "'md5'", 1, true) ~= nil,
+            "normalized algorithm appears in error: " .. tostring(dashErr))
+        expect(not pcall(crypt.hash, "abc", "sha1"), "crypt.hash accepted sha1")
+        expect(not pcall(crypt.hash, "abc", "sha512"), "crypt.hash accepted sha512")
+        expectEq(encodingHex(crypt.hash("abc", "sha256")), abcHex, "failed algorithms left hashing intact")
+    end)
+
+    check("crypt.encrypt and crypt.decrypt round-trip across explicit and generated IVs", function()
+        local crypt = need("crypt")
+        local key = "secret-key"
+        local iv = "0123456789abcdef"
+
+        local emptyCipher, emptyIv = crypt.encrypt("", key, iv)
+        expectEq(emptyCipher, "", "empty plaintext ciphertext")
+        expectEq(emptyIv, iv, "explicit iv returned unchanged")
+        expectEq(select("#", crypt.encrypt("", key, iv)), 2, "encrypt returns ciphertext and iv")
+        expectEq(crypt.decrypt("", key, iv), "", "empty ciphertext decrypts to empty")
+
+        local cipher1, iv1 = crypt.encrypt("hello lumen", key, iv)
+        local cipher2, iv2 = crypt.encrypt("hello lumen", key, iv)
+        expectType(cipher1, "string", "ciphertext type")
+        expectEq(iv1, iv, "explicit iv echo")
+        expectEq(cipher1, cipher2, "encryption determinism with explicit iv")
+        expectEq(iv1, iv2, "explicit iv determinism")
+        expectEq(#cipher1, #"hello lumen", "ciphertext length matches plaintext length")
+        expect(cipher1 ~= "hello lumen", "ciphertext equals plaintext")
+        expectEq(crypt.decrypt(cipher1, key, iv), "hello lumen", "explicit iv round-trip")
+        expectEq(select("#", crypt.decrypt(cipher1, key, iv)), 1, "decrypt returns one value")
+
+        local randomCipher, generatedIv = crypt.encrypt("hello lumen", key)
+        expectType(generatedIv, "string", "generated iv type")
+        expectEq(#generatedIv, 16, "generated iv length")
+        expect(generatedIv ~= iv, "generated iv reused explicit iv")
+        expectEq(crypt.decrypt(randomCipher, key, generatedIv), "hello lumen", "generated iv round-trip")
+
+        local randomCipher2, generatedIv2 = crypt.encrypt("hello lumen", key)
+        expect(generatedIv2 ~= generatedIv, "two generated IVs matched")
+        expect(randomCipher2 ~= randomCipher, "two random IV encryptions matched")
+        expectEq(crypt.decrypt(randomCipher2, key, generatedIv2), "hello lumen", "second random iv round-trip")
+
+        expect(crypt.decrypt(cipher1, "wrong-key", iv) ~= "hello lumen", "wrong key recovered plaintext")
+        expect(crypt.decrypt(cipher1, key, "fedcba9876543210") ~= "hello lumen", "wrong iv recovered plaintext")
+        expect(crypt.decrypt(cipher1, key) ~= "hello lumen", "missing iv recovered explicit-iv ciphertext")
+
+        local shortCipher, shortIv = crypt.encrypt("abc", key, "short-iv")
+        expectEq(shortIv, "short-iv", "short explicit iv echoed")
+        expectEq(crypt.decrypt(shortCipher, key, "short-iv"), "abc", "short iv round-trip")
+        local otherIvCipher = crypt.encrypt("abc", key, "other-iv")
+        expect(otherIvCipher ~= shortCipher, "different explicit ivs produced same ciphertext")
+
+        local longData = string.rep("0123456789abcdef", 12) .. "-tail"
+        local longCipher, longIv = crypt.encrypt(longData, key, iv)
+        expectEq(#longCipher, #longData, "long ciphertext length")
+        expectEq(crypt.decrypt(longCipher, key, iv), longData, "long data round-trip across blocks")
+        expectEq(crypt.encrypt("hello lumen", key, iv, "ignored-mode"), cipher1,
+            "unused mode argument altered output")
+
+        local badCalls = {
+            { 5, key }, { nil, key }, { "data", 5 }, { "data", nil }, { {}, key },
+        }
+        for index, args in ipairs(badCalls) do
+            expect(not pcall(crypt.encrypt, args[1], args[2]), "crypt.encrypt accepted invalid types #" .. index)
+            expect(not pcall(crypt.decrypt, args[1], args[2]), "crypt.decrypt accepted invalid types #" .. index)
+        end
+    end)
+
+    check("base64 round-trips all 256 bytes and honors padding boundaries and aliases", function()
+        local encode = need("base64encode")
+        local decode = need("base64decode")
+        local crypt = need("crypt")
+        local syn = resolve("syn")
+        local encodingService = resolve("EncodingService")
+
+        local bytes = {}
+        for i = 0, 255 do bytes[#bytes + 1] = string.char(i) end
+        local raw = table.concat(bytes)
+        expectEq(#raw, 256, "constructed all-bytes payload length")
+        local encoded = encode(raw)
+        expectEq(#encoded, 344, "encoded length for 256 bytes")
+        local tail = string.sub(encoded, -2)
+        expectEq(tail, "==", "256-byte payload padding")
+        expectEq(decode(encoded), raw, "all 256 bytes round-trip")
+
+        local boundary = {
+            { "", "" }, { "a", "YQ==" }, { "ab", "YWI=" }, { "abc", "YWJj" },
+            { "abcd", "YWJjZA==" }, { "abcde", "YWJjZGU=" },
+        }
+        for _, pair in ipairs(boundary) do
+            expectEq(encode(pair[1]), pair[2], "boundary encode " .. #pair[1])
+            expectEq(decode(pair[2]), pair[1], "boundary decode " .. #pair[2])
+        end
+
+        expect(rawequal(encode, crypt.base64encode), "crypt.base64encode wrapper identity")
+        expect(rawequal(decode, crypt.base64decode), "crypt.base64decode wrapper identity")
+        if type(syn) == "table" then
+            expect(rawequal(encode, syn.base64encode), "syn.base64encode wrapper identity")
+            expect(rawequal(decode, syn.base64decode), "syn.base64decode wrapper identity")
+            expectEq(syn.base64encode(raw), encoded, "syn.base64encode matches global")
+            expectEq(syn.base64decode(encoded), raw, "syn.base64decode matches global")
+        end
+        if type(encodingService) == "table" then
+            expectEq(encodingService.Base64Encode(raw), encoded, "EncodingService.Base64Encode matches")
+            expectEq(encodingService.Base64Decode(encoded), raw, "EncodingService.Base64Decode matches")
+            expectEq(encodingService.Base64Decode(encodingService.Base64Encode("Lumen!")), "Lumen!",
+                "EncodingService round-trip")
+            expect(not pcall(encodingService.Base64Encode, 5), "EncodingService encode accepted number")
+            expect(not pcall(encodingService.Base64Decode, "bad!"), "EncodingService decode accepted malformed input")
+        end
+        expectEq(decode(encode(raw)), raw, "all-bytes canonical round-trip")
+    end)
+
+    check("crypt.hmac matches RFC SHA-256 vectors and rejects unsupported algorithms", function()
+        local crypt = need("crypt")
+        local decode = need("base64decode")
+
+        local vector1 = crypt.hmac(string.rep(string.char(11), 20), "Hi There", "sha256")
+        expectEq(vector1, "sDRMYdjbOFNcqK/OrwvxK4gdwgDJgz2nJuk3bC4yz/c=", "HMAC vector 1")
+        local vector2 = crypt.hmac("key", "The quick brown fox jumps over the lazy dog")
+        expectEq(vector2, "97yD9DBThCSxMpjmqm+xQ+9NWaFJRhdZl0edvC0aPNg=", "HMAC vector 2 default algorithm")
+        local vector3 = crypt.hmac(string.rep(string.char(170), 131),
+            "Test Using Larger Than Block-Size Key - Hash Key First", "SHA256")
+        expectEq(vector3, "YOQxWR7gtn8Niiaqy/W3f44LxiE3KMUUBUYEDw7jf1Q=", "HMAC vector 3 long key")
+
+        local caseUpper = crypt.hmac("key", "The quick brown fox jumps over the lazy dog", "Sha256")
+        expectEq(caseUpper, vector2, "algorithm case-insensitivity")
+        local decodedLen = #decode(vector2)
+        expectEq(decodedLen, 32, "HMAC base64 decodes to 32 bytes")
+        expectEq(crypt.hmac("key", "The quick brown fox jumps over the lazy dog", "sha256"), vector2,
+            "HMAC determinism")
+        expect(crypt.hmac("key2", "The quick brown fox jumps over the lazy dog") ~= vector2,
+            "HMAC key sensitivity")
+        expect(crypt.hmac("key", "different message") ~= vector2, "HMAC data sensitivity")
+        expectEq(crypt.hmac("", ""), crypt.hmac("", "", "sha256"), "empty HMAC determinism")
+        expectEq(#decode(crypt.hmac("", "")), 32, "empty HMAC decoded length")
+
+        local badAlgs = { "sha1", "md5", "SHA-256", "sha512" }
+        for index, algorithm in ipairs(badAlgs) do
+            local ok, err = pcall(crypt.hmac, "key", "data", algorithm)
+            expect(not ok, "crypt.hmac accepted unsupported algorithm #" .. index)
+            expect(type(err) == "string" and string.find(err, "unsupported algorithm", 1, true) ~= nil,
+                "HMAC algorithm error text #" .. index .. ": " .. tostring(err))
+        end
+
+        local badCalls = { { 5, "data" }, { "key", 5 }, { nil, "data" }, { "key", nil }, { {}, "data" } }
+        for index, args in ipairs(badCalls) do
+            expect(not pcall(crypt.hmac, args[1], args[2]), "crypt.hmac accepted invalid types #" .. index)
+        end
+    end)
+
+    check("crypt.generatebytes and crypt.random honor requested byte counts and validation", function()
+        local crypt = need("crypt")
+
+        local defaultBytes = crypt.generatebytes()
+        expectType(defaultBytes, "string", "generatebytes default type")
+        expectEq(#defaultBytes, 16, "generatebytes default length")
+        expectEq(#crypt.generatebytes(nil), 16, "generatebytes nil length")
+        expectEq(#crypt.generatebytes("not a number"), 16, "generatebytes nonnumeric string length")
+        expectEq(#crypt.generatebytes({}), 16, "generatebytes table length")
+        expectEq(#crypt.generatebytes("5"), 5, "generatebytes numeric string length")
+        expectEq(#crypt.generatebytes(0), 0, "generatebytes zero length")
+        expectEq(#crypt.generatebytes(-3), 0, "generatebytes negative length")
+        expectEq(#crypt.generatebytes(64), 64, "generatebytes explicit length")
+        expectEq(#crypt.generatebytes(3.9), 3, "generatebytes fractional count iterations")
+        expect(crypt.generatebytes(32) ~= crypt.generatebytes(32), "generatebytes returned identical payloads")
+
+        expectType(crypt.random, "function", "crypt.random exposed")
+        expectEq(crypt.random(0), "", "crypt.random zero bytes")
+        expectEq(#crypt.random(1), 1, "crypt.random single byte")
+        expectEq(#crypt.random(16), 16, "crypt.random 16 bytes")
+        expectEq(#crypt.random(5.9), 5, "crypt.random floors fractional counts")
+        expect(crypt.random(32) ~= crypt.random(32), "crypt.random returned identical payloads")
+
+        local badRandom = { -1, -0.25, "5", {}, true }
+        for index, value in ipairs(badRandom) do
+            expect(not pcall(crypt.random, value), "crypt.random accepted invalid count #" .. index)
+        end
+        expect(not pcall(crypt.random), "crypt.random accepted missing count")
+        expect(not pcall(crypt.random, nil), "crypt.random accepted nil count")
+    end)
+
+    check("crypt.generatekey returns base64 keys sized by requested byte count", function()
+        local crypt = need("crypt")
+        local decode = need("base64decode")
+        local encode = need("base64encode")
+
+        local defaultKey = crypt.generatekey()
+        expectType(defaultKey, "string", "generatekey default type")
+        expectEq(#decode(defaultKey), 32, "generatekey default decoded length")
+        expectEq(defaultKey, encode(decode(defaultKey)), "generatekey output is canonical base64")
+
+        expectEq(#decode(crypt.generatekey(nil)), 32, "generatekey nil default length")
+        expectEq(#decode(crypt.generatekey("not a number")), 32, "generatekey nonnumeric default length")
+        expectEq(#decode(crypt.generatekey(true)), 32, "generatekey boolean default length")
+        expectEq(#decode(crypt.generatekey({})), 32, "generatekey table default length")
+
+        expectEq(#decode(crypt.generatekey(8)), 8, "generatekey explicit length")
+        expectEq(#decode(crypt.generatekey(16)), 16, "generatekey second explicit length")
+        expectEq(#decode(crypt.generatekey("12")), 12, "generatekey numeric string length")
+        expectEq(#decode(crypt.generatekey(48)), 48, "generatekey long key length")
+        expectEq(crypt.generatekey(0), "", "generatekey zero length")
+        expectEq(crypt.generatekey(-4), "", "generatekey negative length")
+
+        expect(crypt.generatekey(32) ~= crypt.generatekey(32), "generatekey returned identical keys")
+        expect(crypt.generatekey(32) ~= crypt.generatekey(32), "generatekey second freshness check")
+    end)
+
 end
 
  
@@ -6907,6 +9188,58 @@ suiteRunners.suiteExecutorConsole = function()
         local ok, err = pcall(rconsolesettitle, "Lumen Test Console")
         expect(ok, "rconsolesettitle failed: " .. tostring(err))
     end)
+    check("rconsole output helpers coerce arguments and return nil safely", function()
+        local printFn = need("rconsoleprint")
+        local infoFn = need("rconsoleinfo")
+        local warnFn = need("rconsolewarn")
+        local errFn = need("rconsoleerr")
+        local clearFn = need("rconsoleclear")
+        local createFn = need("rconsolecreate")
+        local destroyFn = need("rconsoledestroy")
+        local titleFn = need("rconsolesettitle")
+        local inputFn = need("rconsoleinput")
+
+        expectEq(createFn(), nil, "rconsolecreate return")
+        expectEq(titleFn("Lumen Console"), nil, "rconsolesettitle return")
+        expectEq(titleFn("Second Title"), nil, "repeated rconsolesettitle return")
+        expectEq(titleFn(123), nil, "numeric title coerced without error")
+        expectEq(titleFn(nil), nil, "nil title coerced without error")
+
+        local helpers = {
+            { "print", printFn }, { "info", infoFn }, { "warn", warnFn }, { "err", errFn },
+        }
+        for _, helper in ipairs(helpers) do
+            local name, fn = helper[1], helper[2]
+            expectEq(fn("plain string"), nil, name .. " string return")
+            expectEq(fn(42), nil, name .. " number return")
+            expectEq(fn(nil), nil, name .. " nil return")
+            expectEq(fn(true), nil, name .. " boolean return")
+            expectEq(fn({}), nil, name .. " table return")
+            expectEq(fn("UTF-8 \226\156\147 \228\184\173\230\150\135"), nil, name .. " UTF-8 return")
+            expectEq(fn(string.rep("line ", 500)), nil, name .. " long string return")
+            expectEq(fn(""), nil, name .. " empty string return")
+        end
+
+        expectEq(clearFn(), nil, "rconsoleclear return")
+        expectEq(printFn("after clear"), nil, "print after clear return")
+        expectEq(clearFn(), nil, "second rconsoleclear return")
+        expectEq(clearFn(123), nil, "rconsoleclear extra argument ignored")
+
+        expectEq(destroyFn(), nil, "rconsoledestroy return")
+        expectEq(destroyFn(), nil, "second rconsoledestroy return")
+        expectEq(createFn(), nil, "recreate console return")
+        expectEq(printFn("after recreate"), nil, "print after recreate return")
+        expectEq(titleFn("Final"), nil, "final title return")
+        expectEq(destroyFn(), nil, "final destroy return")
+
+        local firstInput = inputFn()
+        expectType(firstInput, "string", "rconsoleinput result type")
+        local secondInput = inputFn()
+        expectType(secondInput, "string", "repeated rconsoleinput result type")
+        expectEq(firstInput, secondInput, "rconsoleinput repeated result")
+        expectEq(select("#", inputFn()), 1, "rconsoleinput return count")
+    end)
+
 end
 
  
@@ -7020,6 +9353,253 @@ suiteRunners.suiteExecutorDrawing = function()
             expectType(fonts[name], "number", "Drawing.Fonts." .. name)
         end
     end)
+    check("Drawing objects expose defaults, validate property types, and reject writes after removal", function()
+        local Drawing = need("Drawing")
+        local isrenderobj = need("isrenderobj")
+
+        local created = {}
+        local function make(kind)
+            local object = Drawing.new(kind)
+            created[#created + 1] = object
+            return object
+        end
+        deferCheckCleanup(function()
+            for _, object in ipairs(created) do
+                pcall(function() object:Destroy() end)
+            end
+        end)
+
+        local line = make("Line")
+        expectEq(typeof(line), "Drawing", "Drawing object typeof")
+        expectEq(tostring(line), "Drawing(Line)", "Drawing tostring")
+        expectEq(line.Kind, "Line", "Line.Kind")
+        expectEq(line.Type, "Line", "Line.Type")
+        expectEq(line.Visible, true, "Line default Visible")
+        expectEq(line.ZIndex, 1, "Line default ZIndex")
+        expectEq(line.Transparency, 1, "Line default Transparency")
+        expectEq(line.Thickness, 1, "Line default Thickness")
+        expectEq(line.Color.R, 1, "Line default Color.R")
+        expectEq(line.Color.G, 1, "Line default Color.G")
+        expectEq(line.Color.B, 1, "Line default Color.B")
+        expectEq(line.From.X, 0, "Line default From.X")
+        expectEq(line.From.Y, 0, "Line default From.Y")
+        expectEq(line.To.X, 0, "Line default To.X")
+
+        local text = make("Text")
+        expectEq(text.Text, "", "Text default Text")
+        expectEq(text.Font, Drawing.Fonts.UI, "Text default Font")
+        expectEq(text.Size.X, 100, "Text default Size.X")
+        expectEq(text.Size.Y, 100, "Text default Size.Y")
+        expectEq(text.Position.X, 0, "Text default Position.X")
+        expectEq(text.Position.Y, 0, "Text default Position.Y")
+        expectEq(text.Center, false, "Text default Center")
+        expectEq(text.Outline, false, "Text default Outline")
+        expectEq(Drawing.Fonts.System, 1, "Drawing.Fonts.System")
+        expectEq(Drawing.Fonts.Plex, 2, "Drawing.Fonts.Plex")
+        expectEq(Drawing.Fonts.Monospace, 3, "Drawing.Fonts.Monospace")
+
+        local square = make("Square")
+        expectEq(square.Filled, false, "Square default Filled")
+        expectEq(square.Size.X, 100, "Square default Size.X")
+        expectEq(square.Position.Y, 0, "Square default Position.Y")
+        expectEq(square.Thickness, 1, "Square default Thickness")
+
+        local circle = make("Circle")
+        expectEq(circle.Radius, 0, "Circle default Radius")
+        expectEq(circle.Filled, false, "Circle default Filled")
+        expectEq(circle.NumSides, 4, "Circle default NumSides")
+
+        local image = make("Image")
+        expectEq(image.Texture, "", "Image default Texture")
+        expectEq(image.Transparency, 1, "Image default Transparency")
+        expectEq(image.Size.X, 100, "Image default Size.X")
+        expectEq(image.Scale.X, 1, "Image default Scale.X")
+        expectEq(image.Scale.Y, 1, "Image default Scale.Y")
+
+        local polygon = make("Polygon")
+        expectEq(polygon.PointA.X, 0, "Polygon default PointA.X")
+        expectEq(polygon.PointB.Y, 0, "Polygon default PointB.Y")
+        expectEq(polygon.PointC.X, 0, "Polygon default PointC.X")
+        expectEq(polygon.PointD.Y, 0, "Polygon default PointD.Y")
+
+        local lastCreated = Drawing.new("Quad")
+        created[#created + 1] = lastCreated
+        expectEq(lastCreated.Kind, "Quad", "tracked Quad kind")
+        expectEq(#created > 0 and lastCreated.Kind, "Quad", "Drawing.new returned usable object")
+        expect(not pcall(Drawing.new, nil), "Drawing.new accepted nil")
+        expect(not pcall(Drawing.new, 5), "Drawing.new accepted a number")
+        expect(not pcall(Drawing.new, {}), "Drawing.new accepted a table")
+        expect(not pcall(Drawing.new, true), "Drawing.new accepted a boolean")
+
+        local okColor, colorErr = pcall(function() line.Color = "red" end)
+        expect(not okColor, "Line.Color accepted a string")
+        expect(type(colorErr) == "string" and string.find(colorErr, "Color3", 1, true) ~= nil,
+            "Color type error text: " .. tostring(colorErr))
+        line.Color = Color3.new(1, 0.5, 0)
+        expectEq(line.Color.R, 1, "Line.Color set R")
+        expectNear(line.Color.G, 0.5, 1e-9, "Line.Color set G")
+        expectEq(line.Color.B, 0, "Line.Color set B")
+
+        local badWrites = {
+            { "Visible", 1 }, { "Thickness", "2" }, { "ZIndex", "top" },
+            { "Transparency", "x" }, { "From", Vector3.new(1, 1, 1) },
+            { "To", "point" }, { "Filled", "no" }, { "Thickness", nil },
+            { "Text", {} }, { "Texture", 5 },
+        }
+        for index, entry in ipairs(badWrites) do
+            expect(not pcall(function() line[entry[1]] = entry[2] end),
+                "Line accepted invalid property value #" .. index .. " for " .. entry[1])
+        end
+
+        line.Visible = false
+        expectEq(line.Visible, false, "Line.Visible assignment")
+        line.Thickness = 2.5
+        expectEq(line.Thickness, 2.5, "Line.Thickness assignment")
+        line.ZIndex = 7
+        expectEq(line.ZIndex, 7, "Line.ZIndex assignment")
+        line.Transparency = 0.25
+        expectEq(line.Transparency, 0.25, "Line.Transparency assignment")
+        line.From = Vector2.new(1, 2)
+        expectEq(line.From.X, 1, "Line.From.X assignment")
+        expectEq(line.From.Y, 2, "Line.From.Y assignment")
+        line.To = Vector2.new(3, 4)
+        expectEq(line.To.X, 3, "Line.To.X assignment")
+        expectEq(line.To.Y, 4, "Line.To.Y assignment")
+        line.Filled = true
+        expectEq(line.Filled, true, "Line.Filled assignment")
+        line.Text = "caption"
+        expectEq(line.Text, "caption", "Line.Text assignment")
+        line.Texture = "rbxassetid://1"
+        expectEq(line.Texture, "rbxassetid://1", "Line.Texture assignment")
+        expect(not pcall(function() line.Visible = 0 end), "Visible accepted a number")
+        expectEq(line.Visible, false, "failed Visible write altered value")
+
+        text.Size = 18
+        expectEq(text.Size, 18, "Text numeric Size assignment")
+        expect(not pcall(function() text.Size = Vector2.new(1, 1) end),
+            "Text accepted a Vector2 Size")
+        expectEq(text.Size, 18, "failed Text.Size write preserved value")
+        text.Position = Vector2.new(10, 20)
+        expectEq(text.Position.X, 10, "Text.Position.X assignment")
+        expectEq(text.Position.Y, 20, "Text.Position.Y assignment")
+        text.Text = "hello"
+        expectEq(text.Text, "hello", "Text.Text assignment")
+        text.Font = Drawing.Fonts.Monospace
+        expectEq(text.Font, 3, "Text.Font assignment")
+        expect(not pcall(function() text.Text = 5 end), "Text.Text accepted a number")
+        expectEq(text.Text, "hello", "failed Text.Text write preserved value")
+
+        image.Scale = Vector2.new(2, 3)
+        expectEq(image.Scale.X, 2, "Image.Scale.X assignment")
+        expectEq(image.Scale.Y, 3, "Image.Scale.Y assignment")
+        expect(not pcall(function() image.Scale = 5 end), "Image.Scale accepted a number")
+
+        circle.NumSides = 8
+        expectEq(circle.NumSides, 8, "Circle.NumSides assignment")
+        circle.Radius = 12.5
+        expectEq(circle.Radius, 12.5, "Circle.Radius assignment")
+        expect(not pcall(function() circle.NumSides = "4" end), "Circle.NumSides accepted a string")
+
+        local signal1 = line:GetPropertyChangedSignal("Visible")
+        local signal2 = line:GetPropertyChangedSignal("Visible")
+        expectType(signal1, "userdata", "Drawing signal type")
+        expectEq(typeof(signal1), "RBXScriptSignal", "Drawing signal typeof")
+        expect(signal1 ~= signal2, "GetPropertyChangedSignal returned the same signal instance")
+        expectType(signal1.Connect, "function", "Drawing signal Connect")
+        local connection = signal1:Connect(function() end)
+        expectType(connection.Disconnect, "function", "Drawing signal connection Disconnect")
+        connection:Disconnect()
+
+        expect(isrenderobj(line), "line not registered as render object before removal")
+        expectEq(line:Remove(), nil, "Drawing Remove return value")
+        expectEq(isrenderobj(line), false, "removed line still registered")
+        expectEq(line.Kind, "Line", "Kind readable after Remove")
+        expectEq(line.Visible, false, "Visible readable after Remove")
+        local okRemoved, removedErr = pcall(function() line.Visible = true end)
+        expect(not okRemoved, "writing a removed Drawing succeeded")
+        expect(type(removedErr) == "string" and string.find(removedErr, "removed", 1, true) ~= nil,
+            "removed write error text: " .. tostring(removedErr))
+        expectEq(line:Destroy(), nil, "Drawing Destroy on removed object return")
+        expect(not pcall(function() line.Thickness = 2 end), "write after Destroy succeeded")
+        expectEq(isrenderobj(line), false, "destroyed drawing still registered")
+    end)
+
+    check("Drawing.new supports every render kind and render property reflection validates objects", function()
+        local Drawing = need("Drawing")
+        local getrenderproperty = need("getrenderproperty")
+        local setrenderproperty = need("setrenderproperty")
+        local isrenderobj = need("isrenderobj")
+
+        local badKinds = { 5, true, {}, function() end }
+        for index, kind in ipairs(badKinds) do
+            expect(not pcall(Drawing.new, kind), "Drawing.new accepted invalid kind #" .. index)
+        end
+        expect(not pcall(Drawing.new, nil), "Drawing.new accepted nil kind")
+        expect(not pcall(Drawing.new), "Drawing.new accepted no argument")
+
+        local kinds = { "Line", "Text", "Image", "Circle", "Square", "Quad", "Triangle", "Arc", "Polygon" }
+        local objects = {}
+        deferCheckCleanup(function()
+            for _, object in ipairs(objects) do
+                pcall(function() object:Destroy() end)
+            end
+        end)
+
+        for _, kind in ipairs(kinds) do
+            local object = Drawing.new(kind)
+            objects[#objects + 1] = object
+            expectEq(typeof(object), "Drawing", kind .. " typeof")
+            expectEq(object.Kind, kind, kind .. " Kind")
+            expectEq(object.Type, kind, kind .. " Type")
+            expectEq(tostring(object), "Drawing(" .. kind .. ")", kind .. " tostring")
+            expect(isrenderobj(object), kind .. " not registered as render object")
+            expectEq(getrenderproperty(object, "Visible"), true, kind .. " reflected Visible")
+            expectEq(getrenderproperty(object, "ZIndex"), 1, kind .. " reflected ZIndex")
+            expectEq(getrenderproperty(object, "Transparency"), 1, kind .. " reflected Transparency")
+            expectEq(getrenderproperty(object, "Kind"), nil, kind .. " reflected Kind is not a property slot")
+        end
+
+        local target = objects[1]
+        expectEq(setrenderproperty(target, "Visible", false), nil, "setrenderproperty return value")
+        expectEq(target.Visible, false, "setrenderproperty updated object field")
+        expectEq(getrenderproperty(target, "Visible"), false, "setrenderproperty reflected value")
+        setrenderproperty(target, "Thickness", "unchecked")
+        expectEq(target.Thickness, "unchecked", "setrenderproperty performed unchecked assignment")
+        setrenderproperty(target, "ZIndex", 9)
+        expectEq(getrenderproperty(target, "ZIndex"), 9, "setrenderproperty numeric update")
+        expectEq(target.ZIndex, 9, "setrenderproperty numeric object read")
+
+        local notRenderObjects = { 5, "object", {}, Drawing, function() end }
+        for index, value in ipairs(notRenderObjects) do
+            expectEq(isrenderobj(value), false, "isrenderobj truthy for non-object #" .. index)
+            expect(not pcall(getrenderproperty, value, "Visible"),
+                "getrenderproperty accepted non-object #" .. index)
+            expect(not pcall(setrenderproperty, value, "Visible", true),
+                "setrenderproperty accepted non-object #" .. index)
+        end
+        expectEq(isrenderobj(nil), false, "isrenderobj truthy for nil")
+        expect(not pcall(getrenderproperty, nil, "Visible"), "getrenderproperty accepted nil")
+        expect(not pcall(setrenderproperty, nil, "Visible", true), "setrenderproperty accepted nil")
+        expectEq(getrenderproperty(target, "MissingButStillRender"), nil,
+            "getrenderproperty missing property returns nil")
+        setrenderproperty(target, "MissingButStillRender", "created")
+        expectEq(getrenderproperty(target, "MissingButStillRender"), "created",
+            "setrenderproperty creates unseen property")
+
+        expectEq(target:Remove(), nil, "Remove return value")
+        expectEq(isrenderobj(target), false, "removed object still registered")
+        expect(not pcall(getrenderproperty, target, "Visible"), "getrenderproperty accepted removed object")
+        expect(not pcall(setrenderproperty, target, "Visible", true), "setrenderproperty accepted removed object")
+        expectEq(isrenderobj(target), false, "removed object registration stayed false")
+
+        for _, object in ipairs(objects) do
+            pcall(function() object:Destroy() end)
+        end
+        for _, object in ipairs(objects) do
+            expectEq(isrenderobj(object), false, "destroyed object remained in render registry")
+        end
+    end)
+
 end
 
  
@@ -7094,6 +9674,104 @@ suiteRunners.suiteExecutorInput = function()
         expect(ok1, "keypress failed")
         expect(ok2, "keyrelease failed")
     end)
+    check("keypress and keyrelease deliver read-only InputObjects to UserInputService signals", function()
+        local keypress = need("keypress")
+        local keyrelease = need("keyrelease")
+        local userInputService = getService("UserInputService")
+
+        local began = {}
+        local ended = {}
+        local changed = {}
+        local connBegan = userInputService.InputBegan:Connect(function(input, processed)
+            began[#began + 1] = { input = input, processed = processed }
+        end)
+        local connEnded = userInputService.InputEnded:Connect(function(input, processed)
+            ended[#ended + 1] = { input = input, processed = processed }
+        end)
+        local connChanged = userInputService.InputChanged:Connect(function(input, processed)
+            changed[#changed + 1] = { input = input, processed = processed }
+        end)
+        trackConnection(connBegan)
+        trackConnection(connEnded)
+        trackConnection(connChanged)
+        deferCheckCleanup(function()
+            pcall(function() connBegan:Disconnect() end)
+            pcall(function() connEnded:Disconnect() end)
+            pcall(function() connChanged:Disconnect() end)
+        end)
+
+        expectEq(keypress("a"), nil, "keypress lowercase return value")
+        expectEq(#began, 1, "keypress lowercase delivery count")
+        expectEq(#ended, 0, "keypress lowercase fired InputEnded")
+        local first = began[1]
+        expectEq(first.processed, false, "InputBegan gameProcessedEvent")
+        local input = first.input
+        expectEq(typeof(input), "InputObject", "InputObject typeof")
+        expectEq(tostring(input), "InputObject", "InputObject tostring")
+        expectEq(input.KeyCode, Enum.KeyCode.A, "lowercase string resolved KeyCode.A")
+        expectEq(input.KeyCode.Name, "A", "InputObject KeyCode.Name")
+        expectEq(input.UserInputType, Enum.UserInputType.Keyboard, "InputObject UserInputType")
+        expectEq(input.UserInputState, Enum.UserInputState.Begin, "InputObject UserInputState Begin")
+        expectEq(input.Position.X, 0, "InputObject Position.X")
+        expectEq(input.Position.Y, 0, "InputObject Position.Y")
+        expectEq(input.Position.Z, 0, "InputObject Position.Z")
+        expectEq(input.Delta.X, 0, "InputObject Delta.X")
+        expectEq(input.Delta.Y, 0, "InputObject Delta.Y")
+
+        local okReadOnly, readOnlyErr = pcall(function() input.KeyCode = Enum.KeyCode.B end)
+        expect(not okReadOnly, "InputObject KeyCode write succeeded")
+        expect(type(readOnlyErr) == "string" and string.find(readOnlyErr, "read%-only") ~= nil,
+            "InputObject read-only error text: " .. tostring(readOnlyErr))
+        expect(not pcall(function() input.Position = Vector3.new(1, 2, 3) end),
+            "InputObject Position write succeeded")
+        expect(not pcall(function() input.UnknownField = 5 end),
+            "InputObject unknown field write succeeded")
+        expectEq(input.KeyCode, Enum.KeyCode.A, "failed write altered KeyCode")
+
+        expectEq(keypress("A"), nil, "keypress uppercase return value")
+        expectEq(#began, 2, "keypress uppercase delivery count")
+        expectEq(began[2].input.KeyCode, Enum.KeyCode.A, "uppercase string resolved KeyCode.A")
+
+        expectEq(keypress(65), nil, "keypress numeric fallback return value")
+        expectEq(#began, 3, "keypress numeric fallback delivery count")
+        expectEq(began[3].input.KeyCode, Enum.KeyCode.A, "65 resolved KeyCode.A fallback")
+
+        expectEq(keypress(97), nil, "keypress numeric value return value")
+        expectEq(#began, 4, "keypress numeric value delivery count")
+        expectEq(began[4].input.KeyCode, Enum.KeyCode.A, "97 resolved KeyCode.A value")
+
+        expectEq(keypress(Enum.KeyCode.B), nil, "keypress EnumItem return value")
+        expectEq(#began, 5, "keypress EnumItem delivery count")
+        expectEq(began[5].input.KeyCode, Enum.KeyCode.B, "Enum.KeyCode.B delivery")
+        expectEq(began[5].input.UserInputState.Name, "Begin", "Begin state name")
+
+        expectEq(keyrelease("b"), nil, "keyrelease string return value")
+        expectEq(#ended, 1, "keyrelease delivery count")
+        expectEq(ended[1].processed, false, "InputEnded gameProcessedEvent")
+        expectEq(ended[1].input.KeyCode, Enum.KeyCode.B, "keyrelease resolved KeyCode.B")
+        expectEq(ended[1].input.UserInputState, Enum.UserInputState.End, "InputObject UserInputState End")
+        expectEq(ended[1].input.KeyCode.Name, "B", "released KeyCode.Name")
+
+        expectEq(keyrelease(66), nil, "keyrelease numeric return value")
+        expectEq(#ended, 2, "keyrelease numeric delivery count")
+        expectEq(ended[2].input.KeyCode, Enum.KeyCode.B, "numeric 66 fallback to KeyCode.B")
+        expectEq(keypress(Enum.KeyCode.C), nil, "keypress third letter return")
+        expectEq(began[#began].input.KeyCode, Enum.KeyCode.C, "third letter delivery")
+
+        local beganBeforeInvalid = #began
+        local endedBeforeInvalid = #ended
+        local invalidKeys = { "NotARealKey", 9999, -1, 5.5, {}, true }
+        for index, key in ipairs(invalidKeys) do
+            expect(not pcall(keypress, key), "keypress accepted invalid key #" .. index)
+            expect(not pcall(keyrelease, key), "keyrelease accepted invalid key #" .. index)
+        end
+        expect(not pcall(keypress, nil), "keypress accepted nil key")
+        expect(not pcall(keyrelease, nil), "keyrelease accepted nil key")
+        expectEq(#began, beganBeforeInvalid, "invalid keypress calls fired InputBegan")
+        expectEq(#ended, endedBeforeInvalid, "invalid keyrelease calls fired InputEnded")
+        expectEq(#changed, 0, "keypress/keyrelease unexpectedly fired InputChanged")
+    end)
+
 end
 
  
@@ -7204,6 +9882,151 @@ suiteRunners.suiteExecutorMisc = function()
         expect(#first > 0, "gethwid() returned an empty string")
         expectEq(second, first, "gethwid() stability")
     end)
+    check("getfflag, setfflag, and getfflagtype validate inputs and preserve flag types", function()
+        local getfflag = need("getfflag")
+        local setfflag = need("setfflag")
+        local getfflagtype = need("getfflagtype")
+        local flag = uniqueName("__Lumen_flag")
+        local flag2 = uniqueName("__Lumen_flag_string")
+
+        expectEq(getfflag(flag), true, "unknown flag default")
+        expectEq(getfflagtype(flag), "bool", "unknown flag type")
+
+        local badNames = { "", 5, true, {}, function() end }
+        for index, name in ipairs(badNames) do
+            expect(not pcall(getfflag, name), "getfflag accepted invalid name #" .. index)
+            expect(not pcall(getfflagtype, name), "getfflagtype accepted invalid name #" .. index)
+            expect(not pcall(setfflag, name, true), "setfflag accepted invalid name #" .. index)
+        end
+        expect(not pcall(getfflag, nil), "getfflag accepted nil name")
+        expect(not pcall(getfflagtype, nil), "getfflagtype accepted nil name")
+        expect(not pcall(setfflag, nil, true), "setfflag accepted nil name")
+
+        expectEq(setfflag(flag, false), nil, "setfflag false return value")
+        expectEq(getfflag(flag), false, "stored false flag")
+        expectEq(getfflagtype(flag), "bool", "false flag type")
+        expectEq(getfflag(flag), false, "flag persisted across reads")
+
+        expectEq(setfflag(flag, true), nil, "setfflag true return value")
+        expectEq(getfflag(flag), true, "stored true flag")
+        expectEq(getfflagtype(flag), "bool", "true flag type")
+
+        expectEq(setfflag(flag2, "enabled"), nil, "setfflag string return value")
+        expectEq(getfflag(flag2), "enabled", "stored string flag")
+        expectEq(getfflagtype(flag2), "string", "string flag type")
+
+        expectEq(setfflag(flag2, ""), nil, "setfflag empty string return value")
+        expectEq(getfflag(flag2), "", "stored empty string flag")
+        expectEq(getfflagtype(flag2), "string", "empty string flag type")
+
+        expectEq(setfflag(flag2, "123"), nil, "setfflag numeric string return value")
+        expectEq(getfflag(flag2), "123", "numeric string flag value")
+        expectEq(getfflagtype(flag2), "string", "numeric string flag type")
+        expectEq(setfflag(flag2, false), nil, "setfflag switch string to boolean")
+        expectEq(getfflag(flag2), false, "flag switched to boolean")
+        expectEq(getfflagtype(flag2), "bool", "switched boolean flag type")
+
+        local badValues = { 5, 0, {}, function() end }
+        for index, value in ipairs(badValues) do
+            expect(not pcall(setfflag, flag, value), "setfflag accepted invalid value #" .. index)
+        end
+        expect(not pcall(setfflag, flag, nil), "setfflag accepted nil value")
+        expectEq(getfflag(flag), true, "invalid setfflag calls altered stored flag")
+        expectEq(getfflag(flag2), false, "invalid setfflag calls altered second flag")
+        expectEq(getfflag(flag .. "_other"), true, "unrelated flag affected by writes")
+    end)
+
+    check("setfpscap validates finite non-negative values and getfpscap reflects updates", function()
+        local getfpscap = need("getfpscap")
+        local setfpscap = need("setfpscap")
+        local original = getfpscap()
+        deferCheckCleanup(function() pcall(setfpscap, original) end)
+
+        expectType(original, "number", "initial fps cap type")
+        expectEq(setfpscap(0), nil, "setfpscap zero return value")
+        expectEq(getfpscap(), 0, "fps cap zero")
+        expectEq(setfpscap(30), nil, "setfpscap positive return value")
+        expectEq(getfpscap(), 30, "fps cap 30")
+        expectEq(setfpscap(29.97), nil, "setfpscap decimal return value")
+        expectEq(getfpscap(), 29.97, "fps cap decimal")
+        expectEq(setfpscap(144.5), nil, "setfpscap large decimal return value")
+        expectEq(getfpscap(), 144.5, "fps cap large decimal")
+        expectEq(setfpscap(1), nil, "setfpscap one return value")
+        expectEq(getfpscap(), 1, "fps cap one")
+
+        local badValues = {
+            { -1, "negative" }, { -0.001, "small negative" }, { 0 / 0, "NaN" },
+            { math.huge, "positive infinity" }, { -math.huge, "negative infinity" },
+            { "60", "numeric string" }, { nil, "nil" }, { true, "boolean" }, { {}, "table" },
+            { function() end, "function" },
+        }
+        for index, entry in ipairs(badValues) do
+            local ok, err = pcall(setfpscap, entry[1])
+            expect(not ok, "setfpscap accepted invalid value: " .. entry[2])
+            if index == 1 then
+                expect(type(err) == "string" and string.find(err, "finite non-negative", 1, true) ~= nil,
+                    "setfpscap error text: " .. tostring(err))
+            end
+            expectEq(getfpscap(), 1, "invalid setfpscap changed value after " .. entry[2])
+        end
+
+        expectEq(setfpscap(60), nil, "setfpscap restore return value")
+        expectEq(getfpscap(), 60, "fps cap restored to 60")
+        expectEq(setfpscap(original), nil, "setfpscap original return value")
+        expectEq(getfpscap(), original, "fps cap restored to original")
+    end)
+
+    check("messagebox returns MessageboxResult.Ok and aliases MessageBox identically", function()
+        local messagebox = need("messagebox")
+        local aliased = need("MessageBox")
+        expect(rawequal(messagebox, aliased), "MessageBox is not the same function as messagebox")
+
+        local first = messagebox("Proceed?", "Lumen", Enum.MessageboxResult.Yes)
+        expectEq(typeof(first), "EnumItem", "messagebox result typeof")
+        expectEq(first, Enum.MessageboxResult.Ok, "messagebox result identity")
+        expectEq(first.Name, "Ok", "messagebox result name")
+        expectEq(first.Value, 0, "messagebox result value")
+
+        local second = messagebox("No arguments after this", "Title")
+        expectEq(second, Enum.MessageboxResult.Ok, "messagebox second result")
+        local third = aliased("Aliased call", "Title", Enum.MessageboxResult.Cancel)
+        expectEq(third, Enum.MessageboxResult.Ok, "MessageBox alias result")
+        local fourth = messagebox()
+        expectEq(fourth, Enum.MessageboxResult.Ok, "messagebox no-argument result")
+        local fifth = messagebox(123, nil, {})
+        expectEq(fifth, Enum.MessageboxResult.Ok, "messagebox non-string arguments result")
+        expectEq(messagebox("repeat", "title"), first, "messagebox deterministic identity")
+    end)
+
+    check("queue_on_teleport validates strings and clearqueueonteleport resets safely", function()
+        local queueOnTeleport = need("queue_on_teleport")
+        local clear = need("clearqueueonteleport")
+        deferCheckCleanup(function() pcall(clear) end)
+
+        expectEq(clear(), nil, "initial clearqueueonteleport return")
+        expectEq(clear(), nil, "repeated clearqueueonteleport return")
+
+        expectEq(queueOnTeleport("print('queued one')"), nil, "queue_on_teleport first return")
+        expectEq(queueOnTeleport("print('queued two')"), nil, "queue_on_teleport replacement return")
+        expectEq(queueOnTeleport(""), nil, "queue_on_teleport empty string return")
+        expectEq(queueOnTeleport("-- UTF-8 \226\156\147"), nil, "queue_on_teleport UTF-8 return")
+        expectEq(clear(), nil, "clear after queued scripts return")
+        expectEq(clear(), nil, "second clear after queued scripts return")
+
+        expectEq(queueOnTeleport("print('queued again')"), nil, "queue_on_teleport after clear return")
+        expectEq(clear(), nil, "final clear return")
+
+        local invalid = { 5, true, {}, function() end }
+        for index, value in ipairs(invalid) do
+            expect(not pcall(queueOnTeleport, value), "queue_on_teleport accepted invalid script #" .. index)
+        end
+        expect(not pcall(queueOnTeleport, nil), "queue_on_teleport accepted nil script")
+        expect(not pcall(queueOnTeleport), "queue_on_teleport accepted no argument")
+        expectEq(clear(), nil, "clear after invalid queue calls return")
+        expectEq(queueOnTeleport("print('final queued')"), nil, "final queue return")
+        expectEq(clear(), nil, "cleanup clear return")
+    end)
+
 end
 
  
@@ -7391,6 +10214,196 @@ suiteRunners.suiteExecutorNetwork = function()
         end
         expectEq(received, "Lumen-ws", "echoed message")
     end)
+    check("request returns structured responses for statuses, aliases, and invalid options", function()
+        local request = need("request")
+        local httpService = getService("HttpService")
+        local httpAlias = resolve("http")
+        local synAlias = resolve("syn")
+        local fluxusAlias = resolve("fluxus")
+        local krnlAlias = resolve("Krnl")
+        local xenoAlias = resolve("Xeno")
+        local httpRequest = need("http_request")
+
+        if type(httpAlias) == "table" then
+            expect(rawequal(request, httpAlias.request), "http.request identity")
+        end
+        if type(synAlias) == "table" then
+            expect(rawequal(request, synAlias.request), "syn.request identity")
+        end
+        if type(fluxusAlias) == "table" then
+            expect(rawequal(request, fluxusAlias.request), "fluxus.request identity")
+        end
+        if type(krnlAlias) == "table" then
+            expect(rawequal(request, krnlAlias.request), "Krnl.request identity")
+        end
+        if type(xenoAlias) == "table" then
+            expect(rawequal(request, xenoAlias.request), "Xeno.request identity")
+        end
+
+        local url = "https://example.com/lumen-default"
+        local response = request({ Url = url })
+        expectType(response, "table", "request response table")
+        expectEq(response.Success, true, "default request Success")
+        expectEq(response.StatusCode, 200, "default request StatusCode")
+        expectEq(response.StatusMessage, "OK", "default request StatusMessage")
+        expectEq(response.Url, url, "default request echoed Url")
+        expectEq(response.Headers["content-type"], "application/json", "default content-type")
+        expectEq(response.Headers["content-length"], tostring(#response.Body), "default content-length")
+        expectType(response.Body, "string", "default response Body")
+        local decoded = httpService:JSONDecode(response.Body)
+        expectEq(decoded.url, url, "payload url")
+        expectEq(decoded.method, "GET", "default method")
+        expectEq(decoded.body, "", "default empty body")
+        expectType(decoded.headers, "table", "payload headers object")
+
+        local viaHttpRequest = httpRequest({ Url = url })
+        expectEq(viaHttpRequest.StatusCode, response.StatusCode, "http_request status parity")
+        expectEq(viaHttpRequest.Body, response.Body, "http_request body parity")
+        if type(httpAlias) == "table" then
+            local viaAlias = httpAlias.request({ Url = url })
+            expectEq(viaAlias.Body, response.Body, "http.request body parity")
+        end
+        if type(synAlias) == "table" then
+            local viaSyn = synAlias.request({ Url = url })
+            expectEq(viaSyn.Body, response.Body, "syn.request body parity")
+        end
+
+        local statusCases = {
+            { 200, "OK", true }, { 201, "Created", true }, { 202, "Accepted", true },
+            { 204, "No Content", true }, { 301, "Moved Permanently", false },
+            { 304, "Not Modified", false }, { 400, "Bad Request", false },
+            { 401, "Unauthorized", false }, { 403, "Forbidden", false },
+            { 404, "Not Found", false }, { 405, "Method Not Allowed", false },
+            { 418, "I'm a teapot", false }, { 429, "Too Many Requests", false },
+            { 500, "Internal Server Error", false }, { 503, "Service Unavailable", false },
+            { 504, "Gateway Timeout", false }, { 599, "HTTP 599", false },
+            { 299, "OK", true },
+        }
+        for _, case in ipairs(statusCases) do
+            local statusUrl = "https://example.com/status/" .. tostring(case[1])
+            local result = request({ Url = statusUrl })
+            expectType(result, "table", "status result " .. case[1])
+            expectEq(result.StatusCode, case[1], "parsed status code " .. case[1])
+            expectEq(result.StatusMessage, case[2], "status message " .. case[1])
+            expectEq(result.Success, case[3], "success flag " .. case[1])
+            expectEq(result.Url, statusUrl, "status echoed url " .. case[1])
+            expectEq(result.Headers["content-length"], tostring(#result.Body), "status content-length " .. case[1])
+        end
+
+        local secureSocket = request({ Url = "wss://example.com/socket" })
+        expectEq(secureSocket.StatusCode, 200, "wss url accepted")
+        expectEq(httpService:JSONDecode(secureSocket.Body).url, "wss://example.com/socket", "wss url echoed")
+        local plainHttp = request({ Url = "http://example.com/plain" })
+        expectEq(plainHttp.StatusCode, 200, "http url accepted")
+
+        local invalidOptions = {
+            { nil, "nil options" },
+            { "https://example.com", "string options" },
+            { 5, "number options" },
+            { {}, "missing url" },
+            { { Url = "" }, "empty url" },
+            { { Url = 5 }, "numeric url" },
+            { { Url = "example.com/no-scheme" }, "missing scheme" },
+            { { Url = "ftp://example.com/file" }, "unsupported scheme" },
+            { { Url = "https://example.com", Method = 5 }, "numeric method" },
+            { { Url = "https://example.com", Body = 5 }, "numeric body" },
+            { { Url = "https://example.com", Body = true }, "boolean body" },
+            { { Url = "https://example.com", Body = function() end }, "function body" },
+            { { Url = "https://example.com", Headers = "x" }, "string headers" },
+            { { Url = "https://example.com", Headers = 5 }, "numeric headers" },
+        }
+        for _, entry in ipairs(invalidOptions) do
+            local pcallArgs = entry[1] == nil and { request } or { request, entry[1] }
+            local ok, err = pcall(table.unpack(pcallArgs))
+            expect(not ok, "request accepted invalid options: " .. entry[2])
+            expect(type(err) == "string" and #err > 0, "request error message for " .. entry[2])
+        end
+        expectEq(request({ Url = url }).StatusCode, 200, "failed requests affected later response")
+    end)
+
+    check("request normalizes methods, echoes bodies and headers, and JSON helpers round-trip", function()
+        local request = need("request")
+        local httpService = getService("HttpService")
+
+        local url = "https://example.com/status/201"
+        local lowered = request({
+            url = url,
+            method = "put",
+            body = "Payload-Text",
+            headers = { ["X-One"] = "1", ["X-Num"] = 5, ["Content-Type"] = "text/plain" },
+        })
+        expectEq(lowered.StatusCode, 201, "lowercase-options status")
+        expectEq(lowered.Success, true, "lowercase-options success")
+        expectEq(lowered.Url, url, "lowercase-options url")
+        local decoded = httpService:JSONDecode(lowered.Body)
+        expectEq(decoded.method, "PUT", "method uppercased from lowercase key")
+        expectEq(decoded.body, "Payload-Text", "string body echoed")
+        expectEq(decoded.headers["X-One"], "1", "header string echoed")
+        expectEq(decoded.headers["X-Num"], "5", "header number stringified")
+        expectEq(decoded.headers["Content-Type"], "text/plain", "header content-type echoed")
+        expectEq(lowered.Headers["content-type"], "application/json", "response content-type")
+        expectEq(lowered.Headers["content-length"], tostring(#lowered.Body), "response content-length")
+
+        local mixed = request({ Url = "https://example.com", Method = "PaTcH", Body = "x" })
+        expectEq(httpService:JSONDecode(mixed.Body).method, "PATCH", "mixed-case method normalized")
+
+        local special = 'quoted " backslash \\ line\nnext\rreturn'
+        local expectedBody = string.gsub(special, "[\r\n]", " ")
+        local specialResponse = request({ Url = "https://example.com", Method = "POST", Body = special })
+        expect(string.find(specialResponse.Body, "\n", 1, true) == nil, "raw newline leaked into response JSON")
+        expect(string.find(specialResponse.Body, "\r", 1, true) == nil, "raw carriage return leaked into response JSON")
+        local specialDecoded = httpService:JSONDecode(specialResponse.Body)
+        expectEq(specialDecoded.body, expectedBody, "special characters round-trip through JSON")
+        expectEq(specialDecoded.method, "POST", "POST method echoed")
+        expectEq(specialResponse.Headers["content-length"], tostring(#specialResponse.Body),
+            "content-length after escaping")
+
+        local tableBody = request({ Url = "https://example.com", Method = "POST", Body = { a = 1, b = 2 } })
+        expectEq(tableBody.StatusCode, 200, "table body accepted")
+        expectEq(httpService:JSONDecode(tableBody.Body).body, "", "table body echoed as empty string")
+        local lowerTableBody = request({ url = "https://example.com", body = { x = true } })
+        expectEq(httpService:JSONDecode(lowerTableBody.Body).body, "", "lowercase table body echoed as empty")
+
+        local manyHeaders = request({
+            Url = "https://example.com",
+            Headers = {
+                ["A"] = "alpha", ["B"] = "beta", ["C"] = "gamma", ["D"] = "delta",
+            },
+        })
+        local manyDecoded = httpService:JSONDecode(manyHeaders.Body).headers
+        expectEq(manyDecoded.A, "alpha", "multi-header A")
+        expectEq(manyDecoded.B, "beta", "multi-header B")
+        expectEq(manyDecoded.C, "gamma", "multi-header C")
+        expectEq(manyDecoded.D, "delta", "multi-header D")
+
+        local parsed = httpService:JSONDecode('{"n":42,"ok":true,"arr":[1,"two",null],"nested":{"x":"y"}}')
+        expectEq(parsed.n, 42, "JSONDecode number")
+        expectEq(parsed.ok, true, "JSONDecode boolean")
+        expectEq(parsed.arr[1], 1, "JSONDecode array first")
+        expectEq(parsed.arr[2], "two", "JSONDecode array string")
+        expectEq(parsed.arr[3], nil, "JSONDecode null")
+        expectEq(parsed.nested.x, "y", "JSONDecode nested")
+
+        expect(not pcall(function() return httpService:JSONDecode("{") end), "JSONDecode accepted malformed JSON")
+        expect(not pcall(function() return httpService:JSONDecode("not json") end), "JSONDecode accepted bare text")
+        expect(not pcall(function() return httpService:JSONDecode(5) end), "JSONDecode accepted number")
+        expect(not pcall(function() return httpService:JSONDecode(nil) end), "JSONDecode accepted nil")
+
+        local encoded = httpService:JSONEncode({ name = "Lumen", count = 3, flag = true })
+        expectType(encoded, "string", "JSONEncode result")
+        local roundTrip = httpService:JSONDecode(encoded)
+        expectEq(roundTrip.name, "Lumen", "JSONEncode/Decode string")
+        expectEq(roundTrip.count, 3, "JSONEncode/Decode number")
+        expectEq(roundTrip.flag, true, "JSONEncode/Decode boolean")
+        local arrayEncoded = httpService:JSONEncode({ 1, "two", true })
+        local arrayDecoded = httpService:JSONDecode(arrayEncoded)
+        expectEq(arrayDecoded[1], 1, "JSON array first")
+        expectEq(arrayDecoded[2], "two", "JSON array second")
+        expectEq(arrayDecoded[3], true, "JSON array third")
+        expect(not pcall(function() return httpService:JSONEncode(function() end) end),
+            "JSONEncode accepted a function")
+    end)
+
 end
 
  
@@ -7900,6 +10913,540 @@ suiteRunners.suiteIntegrity = function()
         expectEq(message, "Lumen coroutine error", "error message")
         expectEq(coroutine.status(co), "dead", "status after error")
     end)
+    check("Clone duplicates attributes, properties, tags, and children independently", function()
+        local InstanceLib = need("Instance")
+        local collection = getService("CollectionService")
+        local workspace = getService("Workspace")
+        local tagFolder = uniqueName("__Lumen_clone_folder_tag")
+        local tagChild = uniqueName("__Lumen_clone_child_tag")
+
+        local original = trackInstance(InstanceLib.new("Folder"))
+        original.Name = uniqueName("__Lumen_clone_original")
+        original.Parent = workspace
+        original:SetAttribute("strength", 5)
+        original:SetAttribute("label", "original")
+        original:SetAttribute("enabled", false)
+        collection:AddTag(original, tagFolder)
+
+        local child = InstanceLib.new("Part")
+        child.Name = uniqueName("__Lumen_clone_part")
+        child.Parent = original
+        child.Size = Vector3.new(3, 2, 1)
+        child.Position = Vector3.new(10, 20, 30)
+        child.Anchored = true
+        child.CanCollide = false
+        child.Transparency = 0.25
+        child.Material = Enum.Material.Glass
+        child:SetAttribute("childAttribute", "child-value")
+        collection:AddTag(child, tagChild)
+
+        local clone = original:Clone()
+        trackInstance(clone)
+        deferCheckCleanup(function()
+            pcall(function() clone:Destroy() end)
+            pcall(function() original:Destroy() end)
+        end)
+
+        expect(clone ~= original, "Clone returned the original instance")
+        expectEq(clone.ClassName, "Folder", "Clone ClassName")
+        expectEq(clone.Name, original.Name, "Clone Name copy")
+        expectEq(clone.Parent, nil, "Clone started with a parent")
+        expectEq(original.Parent, workspace, "original lost its parent during Clone")
+        expectEq(clone:GetAttribute("strength"), 5, "Clone number attribute")
+        expectEq(clone:GetAttribute("label"), "original", "Clone string attribute")
+        expectEq(clone:GetAttribute("enabled"), false, "Clone boolean attribute")
+        expectEq(clone:GetAttribute("missing"), nil, "Clone absent attribute")
+
+        expect(collection:HasTag(clone, tagFolder), "Clone missing folder tag")
+        expect(collection:HasTag(original, tagFolder), "original lost folder tag during Clone")
+        local clonedTags = collection:GetTags(clone)
+        expectEq(#clonedTags, 1, "Clone folder tag count")
+        expectEq(clonedTags[1], tagFolder, "Clone folder tag value")
+        local tagged = collection:GetTagged(tagFolder)
+        local foundOriginal, foundClone = false, false
+        for _, instance in ipairs(tagged) do
+            if instance == original then foundOriginal = true end
+            if instance == clone then foundClone = true end
+        end
+        expect(foundOriginal and foundClone, "GetTagged did not include both original and Clone")
+
+        local clonedChildren = clone:GetChildren()
+        expectEq(#clonedChildren, 1, "Clone child count")
+        local clonedChild = clonedChildren[1]
+        expect(clonedChild ~= child, "Clone reused original child")
+        expectEq(clonedChild.Parent, clone, "cloned child parent")
+        expectEq(clonedChild.ClassName, "Part", "cloned child ClassName")
+        expectEq(clonedChild.Name, child.Name, "cloned child Name")
+        expectEq(clonedChild.Size, Vector3.new(3, 2, 1), "cloned child Size")
+        expectEq(clonedChild.Position, Vector3.new(10, 20, 30), "cloned child Position")
+        expectEq(clonedChild.Anchored, true, "cloned child Anchored")
+        expectEq(clonedChild.CanCollide, false, "cloned child CanCollide")
+        expectNear(clonedChild.Transparency, 0.25, 1e-9, "cloned child Transparency")
+        expectEq(clonedChild.Material, Enum.Material.Glass, "cloned child Material")
+        expectEq(clonedChild:GetAttribute("childAttribute"), "child-value", "cloned child attribute")
+        expect(collection:HasTag(clonedChild, tagChild), "cloned child missing tag")
+        expectEq(#collection:GetTags(clonedChild), 1, "cloned child tag count")
+
+        clone:SetAttribute("strength", 99)
+        clone:SetAttribute("newOnClone", true)
+        original:SetAttribute("label", "mutated-original")
+        expectEq(original:GetAttribute("strength"), 5, "clone attribute write leaked into original")
+        expectEq(original:GetAttribute("newOnClone"), nil, "clone-only attribute appeared on original")
+        expectEq(clone:GetAttribute("label"), "original", "original attribute write leaked into clone")
+        expectEq(clonedChild:GetAttribute("childAttribute"), "child-value", "child attribute copy was shared")
+
+        collection:RemoveTag(clone, tagFolder)
+        collection:AddTag(clone, tagFolder .. "_extra")
+        expect(collection:HasTag(original, tagFolder), "clone RemoveTag removed original tag")
+        expect(not collection:HasTag(original, tagFolder .. "_extra"), "clone-added tag appeared on original")
+        expect(collection:HasTag(clonedChild, tagChild), "cloned child lost tag after parent tag change")
+
+        clonedChild.Transparency = 0.75
+        clonedChild.Name = uniqueName("__Lumen_clone_changed")
+        clone.Name = uniqueName("__Lumen_clone_renamed")
+        expectNear(child.Transparency, 0.25, 1e-9, "cloned child property write leaked into original")
+        expect(clone.Name ~= original.Name, "clone and original names remained linked")
+        expect(clonedChild.Name ~= child.Name, "cloned child name matched changed original")
+
+        clone.Parent = workspace
+        expectEq(clone.Parent, workspace, "clone reparent")
+        expectEq(original.Parent, workspace, "clone reparent changed original parent")
+        expectEq(clonedChild.Parent, clone, "clone reparent moved cloned child")
+
+        local sibling = InstanceLib.new("Folder")
+        sibling.Name = uniqueName("__Lumen_clone_sibling")
+        sibling.Parent = workspace
+        sibling:SetAttribute("keep", "yes")
+        local siblingClone = sibling:Clone()
+        trackInstance(siblingClone)
+        deferCheckCleanup(function()
+            pcall(function() siblingClone:Destroy() end)
+            pcall(function() sibling:Destroy() end)
+        end)
+        expectEq(#siblingClone:GetChildren(), 0, "empty folder clone children")
+        expect(siblingClone.Parent == nil, "empty folder clone parent")
+
+        clone:Destroy()
+        expectEq(child.Parent, original, "destroying clone destroyed original child")
+        expectEq(original:GetAttribute("strength"), 5, "destroying clone affected original attribute")
+        expect(collection:HasTag(original, tagFolder), "destroying clone removed original tag")
+        expect(sibling:GetAttribute("keep"), "yes", "sibling attribute unaffected by clone destroy")
+        clone:Destroy()
+        sibling:Destroy()
+    end)
+
+    check("Destroy recursively tears down tagged children and leaves siblings untouched", function()
+        local InstanceLib = need("Instance")
+        local collection = getService("CollectionService")
+        local workspace = getService("Workspace")
+        local tagParent = uniqueName("__Lumen_destroy_parent_tag")
+        local tagA = uniqueName("__Lumen_destroy_child_a_tag")
+        local tagB = uniqueName("__Lumen_destroy_child_b_tag")
+        local tagSibling = uniqueName("__Lumen_destroy_sibling_tag")
+
+        local parent = InstanceLib.new("Folder")
+        parent.Name = uniqueName("__Lumen_destroy_parent")
+        parent.Parent = workspace
+        local childA = InstanceLib.new("Folder")
+        childA.Name = uniqueName("__Lumen_destroy_child_a")
+        childA.Parent = parent
+        local childB = InstanceLib.new("Folder")
+        childB.Name = uniqueName("__Lumen_destroy_child_b")
+        childB.Parent = parent
+        local sibling = InstanceLib.new("Folder")
+        sibling.Name = uniqueName("__Lumen_destroy_sibling")
+        sibling.Parent = workspace
+        deferCheckCleanup(function()
+            pcall(function() parent:Destroy() end)
+            pcall(function() sibling:Destroy() end)
+        end)
+
+        collection:AddTag(parent, tagParent)
+        collection:AddTag(childA, tagA)
+        collection:AddTag(childB, tagB)
+        collection:AddTag(sibling, tagSibling)
+
+        local destroying = { parent = 0, childA = 0, childB = 0, sibling = 0 }
+        local conns = {
+            parent.Destroying:Connect(function() destroying.parent = destroying.parent + 1 end),
+            childA.Destroying:Connect(function() destroying.childA = destroying.childA + 1 end),
+            childB.Destroying:Connect(function() destroying.childB = destroying.childB + 1 end),
+            sibling.Destroying:Connect(function() destroying.sibling = destroying.sibling + 1 end),
+        }
+        deferCheckCleanup(function()
+            for _, connection in ipairs(conns) do pcall(function() connection:Disconnect() end) end
+        end)
+
+        local parentRemoved = {}
+        local siblingRemoved = 0
+        local connParentRemoved = parent.ChildRemoved:Connect(function(child)
+            parentRemoved[#parentRemoved + 1] = child
+        end)
+        local connSiblingRemoved = sibling.ChildRemoved:Connect(function()
+            siblingRemoved = siblingRemoved + 1
+        end)
+        trackConnection(connParentRemoved)
+        trackConnection(connSiblingRemoved)
+
+        childA:Destroy()
+        expectEq(destroying.childA, 1, "childA Destroying count")
+        expectEq(destroying.parent, 0, "parent Destroying fired early")
+        expectEq(destroying.childB, 0, "childB Destroying fired early")
+        expectEq(destroying.sibling, 0, "sibling Destroying fired early")
+        expectEq(#parent:GetChildren(), 1, "parent child count after childA destroy")
+        local remainingChildren = parent:GetChildren()
+        expectEq(remainingChildren[1], childB, "remaining child identity")
+        expectEq(#parentRemoved, 1, "ChildRemoved count for childA")
+        expectEq(parentRemoved[1], childA, "ChildRemoved argument")
+        expect(not collection:HasTag(childA, tagA), "tagged state stayed after destroy")
+        for _, instance in ipairs(collection:GetTagged(tagA)) do
+            expect(instance ~= childA, "destroyed childA still returned by GetTagged")
+        end
+        expect(collection:HasTag(parent, tagParent), "child destroy removed parent tag")
+        expect(collection:HasTag(childB, tagB), "child destroy removed sibling child tag")
+        expect(collection:HasTag(sibling, tagSibling), "child destroy removed sibling tag")
+
+        childA:Destroy()
+        expectEq(destroying.childA, 1, "double destroy fired Destroying again")
+
+        parent:Destroy()
+        expectEq(destroying.parent, 1, "parent Destroying count after destroy")
+        expectEq(destroying.childB, 1, "childB Destroying count after parent destroy")
+        expectEq(destroying.sibling, 0, "sibling Destroying fired during parent destroy")
+        expectEq(#parent:GetChildren(), 0, "parent children remained after recursive destroy")
+        expectEq(parent.Parent, nil, "destroyed parent retained Parent reference")
+        expectEq(childB.Parent, nil, "recursively destroyed child retained Parent reference")
+        expectEq(#parentRemoved, 2, "parent ChildRemoved count after destroy")
+        expectEq(parentRemoved[2], childB, "childB ChildRemoved argument")
+        expectEq(workspace:FindFirstChild(parent.Name), nil, "destroyed parent still under workspace")
+        expectEq(workspace:FindFirstChild(sibling.Name), sibling, "sibling removed from workspace")
+        expectEq(sibling.Parent, workspace, "sibling parent changed")
+        expectEq(siblingRemoved, 0, "sibling ChildRemoved fired")
+        expect(not collection:HasTag(parent, tagParent), "parent tag remained after destroy")
+        expect(not collection:HasTag(childB, tagB), "childB tag remained after parent destroy")
+        expect(collection:HasTag(sibling, tagSibling), "sibling tag lost during parent destroy")
+
+        local foundParentTag, foundChildTag, foundSiblingTag = false, false, false
+        for _, instance in ipairs(collection:GetTagged(tagParent)) do
+            if instance == parent then foundParentTag = true end
+        end
+        for _, instance in ipairs(collection:GetTagged(tagB)) do
+            if instance == childB then foundChildTag = true end
+        end
+        for _, instance in ipairs(collection:GetTagged(tagSibling)) do
+            if instance == sibling then foundSiblingTag = true end
+        end
+        expect(not foundParentTag, "destroyed parent in GetTagged")
+        expect(not foundChildTag, "destroyed childB in GetTagged")
+        expect(foundSiblingTag, "sibling missing from its own tag list")
+
+        local okDouble = pcall(function() parent:Destroy() end)
+        expect(okDouble, "second parent Destroy threw an error")
+        expectEq(destroying.parent, 1, "double parent Destroy fired Destroying again")
+        expectEq(destroying.childB, 1, "double parent Destroy fired child Destroying again")
+        expectEq(siblingRemoved, 0, "sibling affected by double parent destroy")
+        sibling:Destroy()
+    end)
+
+    check("CollectionService removal signals fire for each tag during Destroy and RemoveTag", function()
+        local InstanceLib = need("Instance")
+        local collection = getService("CollectionService")
+        local workspace = getService("Workspace")
+        local tagOne = uniqueName("__Lumen_removal_one")
+        local tagTwo = uniqueName("__Lumen_removal_two")
+        local tagThree = uniqueName("__Lumen_removal_manual")
+
+        local parent = InstanceLib.new("Folder")
+        parent.Name = uniqueName("__Lumen_removal_parent")
+        parent.Parent = workspace
+        local child = InstanceLib.new("Folder")
+        child.Name = uniqueName("__Lumen_removal_child")
+        child.Parent = parent
+        local manual = InstanceLib.new("Folder")
+        manual.Name = uniqueName("__Lumen_removal_manual_folder")
+        manual.Parent = workspace
+        deferCheckCleanup(function()
+            pcall(function() parent:Destroy() end)
+            pcall(function() manual:Destroy() end)
+        end)
+
+        collection:AddTag(parent, tagOne)
+        collection:AddTag(child, tagOne)
+        collection:AddTag(child, tagTwo)
+        collection:AddTag(manual, tagThree)
+
+        local removedByTag = { [tagOne] = {}, [tagTwo] = {} }
+        local removedByInstance = { [child] = {}, [parent] = {}, [manual] = {} }
+        local conns = {}
+        local function addConn(connection)
+            conns[#conns + 1] = connection
+            trackConnection(connection)
+        end
+        deferCheckCleanup(function()
+            for _, connection in ipairs(conns) do pcall(function() connection:Disconnect() end) end
+        end)
+
+        addConn(collection:GetInstanceRemovedSignal(tagOne):Connect(function(instance)
+            local list = removedByTag[tagOne]
+            list[#list + 1] = instance
+        end))
+        addConn(collection:GetInstanceRemovedSignal(tagTwo):Connect(function(instance)
+            local list = removedByTag[tagTwo]
+            list[#list + 1] = instance
+        end))
+        addConn(collection:GetTagRemovedSignal(child):Connect(function(tag)
+            local list = removedByInstance[child]
+            list[#list + 1] = tag
+        end))
+        addConn(collection:GetTagRemovedSignal(parent):Connect(function(tag)
+            local list = removedByInstance[parent]
+            list[#list + 1] = tag
+        end))
+        addConn(collection:GetTagRemovedSignal(manual):Connect(function(tag)
+            local list = removedByInstance[manual]
+            list[#list + 1] = tag
+        end))
+
+        local function countValue(list, value)
+            local count = 0
+            for _, entry in ipairs(list) do
+                if entry == value then count = count + 1 end
+            end
+            return count
+        end
+
+        parent:Destroy()
+        expectEq(countValue(removedByTag[tagOne], child), 1, "child tagOne removal signal")
+        expectEq(countValue(removedByTag[tagOne], parent), 1, "parent tagOne removal signal")
+        expectEq(countValue(removedByTag[tagTwo], child), 1, "child tagTwo removal signal")
+        expectEq(#removedByTag[tagOne], 2, "tagOne removal signal total count")
+        expectEq(#removedByTag[tagTwo], 1, "tagTwo removal signal total count")
+        expectEq(countValue(removedByInstance[child], tagOne), 1, "child tag-one instance removal signal")
+        expectEq(countValue(removedByInstance[child], tagTwo), 1, "child tag-two instance removal signal")
+        expectEq(#removedByInstance[child], 2, "child instance removal signal count")
+        expectEq(countValue(removedByInstance[parent], tagOne), 1, "parent instance removal signal")
+        expectEq(#removedByInstance[parent], 1, "parent instance removal signal count")
+        expect(not collection:HasTag(child, tagOne) and not collection:HasTag(child, tagTwo),
+            "child retained tags after Destroy")
+        expect(not collection:HasTag(parent, tagOne), "parent retained tag after Destroy")
+        expectEq(#collection:GetTags(child), 0, "child GetTags after Destroy")
+        expectEq(#collection:GetTags(parent), 0, "parent GetTags after Destroy")
+        for _, instance in ipairs(collection:GetTagged(tagOne)) do
+            expect(instance ~= parent and instance ~= child, "destroyed instance returned by GetTagged")
+        end
+
+        collection:RemoveTag(manual, tagThree)
+        expectEq(countValue(removedByInstance[manual], tagThree), 1, "RemoveTag instance removal signal")
+        expectEq(#removedByInstance[manual], 1, "RemoveTag instance signal count")
+        expect(not collection:HasTag(manual, tagThree), "manual still tagged after RemoveTag")
+        local okMissing = pcall(function() collection:RemoveTag(manual, tagThree) end)
+        expect(okMissing, "RemoveTag on missing tag errored")
+        expectEq(#removedByInstance[manual], 1, "RemoveTag on missing tag fired signal")
+
+        manual:Destroy()
+        expectEq(#removedByInstance[manual], 1, "Destroy after RemoveTag re-fired removal signal")
+    end)
+
+    check("debug.info and debug.getinfo agree on Lua and C closure metadata and validate masks", function()
+        local debugLib = getDebugLib()
+        if type(debugLib) ~= "table" or type(debugLib.info) ~= "function" or type(debugLib.getinfo) ~= "function" then
+            skip("debug.info/debug.getinfo unavailable")
+        end
+        local function sample(a, b, ...)
+            local total = a + b
+            return total, select("#", ...)
+        end
+
+        local source = debugLib.info(sample, "s")
+        local line = debugLib.info(sample, "l")
+        local info = debugLib.getinfo(sample)
+        expectType(info, "table", "getinfo Lua table")
+        expectEq(info.source, source, "Lua source agreement")
+        expectEq(info.short_src, string.gsub(source, "^@", ""), "Lua short_src")
+        expectEq(info.what, "Lua", "Lua what")
+        expectEq(info.currentline, -1, "Lua closure currentline")
+        expectEq(info.linedefined, line, "Lua linedefined agreement")
+        expectEq(info.lastlinedefined, line, "Lua lastlinedefined")
+        expectEq(info.nups, 0, "Lua nups")
+        expectEq(info.numparams, 2, "Lua numparams")
+        expectEq(info.is_vararg, true, "Lua is_vararg")
+        expectEq(info.func, sample, "default mask includes func")
+        expectType(info.activelines, "table", "default mask includes activelines")
+        expectEq(info.activelines[line], true, "activelines marks definition line")
+
+        local bySource = debugLib.getinfo(sample, "s")
+        expectEq(bySource.source, source, "mask s source")
+        expectEq(bySource.func, nil, "mask s omits func")
+        expectEq(bySource.activelines, nil, "mask s omits activelines")
+        local byFunc = debugLib.getinfo(sample, "f")
+        expectEq(byFunc.func, sample, "mask f includes func")
+        expectEq(byFunc.activelines, nil, "mask f omits activelines")
+        local byLines = debugLib.getinfo(sample, "L")
+        expectType(byLines.activelines, "table", "mask L includes activelines")
+        expectEq(byLines.func, nil, "mask L omits func")
+        local byName = debugLib.getinfo(sample, "n")
+        expectEq(byName.func, nil, "mask n omits func")
+        expectEq(byName.activelines, nil, "mask n omits activelines")
+        expect(info ~= bySource, "getinfo reused table across calls")
+        expect(info.activelines ~= byLines.activelines, "getinfo reused activelines table")
+
+        local cFunctions = { type, getgenv }
+        for _, fn in ipairs(cFunctions) do
+            local cSource = debugLib.info(fn, "s")
+            local cLine = debugLib.info(fn, "l")
+            expectEq(cSource, "[C]", "C debug.info source")
+            expectEq(cLine, -1, "C debug.info line")
+            local cInfo = debugLib.getinfo(fn)
+            expectEq(cInfo.source, cSource, "C getinfo source agreement")
+            expectEq(cInfo.short_src, "[C]", "C getinfo short_src")
+            expectEq(cInfo.what, "C", "C getinfo what")
+            expectEq(cInfo.currentline, -1, "C getinfo currentline")
+            expectEq(cInfo.linedefined, -1, "C getinfo linedefined")
+            expectEq(cInfo.lastlinedefined, -1, "C getinfo lastlinedefined")
+            expectEq(cInfo.nups, 0, "C getinfo nups")
+            expectEq(cInfo.numparams, 0, "C getinfo numparams")
+            expectEq(cInfo.is_vararg, true, "C getinfo is_vararg")
+            expectEq(cInfo.func, fn, "C getinfo func")
+            expectType(cInfo.activelines, "table", "C getinfo activelines")
+            expectEq(next(cInfo.activelines), nil, "C activelines empty")
+        end
+
+        local function levelProbe()
+            local levelInfo, levelLine = debugLib.getinfo(1), debugLib.info(1, "l")
+            local levelSource = debugLib.info(1, "s")
+            return levelInfo, levelSource, levelLine
+        end
+        local levelInfo, levelSource, levelLine = levelProbe()
+        expectType(levelInfo, "table", "level getinfo table")
+        expectEq(levelInfo.func, levelProbe, "level 1 func is caller")
+        expectEq(levelInfo.source, levelSource, "level source agreement")
+        expectEq(levelInfo.currentline, levelLine, "level line agreement")
+        expectType(levelLine, "number", "level line type")
+        expect(levelLine > 0, "level line is positive")
+
+        local badTargets = { "not a function", true, {} }
+        for index, target in ipairs(badTargets) do
+            expect(not pcall(debugLib.getinfo, target), "getinfo accepted invalid target #" .. index)
+        end
+        expect(not pcall(debugLib.getinfo, nil), "getinfo accepted nil target")
+        local badLevels = { 0, -1, 0 / 0, math.huge, 1000000 }
+        for index, level in ipairs(badLevels) do
+            expect(not pcall(debugLib.getinfo, level), "getinfo accepted invalid level #" .. index)
+        end
+        local badMasks = { 5, {}, true }
+        for index, mask in ipairs(badMasks) do
+            expect(not pcall(debugLib.getinfo, sample, mask), "getinfo accepted invalid mask #" .. index)
+        end
+        expect(not pcall(debugLib.info, sample, "z"), "debug.info accepted invalid option")
+        expect(not pcall(debugLib.info, nil, "s"), "debug.info accepted nil target")
+    end)
+
+    check("read-only members reject writes without state loss and unknown members error", function()
+        local InstanceLib = need("Instance")
+        local workspace = getService("Workspace")
+        local folder = trackInstance(InstanceLib.new("Folder"))
+        local originalName = uniqueName("__Lumen_readonly_folder")
+        folder.Name = originalName
+        deferCheckCleanup(function() pcall(function() folder:Destroy() end) end)
+
+        local okName, nameErr = pcall(function() folder.ClassName = "Part" end)
+        expect(not okName, "ClassName write succeeded")
+        expect(type(nameErr) == "string" and string.find(nameErr, "read only", 1, true) ~= nil,
+            "ClassName read-only error: " .. tostring(nameErr))
+        expectEq(folder.ClassName, "Folder", "ClassName changed after failed write")
+        local okBadName = pcall(function() folder.Name = 5 end)
+        expect(not okBadName, "Name accepted a number")
+        expectEq(folder.Name, originalName, "Name changed after failed write")
+        local okParentType = pcall(function() folder.Parent = 5 end)
+        expect(not okParentType, "Parent accepted a number")
+        expectEq(folder.Parent, nil, "Parent changed after failed type write")
+        local okSelfParent = pcall(function() folder.Parent = folder end)
+        expect(not okSelfParent, "folder parented to itself")
+
+        local parentA = trackInstance(InstanceLib.new("Folder"))
+        local childB = trackInstance(InstanceLib.new("Folder"))
+        deferCheckCleanup(function()
+            pcall(function() childB:Destroy() end)
+            pcall(function() parentA:Destroy() end)
+        end)
+        childB.Parent = parentA
+        local okCycle = pcall(function() parentA.Parent = childB end)
+        expect(not okCycle, "Parent accepted a descendant cycle")
+        expectEq(parentA.Parent, nil, "cycle attempt parented ancestor")
+        expectEq(childB.Parent, parentA, "cycle attempt changed existing parent")
+
+        for _, key in ipairs({ "DefinitelyNotAMember", "ChangedNotAProp" }) do
+            local okRead, readErr = pcall(function() return folder[key] end)
+            expect(not okRead, "unknown read succeeded for " .. key)
+            expect(type(readErr) == "string" and string.find(readErr, "not a valid member", 1, true) ~= nil,
+                "unknown read error text for " .. key .. ": " .. tostring(readErr))
+            local okWrite, writeErr = pcall(function() folder[key] = 1 end)
+            expect(not okWrite, "unknown write succeeded for " .. key)
+            expect(type(writeErr) == "string" and string.find(writeErr, "not a valid member", 1, true) ~= nil,
+                "unknown write error text for " .. key .. ": " .. tostring(writeErr))
+        end
+        expectEq(folder.Name, originalName, "unknown member probes changed Name")
+        expectEq(folder:GetAttribute("DefinitelyNotAMember"), nil, "unknown member read created an attribute")
+
+        local camera = workspace.CurrentCamera
+        local vp = camera.ViewportSize
+        local okVp, vpErr = pcall(function() camera.ViewportSize = Vector2.new(1, 1) end)
+        expect(not okVp, "Camera.ViewportSize write succeeded")
+        expect(type(vpErr) == "string" and string.find(vpErr, "read only", 1, true) ~= nil,
+            "ViewportSize read-only error: " .. tostring(vpErr))
+        expectEq(camera.ViewportSize, vp, "ViewportSize changed after failed write")
+        expectEq(vp.X, 1920, "initial viewport width preserved")
+        expectEq(vp.Y, 1080, "initial viewport height preserved")
+
+        local sound = trackInstance(InstanceLib.new("Sound"))
+        deferCheckCleanup(function() pcall(function() sound:Destroy() end) end)
+        expectEq(sound.IsPlaying, false, "Sound default IsPlaying")
+        for _, key in ipairs({ "IsPlaying", "isPlaying", "IsLoaded" }) do
+            local ok = pcall(function() sound[key] = true end)
+            expect(not ok, "Sound read-only write succeeded for " .. key)
+            expectEq(sound[key], false, "Sound state changed after failed write for " .. key)
+        end
+
+        local frame = trackInstance(InstanceLib.new("Frame"))
+        deferCheckCleanup(function() pcall(function() frame:Destroy() end) end)
+        frame.Size = UDim2.new(0.5, 0, 0.5, 0)
+        frame.Position = UDim2.new(0, 20, 0, 30)
+        expectEq(frame.AbsoluteSize, Vector2.new(960, 540), "Frame AbsoluteSize before failed writes")
+        expectEq(frame.AbsolutePosition, Vector2.new(20, 30), "Frame AbsolutePosition before failed writes")
+        local okAbsSize, absSizeErr = pcall(function() frame.AbsoluteSize = Vector2.new(1, 1) end)
+        expect(not okAbsSize, "GuiObject.AbsoluteSize write succeeded")
+        expect(type(absSizeErr) == "string" and string.find(absSizeErr, "read only", 1, true) ~= nil,
+            "AbsoluteSize read-only error: " .. tostring(absSizeErr))
+        local okAbsPos = pcall(function() frame.AbsolutePosition = Vector2.new(1, 1) end)
+        expect(not okAbsPos, "GuiObject.AbsolutePosition write succeeded")
+        expectEq(frame.AbsoluteSize, Vector2.new(960, 540), "AbsoluteSize changed after failed write")
+        expectEq(frame.AbsolutePosition, Vector2.new(20, 30), "AbsolutePosition changed after failed write")
+
+        local part = trackInstance(InstanceLib.new("Part"))
+        deferCheckCleanup(function() pcall(function() part:Destroy() end) end)
+        local attachment = trackInstance(InstanceLib.new("Attachment"))
+        deferCheckCleanup(function() pcall(function() attachment:Destroy() end) end)
+        attachment.Parent = part
+        attachment.Position = Vector3.new(1, 2, 3)
+        expectEq(attachment.WorldPosition, Vector3.new(1, 2, 3), "Attachment initial WorldPosition")
+        for _, key in ipairs({ "WorldPosition", "WorldCFrame", "WorldOrientation" }) do
+            local ok = pcall(function() attachment[key] = Vector3.new(9, 9, 9) end)
+            expect(not ok, "Attachment read-only write succeeded for " .. key)
+        end
+        expectEq(attachment.WorldPosition, Vector3.new(1, 2, 3), "Attachment WorldPosition changed after failed writes")
+
+        local tweenService = getService("TweenService")
+        local info = TweenInfo.new(1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+        local tween = trackInstance(tweenService:Create(part, info, { Transparency = 0.5 }))
+        deferCheckCleanup(function() pcall(function() tween:Destroy() end) end)
+        expectEq(tween.Instance, part, "Tween.Instance initial value")
+        expectEq(tween.TweenInfo, info, "Tween.TweenInfo initial value")
+        expect(not pcall(function() tween.Instance = part end), "Tween.Instance write succeeded")
+        expect(not pcall(function() tween.TweenInfo = nil end), "Tween.TweenInfo write succeeded")
+        expectEq(tween.Instance, part, "Tween.Instance changed after failed write")
+        expectEq(tween.TweenInfo, info, "Tween.TweenInfo changed after failed write")
+    end)
+
 end
 
  
@@ -8248,6 +11795,746 @@ suiteRunners.suiteDataModel = function()
             expectInstance(serverStorage, "ServerStorage")
         end
     end)
+    check("attributes validate values, expose copies, and fire change signals", function()
+        local InstanceLib = need("Instance")
+        local Vector3Lib = need("Vector3")
+        local folder = trackInstance(InstanceLib.new("Folder"))
+        deferCheckCleanup(function() pcall(function() folder:Destroy() end) end)
+
+        folder:SetAttribute("Flag", true)
+        folder:SetAttribute("Label", "hello")
+        folder:SetAttribute("Count", 42.5)
+        folder:SetAttribute("Vec", Vector3Lib.new(1, 2, 3))
+        expectEq(folder:GetAttribute("Flag"), true, "boolean attribute")
+        expectEq(folder:GetAttribute("Label"), "hello", "string attribute")
+        expectEq(folder:GetAttribute("Count"), 42.5, "number attribute")
+        expectEq(folder:GetAttribute("Vec"), Vector3Lib.new(1, 2, 3), "Vector3 attribute")
+        expectTypeof(folder:GetAttribute("Vec"), "Vector3", "Vector3 attribute typeof")
+
+        local snapshot = folder:GetAttributes()
+        expectType(snapshot, "table", "GetAttributes result")
+        expectEq(snapshot.Flag, true, "snapshot Flag")
+        expectEq(snapshot.Count, 42.5, "snapshot Count")
+        snapshot.Flag = false
+        snapshot.Extra = "mutated"
+        expectEq(folder:GetAttribute("Flag"), true, "mutating snapshot left instance unchanged")
+        expectEq(folder:GetAttribute("Extra"), nil, "snapshot extra key did not reach instance")
+
+        local changedNames = {}
+        local scoreHits = 0
+        trackConnection(folder.AttributeChanged:Connect(function(name)
+            changedNames[#changedNames + 1] = name
+        end))
+        trackConnection(folder:GetAttributeChangedSignal("Score"):Connect(function()
+            scoreHits = scoreHits + 1
+        end))
+
+        folder:SetAttribute("Score", 10)
+        expectEq(#changedNames, 1, "first Score attribute change count")
+        expectEq(changedNames[1], "Score", "attribute change name")
+        expectEq(scoreHits, 1, "specific attribute signal first change")
+
+        folder:SetAttribute("Score", 10)
+        expectEq(#changedNames, 1, "same attribute value was silent")
+        expectEq(scoreHits, 1, "same attribute value kept specific signal silent")
+
+        folder:SetAttribute("Score", 20)
+        folder:SetAttribute("Other", "x")
+        folder:SetAttribute("Score", nil)
+        expectEq(#changedNames, 4, "attribute change total count")
+        expectEq(scoreHits, 3, "specific attribute signal total")
+        expectEq(changedNames[4], "Score", "attribute removal name")
+        expectEq(folder:GetAttribute("Score"), nil, "nil removed the attribute")
+
+        local invalidValues = {
+            function() end,
+            {},
+            folder,
+            0 / 0,
+            math.huge,
+            -math.huge,
+            need("Ray").new(Vector3Lib.new(0, 0, 0), Vector3Lib.new(0, 0, 1)),
+        }
+        for index, value in ipairs(invalidValues) do
+            local ok = pcall(folder.SetAttribute, folder, "Invalid" .. index, value)
+            expect(not ok, "SetAttribute accepted invalid value at index " .. index)
+            expectEq(folder:GetAttribute("Invalid" .. index), nil, "invalid attribute was not stored")
+        end
+        expect(not pcall(folder.SetAttribute, folder, "", 1), "SetAttribute accepted an empty name")
+        expect(not pcall(folder.SetAttribute, folder, 5, 1), "SetAttribute accepted a non-string name")
+    end)
+
+    check("property Changed signals fire only on real differences and reject invalid members", function()
+        local InstanceLib = need("Instance")
+        local Vector3Lib = need("Vector3")
+        local part = trackInstance(InstanceLib.new("Part"))
+        local parentA = trackInstance(InstanceLib.new("Folder"))
+        local parentB = trackInstance(InstanceLib.new("Folder"))
+        deferCheckCleanup(function()
+            pcall(function() part:Destroy() end)
+            pcall(function() parentA:Destroy() end)
+            pcall(function() parentB:Destroy() end)
+        end)
+
+        local changedKeys = {}
+        local nameHits = 0
+        local sizeHits = 0
+        trackConnection(part.Changed:Connect(function(property)
+            changedKeys[#changedKeys + 1] = property
+        end))
+        trackConnection(part:GetPropertyChangedSignal("Name"):Connect(function()
+            nameHits = nameHits + 1
+        end))
+        trackConnection(part:GetPropertyChangedSignal("Size"):Connect(function()
+            sizeHits = sizeHits + 1
+        end))
+
+        part.Name = "First"
+        expectEq(#changedKeys, 1, "Name change fires Changed once")
+        expectEq(changedKeys[1], "Name", "Changed property argument for Name")
+        expectEq(nameHits, 1, "Name specific signal once")
+        part.Name = "First"
+        expectEq(#changedKeys, 1, "same Name value is silent")
+        expectEq(nameHits, 1, "same Name value kept specific signal silent")
+        part.Name = "Second"
+        expectEq(nameHits, 2, "Name specific signal after second change")
+
+        local okBadName = pcall(function() part.Name = 5 end)
+        expect(not okBadName, "Name accepted a non-string value")
+        expectEq(part.Name, "Second", "Name preserved after failed assignment")
+
+        part.Size = Vector3Lib.new(8, 2, 4)
+        expectEq(sizeHits, 1, "first Size change signal")
+        local afterFirstSize = #changedKeys
+        expectEq(changedKeys[afterFirstSize], "Size", "Changed property argument for Size")
+        part.Size = Vector3Lib.new(8, 2, 4)
+        expectEq(sizeHits, 1, "same Size value is silent")
+        expectEq(#changedKeys, afterFirstSize, "same Size value produced no Changed")
+        part.Size = Vector3Lib.new(6, 2, 4)
+        expectEq(sizeHits, 2, "second Size change signal")
+
+        local beforePosition = #changedKeys
+        part.Position = Vector3Lib.new(1, 2, 3)
+        expectEq(#changedKeys, beforePosition + 1, "Position fires Changed once")
+        expectEq(changedKeys[#changedKeys], "Position", "Changed property argument for Position")
+        expectEq(part.CFrame.Position, Vector3Lib.new(1, 2, 3), "Position assignment updates CFrame")
+
+        part.Parent = parentA
+        expectEq(changedKeys[#changedKeys], "Parent", "first Parent assignment fires Changed")
+        local afterParentA = #changedKeys
+        part.Parent = parentA
+        expectEq(#changedKeys, afterParentA, "assigning same Parent is silent")
+        part.Parent = parentB
+        expectEq(changedKeys[#changedKeys], "Parent", "second Parent assignment fires Changed")
+        expectEq(part.Parent, parentB, "Parent points at parentB")
+
+        local okUnknownRead = pcall(function() return part.NotARealProperty end)
+        expect(not okUnknownRead, "reading an unknown property did not error")
+        local okUnknownWrite = pcall(function() part.NotARealProperty = 1 end)
+        expect(not okUnknownWrite, "writing an unknown property did not error")
+    end)
+
+    check("Parent reassignment updates ancestry and child signals across old and new trees", function()
+        local InstanceLib = need("Instance")
+        local oldRoot = trackInstance(InstanceLib.new("Folder"))
+        local newRoot = trackInstance(InstanceLib.new("Folder"))
+        local mid = trackInstance(InstanceLib.new("Folder"))
+        local child = trackInstance(InstanceLib.new("Folder"))
+        deferCheckCleanup(function()
+            pcall(function() child:Destroy() end)
+            pcall(function() mid:Destroy() end)
+            pcall(function() oldRoot:Destroy() end)
+            pcall(function() newRoot:Destroy() end)
+        end)
+        oldRoot.Name = "OldRoot"
+        newRoot.Name = "NewRoot"
+        mid.Name = "Mid"
+        child.Name = "Child"
+        mid.Parent = newRoot
+        child.Parent = oldRoot
+
+        local seq = {}
+        local counts = {}
+        local function record(name)
+            seq[#seq + 1] = name
+            counts[name] = (counts[name] or 0) + 1
+        end
+        local ancestryParentArg = "unset"
+        trackConnection(oldRoot.ChildRemoved:Connect(function() record("old.ChildRemoved") end))
+        trackConnection(oldRoot.DescendantRemoving:Connect(function() record("old.DescendantRemoving") end))
+        trackConnection(mid.ChildAdded:Connect(function() record("mid.ChildAdded") end))
+        trackConnection(mid.ChildRemoved:Connect(function() record("mid.ChildRemoved") end))
+        trackConnection(mid.DescendantAdded:Connect(function() record("mid.DescendantAdded") end))
+        trackConnection(mid.DescendantRemoving:Connect(function() record("mid.DescendantRemoving") end))
+        trackConnection(newRoot.DescendantAdded:Connect(function() record("newRoot.DescendantAdded") end))
+        trackConnection(child.AncestryChanged:Connect(function(inst, parent)
+            ancestryParentArg = parent
+            record("child.AncestryChanged")
+        end))
+
+        child.Parent = mid
+        expectEq(counts["old.ChildRemoved"], 1, "old parent ChildRemoved count")
+        expectEq(counts["old.DescendantRemoving"], 1, "old root DescendantRemoving count")
+        expectEq(counts["mid.ChildAdded"], 1, "new parent ChildAdded count")
+        expectEq(counts["mid.DescendantAdded"], 1, "new parent DescendantAdded count")
+        expectEq(counts["newRoot.DescendantAdded"], 1, "new ancestor DescendantAdded count")
+        expectEq(counts["child.AncestryChanged"], 1, "child AncestryChanged count")
+        expectEq(ancestryParentArg, mid, "AncestryChanged parent argument")
+        expectEq(child.Parent, mid, "child Parent after reparent")
+        expect(child:IsDescendantOf(newRoot), "child is descendant of newRoot")
+        expect(not child:IsDescendantOf(oldRoot), "child left oldRoot tree")
+        expect(mid:IsAncestorOf(child), "mid is ancestor of child")
+        expectEq(child:GetFullName(), "NewRoot.Mid.Child", "GetFullName after reparent")
+
+        local function indexOf(name)
+            for i, entry in ipairs(seq) do if entry == name then return i end end
+            return nil
+        end
+        expect(indexOf("old.ChildRemoved") < indexOf("mid.ChildAdded"), "ChildRemoved precedes ChildAdded")
+        expect(indexOf("mid.ChildAdded") < indexOf("child.AncestryChanged"), "ChildAdded precedes AncestryChanged")
+        expect(indexOf("mid.DescendantAdded") < indexOf("newRoot.DescendantAdded"), "inner ancestor DescendantAdded precedes outer")
+
+        local eventsBeforeSelf = #seq
+        local okSelf = pcall(function() child.Parent = child end)
+        expect(not okSelf, "Parent accepted the instance itself")
+        local okDescendant = pcall(function() mid.Parent = child end)
+        expect(not okDescendant, "Parent accepted a descendant as parent")
+        local okString = pcall(function() child.Parent = "not an instance" end)
+        expect(not okString, "Parent accepted a non-Instance value")
+        expectEq(child.Parent, mid, "Parent unchanged after rejected assignments")
+        expectEq(mid.Parent, newRoot, "mid Parent unchanged after rejected descendant assignment")
+        expectEq(#seq, eventsBeforeSelf, "rejected Parent assignments fired no signals")
+
+        child.Parent = nil
+        expectEq(child.Parent, nil, "Parent cleared")
+        expectEq(counts["old.ChildRemoved"], 1, "detach to nil did not fire old tree ChildRemoved")
+        expectEq(counts["mid.ChildRemoved"], 1, "detach to nil did not fire mid ChildRemoved")
+        expectEq(counts["mid.DescendantRemoving"], 1, "detach to nil did not fire mid DescendantRemoving")
+        expectEq(ancestryParentArg, nil, "AncestryChanged parent argument on detach")
+        expect(not child:IsDescendantOf(newRoot), "child detached from newRoot")
+
+        child.Parent = mid
+        local baseline = #seq
+        child.Parent = mid
+        expectEq(#seq, baseline, "same-parent reassignment fired signals")
+    end)
+
+    check("Destroy detaches descendants, fires Destroying once per instance, and is idempotent", function()
+        local InstanceLib = need("Instance")
+        local holder = trackInstance(InstanceLib.new("Folder"))
+        local root = trackInstance(InstanceLib.new("Folder"))
+        local child = trackInstance(InstanceLib.new("Folder"))
+        local grandchild = trackInstance(InstanceLib.new("Part"))
+        local sibling = trackInstance(InstanceLib.new("Folder"))
+        deferCheckCleanup(function()
+            pcall(function() root:Destroy() end)
+            pcall(function() holder:Destroy() end)
+            pcall(function() sibling:Destroy() end)
+        end)
+        root.Name = "Root"
+        child.Name = "Child"
+        grandchild.Name = "Grandchild"
+        sibling.Name = "Sibling"
+        child.Parent = root
+        grandchild.Parent = child
+        root.Parent = holder
+        sibling.Parent = holder
+
+        local order = {}
+        local rootDestroying, childDestroying, grandchildDestroying, siblingDestroying = 0, 0, 0, 0
+        local holderRemoved, holderDescendantRemoved = 0, 0
+        trackConnection(root.Destroying:Connect(function()
+            rootDestroying = rootDestroying + 1
+            order[#order + 1] = "root.Destroying"
+        end))
+        trackConnection(child.Destroying:Connect(function()
+            childDestroying = childDestroying + 1
+            order[#order + 1] = "child.Destroying"
+        end))
+        trackConnection(grandchild.Destroying:Connect(function()
+            grandchildDestroying = grandchildDestroying + 1
+            order[#order + 1] = "grandchild.Destroying"
+        end))
+        trackConnection(sibling.Destroying:Connect(function()
+            siblingDestroying = siblingDestroying + 1
+        end))
+        trackConnection(holder.ChildRemoved:Connect(function() holderRemoved = holderRemoved + 1 end))
+        trackConnection(holder.DescendantRemoving:Connect(function() holderDescendantRemoved = holderDescendantRemoved + 1 end))
+        trackConnection(root.AncestryChanged:Connect(function()
+            order[#order + 1] = "root.AncestryChanged"
+        end))
+        trackConnection(child.AncestryChanged:Connect(function()
+            order[#order + 1] = "child.AncestryChanged"
+        end))
+        trackConnection(grandchild.AncestryChanged:Connect(function()
+            order[#order + 1] = "grandchild.AncestryChanged"
+        end))
+
+        root:Destroy()
+        expectEq(rootDestroying, 1, "root Destroying count")
+        expectEq(childDestroying, 1, "child Destroying count")
+        expectEq(grandchildDestroying, 1, "grandchild Destroying count")
+        expectEq(siblingDestroying, 0, "sibling Destroying count")
+        expectEq(root.Parent, nil, "root parent cleared")
+        expectEq(child.Parent, nil, "child parent cleared")
+        expectEq(grandchild.Parent, nil, "grandchild parent cleared")
+        expectEq(#root:GetChildren(), 0, "root children after Destroy")
+        expectEq(#child:GetChildren(), 0, "child children after Destroy")
+        expectEq(root:FindFirstChild("Child"), nil, "FindFirstChild after Destroy")
+        expectEq(holderRemoved, 1, "holder ChildRemoved count")
+        expectEq(holderDescendantRemoved, 3, "holder DescendantRemoving count for all detached descendants")
+        expectEq(sibling.Parent, holder, "sibling remained attached to holder")
+
+        local function indexOf(needle)
+            for i, entry in ipairs(order) do if entry == needle then return i end end
+            return nil
+        end
+        local rootIdx = indexOf("root.Destroying")
+        local childIdx = indexOf("child.Destroying")
+        local grandchildIdx = indexOf("grandchild.Destroying")
+        local rootAncestryIdx = indexOf("root.AncestryChanged")
+        expect(rootIdx ~= nil and childIdx ~= nil and grandchildIdx ~= nil and rootAncestryIdx ~= nil,
+            "missing expected Destroying/AncestryChanged events")
+        expect(rootIdx < childIdx and childIdx < grandchildIdx, "Destroying fires parent before child")
+        expect(grandchildIdx < rootAncestryIdx, "descendant teardown precedes root detach")
+
+        local okSecond = pcall(function() root:Destroy() end)
+        expect(okSecond, "second Destroy call errored")
+        expectEq(rootDestroying, 1, "second Destroy did not refire root Destroying")
+        expectEq(childDestroying, 1, "second Destroy did not refire child Destroying")
+        expectEq(grandchildDestroying, 1, "second Destroy did not refire grandchild Destroying")
+        expectEq(holderRemoved, 1, "second Destroy did not refire holder ChildRemoved")
+    end)
+
+    check("recursive child searches honor class, name, and IsA semantics", function()
+        local InstanceLib = need("Instance")
+        local root = trackInstance(InstanceLib.new("Folder"))
+        deferCheckCleanup(function() pcall(function() root:Destroy() end) end)
+        root.Name = "SearchRoot"
+        local direct = trackInstance(InstanceLib.new("Folder"))
+        direct.Name = "DirectFolder"
+        direct.Parent = root
+        local models = trackInstance(InstanceLib.new("Folder"))
+        models.Name = "Models"
+        models.Parent = root
+        local modelA = trackInstance(InstanceLib.new("Model"))
+        modelA.Name = "ModelA"
+        modelA.Parent = models
+        local target = trackInstance(InstanceLib.new("Part"))
+        target.Name = "Target"
+        target.Parent = modelA
+        local deepFolder = trackInstance(InstanceLib.new("Folder"))
+        deepFolder.Name = "DeepFolder"
+        deepFolder.Parent = modelA
+        local countValue = trackInstance(InstanceLib.new("IntValue"))
+        countValue.Name = "CountValue"
+        countValue.Parent = models
+        local dupA = trackInstance(InstanceLib.new("Folder"))
+        dupA.Name = "Dup"
+        dupA.Parent = direct
+        local dupB = trackInstance(InstanceLib.new("Folder"))
+        dupB.Name = "Dup"
+        dupB.Parent = models
+
+        expectEq(root:FindFirstChild("DirectFolder"), direct, "shallow FindFirstChild direct child")
+        expectEq(root:FindFirstChild("Target"), nil, "shallow FindFirstChild misses nested child")
+        expectEq(root:FindFirstChild("Target", true), target, "recursive FindFirstChild finds nested child")
+        expectEq(root:FindFirstChild("Dup", true), dupA, "recursive duplicate name returns first depth-first")
+        expectEq(root:FindFirstChild("Missing", true), nil, "missing recursive child is nil")
+
+        expectEq(root:FindFirstChildOfClass("Folder"), direct, "FindFirstChildOfClass direct")
+        expectEq(root:FindFirstChildOfClass("Part"), nil, "FindFirstChildOfClass non-recursive misses nested")
+        expectEq(root:FindFirstChildOfClass("Part", true), target, "FindFirstChildOfClass recursive finds Part")
+        expectEq(root:FindFirstChildOfClass("Model", true), modelA, "FindFirstChildOfClass recursive finds Model")
+        expectEq(root:FindFirstChildOfClass("IntValue", true), countValue, "FindFirstChildOfClass recursive finds IntValue")
+        expectEq(root:FindFirstChildOfClass("BasePart", true), nil, "FindFirstChildOfClass matches exact class only")
+
+        expectEq(root:FindFirstChildWhichIsA("BasePart"), nil, "FindFirstChildWhichIsA non-recursive misses nested")
+        expectEq(root:FindFirstChildWhichIsA("BasePart", true), target, "FindFirstChildWhichIsA recursive matches base class")
+        expectEq(root:FindFirstChildWhichIsA("Model", true), modelA, "FindFirstChildWhichIsA finds Model")
+        expectEq(root:FindFirstChildWhichIsA("Folder"), direct, "FindFirstChildWhichIsA direct Folder")
+        expectEq(root:FindFirstChildWhichIsA("IntValue", true), countValue, "FindFirstChildWhichIsA recursive value")
+        expectEq(root:FindFirstChildWhichIsA("Part", true), target, "FindFirstChildWhichIsA exact Part")
+
+        expectEq(root:FindFirstDescendant("Target"), target, "FindFirstDescendant nested Part")
+        expectEq(root:FindFirstDescendant("DirectFolder"), direct, "FindFirstDescendant direct child")
+        expectEq(root:FindFirstDescendant("Dup"), dupA, "FindFirstDescendant first duplicate")
+        expectEq(root:FindFirstDescendant("Missing"), nil, "FindFirstDescendant missing")
+        expect(not pcall(function() return root:FindFirstDescendant(5) end),
+            "FindFirstDescendant accepted a non-string name")
+        expect(target:IsA("BasePart"), "Part IsA BasePart")
+        expect(target:IsA("Part"), "Part IsA Part")
+        expect(not target:IsA("Folder"), "Part is not Folder")
+    end)
+
+    check("typed attributes round-trip supported datatypes and reject unsupported ones", function()
+        local InstanceLib = need("Instance")
+        local folder = trackInstance(InstanceLib.new("Folder"))
+        deferCheckCleanup(function() pcall(function() folder:Destroy() end) end)
+        local cases = {
+            { name = "Vector2", typeName = "Vector2", value = need("Vector2").new(1, 2) },
+            { name = "Vector3", typeName = "Vector3", value = need("Vector3").new(3, 4, 5) },
+            { name = "Vector2int16", typeName = "Vector2int16", value = need("Vector2int16").new(-2, 7) },
+            { name = "Vector3int16", typeName = "Vector3int16", value = need("Vector3int16").new(-1, 2, -3) },
+            { name = "CFrame", typeName = "CFrame", value = need("CFrame").new(1, 2, 3) },
+            { name = "Color3", typeName = "Color3", value = need("Color3").fromRGB(10, 20, 30) },
+            { name = "BrickColor", typeName = "BrickColor", value = need("BrickColor").new("Bright red") },
+            { name = "UDim", typeName = "UDim", value = need("UDim").new(0.5, 10) },
+            { name = "UDim2", typeName = "UDim2", value = need("UDim2").new(0.25, 4, 0.75, 8) },
+            { name = "Rect", typeName = "Rect", value = need("Rect").new(0, 0, 100, 50) },
+            { name = "NumberRange", typeName = "NumberRange", value = need("NumberRange").new(1, 5) },
+            { name = "NumberSequence", typeName = "NumberSequence", value = need("NumberSequence").new(0.25, 0.75) },
+            { name = "ColorSequence", typeName = "ColorSequence", value = need("ColorSequence").new(need("Color3").new(1, 0, 0), need("Color3").new(0, 0, 1)) },
+            { name = "Font", typeName = "Font", value = need("Font").new() },
+        }
+        for _, case in ipairs(cases) do
+            folder:SetAttribute("Attr_" .. case.name, case.value)
+            local got = folder:GetAttribute("Attr_" .. case.name)
+            expect(got ~= nil, "attribute missing for " .. case.name)
+            expectTypeof(got, case.typeName, "attribute typeof " .. case.name)
+            expectEq(got, case.value, "attribute equality " .. case.name)
+        end
+
+        local unsupported = {
+            { "Table", {} },
+            { "Function", function() end },
+            { "Instance", folder },
+            { "Ray", need("Ray").new(need("Vector3").new(0, 0, 0), need("Vector3").new(0, 0, 1)) },
+            { "Region3", need("Region3").new(need("Vector3").new(0, 0, 0), need("Vector3").new(1, 1, 1)) },
+            { "EnumItem", Enum.Material.Plastic },
+            { "NaN", 0 / 0 },
+            { "Infinity", math.huge },
+            { "NegativeInfinity", -math.huge },
+            { "Thread", coroutine.create(function() end) },
+        }
+        for _, entry in ipairs(unsupported) do
+            local ok = pcall(folder.SetAttribute, folder, "Rejected_" .. entry[1], entry[2])
+            expect(not ok, "SetAttribute accepted unsupported type " .. entry[1])
+            expectEq(folder:GetAttribute("Rejected_" .. entry[1]), nil, "unsupported value was stored: " .. entry[1])
+        end
+    end)
+
+    check("Camera projection helpers map world points and viewport rays consistently", function()
+        local InstanceLib = need("Instance")
+        local Vector3Lib = need("Vector3")
+        local CFrameLib = need("CFrame")
+        local camera = trackInstance(InstanceLib.new("Camera"))
+        deferCheckCleanup(function() pcall(function() camera:Destroy() end) end)
+        camera.FieldOfView = 70
+        camera.CFrame = CFrameLib.new(0, 0, 10)
+
+        local center = camera:WorldToViewportPoint(Vector3Lib.new(0, 0, 0))
+        expectTypeof(center, "Vector3", "WorldToViewportPoint typeof")
+        expectNear(center.X, 960, 1e-6, "center screen X")
+        expectNear(center.Y, 540, 1e-6, "center screen Y")
+        expectNear(center.Z, 10, 1e-6, "center depth")
+        local screenCenter = camera:WorldToScreenPoint(Vector3Lib.new(0, 0, 0))
+        expectNear(screenCenter.X, center.X, 1e-6, "WorldToScreenPoint X matches viewport")
+        expectNear(screenCenter.Y, center.Y, 1e-6, "WorldToScreenPoint Y matches viewport")
+        expectNear(screenCenter.Z, center.Z, 1e-6, "WorldToScreenPoint depth matches viewport")
+
+        local focal = (1080 / 2) / math.tan(math.rad(70) / 2)
+        local offset = camera:WorldToViewportPoint(Vector3Lib.new(2, 1, 0))
+        expectNear(offset.X, 960 + 2 * focal / 10, 1e-4, "offset screen X")
+        expectNear(offset.Y, 540 - 1 * focal / 10, 1e-4, "offset screen Y")
+        expectNear(offset.Z, 10, 1e-6, "offset depth")
+
+        local behind = camera:WorldToViewportPoint(Vector3Lib.new(0, 0, 20))
+        expect(behind.Z < 0, "point behind camera has negative depth")
+
+        local centerRay = camera:ViewportPointToRay(960, 540)
+        expectTypeof(centerRay, "Ray", "ViewportPointToRay typeof")
+        expectNear(centerRay.Origin.X, 0, 1e-6, "center ray origin X")
+        expectNear(centerRay.Origin.Y, 0, 1e-6, "center ray origin Y")
+        expectNear(centerRay.Origin.Z, 10, 1e-6, "center ray origin Z")
+        expectNear(centerRay.Direction.X, 0, 1e-6, "center ray direction X")
+        expectNear(centerRay.Direction.Y, 0, 1e-6, "center ray direction Y")
+        expectNear(centerRay.Direction.Z, -1, 1e-6, "center ray direction Z")
+
+        local depthRay = camera:ViewportPointToRay(960, 540, 5)
+        expectNear(depthRay.Origin.Z, 5, 1e-6, "depth ray origin moved along direction")
+        expectNear(depthRay.Direction.Z, -1, 1e-6, "depth ray direction unchanged")
+
+        local cornerRay = camera:ViewportPointToRay(0, 0)
+        expect(cornerRay.Direction.X < 0, "top-left ray points left")
+        expect(cornerRay.Direction.Y > 0, "top-left ray points up")
+        expect(cornerRay.Direction.Z < 0, "top-left ray points forward")
+        expectNear(cornerRay.Direction.Magnitude, 1, 1e-6, "corner ray unit length")
+        local alongCorner = cornerRay.Origin + cornerRay.Direction * 10
+        local cornerProjected = camera:WorldToViewportPoint(alongCorner)
+        expectNear(cornerProjected.X, 0, 1e-3, "corner ray round-trip X")
+        expectNear(cornerProjected.Y, 0, 1e-3, "corner ray round-trip Y")
+        expectNear(cornerProjected.Z, -cornerRay.Direction.Z * 10, 1e-3, "corner ray round-trip depth")
+
+        camera.CFrame = CFrameLib.lookAt(Vector3Lib.new(3, 4, 10), Vector3Lib.new(0, 0, 0))
+        local aimed = camera:WorldToViewportPoint(Vector3Lib.new(0, 0, 0))
+        expectNear(aimed.X, 960, 1e-2, "aimed camera center X")
+        expectNear(aimed.Y, 540, 1e-2, "aimed camera center Y")
+
+        camera.CFrame = CFrameLib.new(0, 0, 10)
+        expect(not pcall(function() return camera:WorldToViewportPoint("bad") end),
+            "WorldToViewportPoint accepted a string point")
+        expect(not pcall(function() return camera:ViewportPointToRay("x", 0) end),
+            "ViewportPointToRay accepted a string x")
+        expect(not pcall(function() return camera:ViewportPointToRay(0, 0 / 0) end),
+            "ViewportPointToRay accepted NaN y")
+        expect(not pcall(function() return camera:ViewportPointToRay(0, 0, "depth") end),
+            "ViewportPointToRay accepted a string depth")
+    end)
+
+    check("Attachment local and world transforms follow the parent part and reject world writes", function()
+        local InstanceLib = need("Instance")
+        local Vector3Lib = need("Vector3")
+        local CFrameLib = need("CFrame")
+        local part = trackInstance(InstanceLib.new("Part"))
+        local attach = trackInstance(InstanceLib.new("Attachment"))
+        deferCheckCleanup(function()
+            pcall(function() attach:Destroy() end)
+            pcall(function() part:Destroy() end)
+        end)
+
+        part.CFrame = CFrameLib.new(10, 0, 0)
+        attach.Position = Vector3Lib.new(1, 2, 3)
+        expectEq(attach.Position, Vector3Lib.new(1, 2, 3), "local Position before parenting")
+        expectEq(attach.WorldPosition, Vector3Lib.new(1, 2, 3), "world position without parent")
+        attach.Parent = part
+        expectEq(attach.WorldPosition, Vector3Lib.new(11, 2, 3), "world position after parenting")
+        expectEq(attach.WorldCFrame.Position, Vector3Lib.new(11, 2, 3), "WorldCFrame position")
+
+        part.CFrame = CFrameLib.new(20, 5, -5)
+        expectEq(attach.WorldPosition, Vector3Lib.new(21, 7, -2), "world position follows part CFrame")
+        attach.Position = Vector3Lib.new(0, 1, 0)
+        expectEq(attach.WorldPosition, Vector3Lib.new(20, 6, -5), "world position after local Position change")
+        expectEq(attach.Position, Vector3Lib.new(0, 1, 0), "local Position after change")
+
+        local targetLocal = CFrameLib.new(2, 0, 0) * CFrameLib.Angles(0, math.rad(90), 0)
+        attach.CFrame = targetLocal
+        expectEq(attach.Position, Vector3Lib.new(2, 0, 0), "Position derived from CFrame")
+        expectEq(attach.WorldPosition, Vector3Lib.new(22, 5, -5), "world position from rotated local CFrame")
+        expect(attach.WorldOrientation:FuzzyEq(CFrameLib.Angles(0, math.rad(90), 0), 1e-5),
+            "WorldOrientation reflects local rotation")
+        expectNear(attach.WorldAxis.X, 0, 1e-5, "WorldAxis X")
+        expectNear(attach.WorldAxis.Y, 0, 1e-5, "WorldAxis Y")
+        expectNear(attach.WorldAxis.Z, -1, 1e-5, "WorldAxis Z")
+        expectNear(attach.WorldSecondaryAxis.Y, 1, 1e-5, "WorldSecondaryAxis Y")
+
+        attach.Orientation = Vector3Lib.new(0, 90, 0)
+        expectEq(attach.Orientation, Vector3Lib.new(0, 90, 0), "Orientation readback")
+        expectEq(attach.Position, Vector3Lib.new(2, 0, 0), "Orientation change preserves local position")
+        expectNear(attach.WorldAxis.Z, -1, 1e-5, "WorldAxis Z after Orientation assignment")
+
+        local worldBefore = attach.WorldPosition
+        local worldCFrameBefore = attach.WorldCFrame
+        local readOnlyFields = {
+            { "WorldPosition", Vector3Lib.new(99, 99, 99) },
+            { "WorldCFrame", CFrameLib.new(99, 99, 99) },
+            { "WorldOrientation", CFrameLib.new(0, 0, 0) },
+            { "WorldAxis", Vector3Lib.new(1, 0, 0) },
+            { "WorldSecondaryAxis", Vector3Lib.new(0, 1, 0) },
+            { "WorldRotation", CFrameLib.new(0, 0, 0) },
+        }
+        for _, field in ipairs(readOnlyFields) do
+            local ok = pcall(function() attach[field[1]] = field[2] end)
+            expect(not ok, "Attachment accepted a write to " .. field[1])
+        end
+        expectEq(attach.WorldPosition, worldBefore, "world position preserved after rejected writes")
+        expectEq(attach.WorldCFrame, worldCFrameBefore, "world CFrame preserved after rejected writes")
+
+        attach.Parent = nil
+        expectEq(attach.WorldPosition, attach.Position, "detached world position equals local position")
+        expectEq(attach.WorldCFrame, attach.CFrame, "detached WorldCFrame equals local CFrame")
+    end)
+
+    check("CollectionService tags are idempotent, signal changes, and exclude destroyed instances", function()
+        local InstanceLib = need("Instance")
+        local CollectionService = getService("CollectionService")
+        if CollectionService == nil then missing("CollectionService") end
+        local folder = trackInstance(InstanceLib.new("Folder"))
+        local other = trackInstance(InstanceLib.new("Folder"))
+        deferCheckCleanup(function()
+            pcall(function() folder:Destroy() end)
+            pcall(function() other:Destroy() end)
+        end)
+        local tag = uniqueName("__Lumen_tag")
+        local tag2 = uniqueName("__Lumen_tag2")
+
+        local counts = { tagAdded = 0, tagRemoved = 0, itemAdded = 0, itemRemoved = 0,
+            instanceAdded = 0, instanceRemoved = 0, instanceTagAdded = 0, instanceTagRemoved = 0 }
+        trackConnection(CollectionService.TagAdded:Connect(function() counts.tagAdded = counts.tagAdded + 1 end))
+        trackConnection(CollectionService.TagRemoved:Connect(function() counts.tagRemoved = counts.tagRemoved + 1 end))
+        trackConnection(CollectionService.ItemAdded:Connect(function() counts.itemAdded = counts.itemAdded + 1 end))
+        trackConnection(CollectionService.ItemRemoved:Connect(function() counts.itemRemoved = counts.itemRemoved + 1 end))
+        local instanceAddedSignal = CollectionService:GetInstanceAddedSignal(tag)
+        local instanceRemovedSignal = CollectionService:GetInstanceRemovedSignal(tag)
+        expectEq(CollectionService:GetInstanceAddedSignal(tag), instanceAddedSignal, "GetInstanceAddedSignal stable")
+        expectEq(CollectionService:GetInstanceRemovedSignal(tag), instanceRemovedSignal, "GetInstanceRemovedSignal stable")
+        trackConnection(instanceAddedSignal:Connect(function() counts.instanceAdded = counts.instanceAdded + 1 end))
+        trackConnection(instanceRemovedSignal:Connect(function() counts.instanceRemoved = counts.instanceRemoved + 1 end))
+        trackConnection(CollectionService:GetTagAddedSignal(folder):Connect(function()
+            counts.instanceTagAdded = counts.instanceTagAdded + 1
+        end))
+        trackConnection(CollectionService:GetTagRemovedSignal(folder):Connect(function()
+            counts.instanceTagRemoved = counts.instanceTagRemoved + 1
+        end))
+
+        expectEq(CollectionService:HasTag(folder, tag), false, "HasTag before AddTag")
+        expectEq(CollectionService:AddTag(folder, tag), nil, "AddTag return value")
+        expectEq(CollectionService:HasTag(folder, tag), true, "HasTag after AddTag")
+        expectEq(counts.tagAdded, 1, "TagAdded after AddTag")
+        expectEq(counts.itemAdded, 1, "ItemAdded after AddTag")
+        expectEq(counts.instanceAdded, 1, "InstanceAdded after AddTag")
+        expectEq(counts.instanceTagAdded, 1, "per-instance TagAdded after AddTag")
+
+        CollectionService:AddTag(folder, tag)
+        expectEq(counts.tagAdded, 1, "duplicate AddTag did not fire TagAdded")
+        expectEq(counts.itemAdded, 1, "duplicate AddTag did not fire ItemAdded")
+        expectEq(counts.instanceAdded, 1, "duplicate AddTag did not fire InstanceAdded")
+        expectEq(counts.instanceTagAdded, 1, "duplicate AddTag did not fire per-instance TagAdded")
+
+        CollectionService:AddTag(folder, tag2)
+        local tags = CollectionService:GetTags(folder)
+        local seen = {}
+        for _, value in ipairs(tags) do seen[value] = true end
+        expectEq(seen[tag], true, "GetTags contains first tag")
+        expectEq(seen[tag2], true, "GetTags contains second tag")
+
+        local tagged = CollectionService:GetTagged(tag)
+        expectType(tagged, "table", "GetTagged result")
+        local foundFolder, foundOther = false, false
+        for _, value in ipairs(tagged) do
+            expect(CollectionService:HasTag(value, tag), "GetTagged entry missing tag")
+            if value == folder then foundFolder = true end
+            if value == other then foundOther = true end
+        end
+        expect(foundFolder, "GetTagged omitted the tagged folder")
+        expect(not foundOther, "GetTagged included an untagged folder")
+
+        CollectionService:RemoveTag(folder, tag2)
+        expectEq(CollectionService:HasTag(folder, tag2), false, "RemoveTag clears the tag")
+        expectEq(counts.tagRemoved, 1, "TagRemoved after RemoveTag")
+        expectEq(counts.itemRemoved, 1, "ItemRemoved after RemoveTag")
+        expectEq(counts.instanceTagRemoved, 1, "per-instance TagRemoved after RemoveTag")
+        local beforeRepeat = counts.tagRemoved
+        CollectionService:RemoveTag(folder, tag2)
+        expectEq(counts.tagRemoved, beforeRepeat, "removing a missing tag is silent")
+
+        folder:Destroy()
+        expectEq(CollectionService:HasTag(folder, tag), false, "Destroy removed remaining tag")
+        expectEq(counts.tagRemoved, 2, "Destroy fired TagRemoved for remaining tag")
+        expectEq(counts.instanceRemoved, 1, "Destroy fired InstanceRemoved")
+        expectEq(counts.itemRemoved, 2, "Destroy fired ItemRemoved for remaining tag")
+        expectEq(counts.instanceTagRemoved, 2, "Destroy fired per-instance TagRemoved")
+        local afterDestroy = CollectionService:GetTagged(tag)
+        for _, value in ipairs(afterDestroy) do
+            expect(value ~= folder, "GetTagged still included the destroyed instance")
+        end
+
+        expect(not pcall(function() CollectionService:AddTag(folder, 5) end), "AddTag accepted non-string tag")
+        expect(not pcall(function() CollectionService:AddTag("not an instance", tag) end), "AddTag accepted non-Instance")
+        expect(not pcall(function() CollectionService:RemoveTag(folder, 5) end), "RemoveTag accepted non-string tag")
+        expect(not pcall(function() CollectionService:HasTag(folder, 5) end), "HasTag accepted non-string tag")
+        expect(not pcall(function() CollectionService:GetTagged(5) end), "GetTagged accepted non-string tag")
+        expect(not pcall(function() CollectionService:GetTagAddedSignal("not an instance") end),
+            "GetTagAddedSignal accepted non-Instance")
+    end)
+
+    check("TweenService creates tweens, applies goals on Play, and signals completion", function()
+        local InstanceLib = need("Instance")
+        local Vector3Lib = need("Vector3")
+        local CFrameLib = need("CFrame")
+        local Color3Lib = need("Color3")
+        local TweenInfoLib = need("TweenInfo")
+        local TweenService = getService("TweenService")
+        if TweenService == nil then missing("TweenService") end
+        local part = trackInstance(InstanceLib.new("Part"))
+        deferCheckCleanup(function() pcall(function() part:Destroy() end) end)
+        part.Size = Vector3Lib.new(4, 1, 2)
+        part.Position = Vector3Lib.new(0, 0, 0)
+        part.Transparency = 0
+        part.Color = Color3Lib.new(1, 1, 1)
+
+        local info = TweenInfoLib.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, false, 0)
+        expectEq(info.Time, 0.5, "TweenInfo Time")
+        expectEq(info.EasingStyle, Enum.EasingStyle.Quad, "TweenInfo EasingStyle")
+        expectEq(info.EasingDirection, Enum.EasingDirection.Out, "TweenInfo EasingDirection")
+        expectEq(info.RepeatCount, 0, "TweenInfo RepeatCount")
+        expectEq(info.Reverses, false, "TweenInfo Reverses")
+        expectEq(info.DelayTime, 0, "TweenInfo DelayTime")
+
+        local goals = {
+            Size = Vector3Lib.new(8, 3, 2),
+            Position = Vector3Lib.new(1, 2, 3),
+            Transparency = 0.5,
+            Color = Color3Lib.new(0.25, 0.5, 0.75),
+        }
+        local tween = TweenService:Create(part, info, goals)
+        expectInstance(tween, "TweenService:Create result")
+        expectEq(tween.ClassName, "Tween", "tween ClassName")
+        expectEq(tween.Instance, part, "tween Instance property")
+        expectEq(tween.TweenInfo, info, "tween TweenInfo property")
+
+        local completedState = nil
+        trackConnection(tween.Completed:Connect(function(state)
+            completedState = state
+        end))
+        expectEq(tween:Play(), nil, "Tween:Play return value")
+        expect(waitFor(function() return completedState ~= nil end, 1), "Tween Completed did not fire")
+        expectEq(completedState, Enum.PlaybackState.Completed, "Tween Completed argument")
+        expectEq(part.Size, Vector3Lib.new(8, 3, 2), "tween applied Size goal")
+        expectEq(part.Position, Vector3Lib.new(1, 2, 3), "tween applied Position goal")
+        expectEq(part.Transparency, 0.5, "tween applied Transparency goal")
+        expectEq(part.Color, Color3Lib.new(0.25, 0.5, 0.75), "tween applied Color goal")
+        expectEq(part.CFrame.Position, Vector3Lib.new(1, 2, 3), "tween Position updated CFrame")
+        expectEq(part.Parent, nil, "tween did not parent the part")
+
+        expect(not pcall(function() tween.Instance = part end), "tween Instance is writable")
+        expect(not pcall(function() tween.TweenInfo = info end), "tween TweenInfo is writable")
+        expect(not pcall(function() info.Time = 2 end), "TweenInfo Time is writable")
+
+        expect(not pcall(function() TweenService:Create(nil, info, goals) end), "Create accepted nil instance")
+        expect(not pcall(function() TweenService:Create(part, "bad", goals) end), "Create accepted string TweenInfo")
+        expect(not pcall(function() TweenService:Create(part, info, "bad") end), "Create accepted string goals")
+        expect(not pcall(function() TweenService:Create(part, info, { [1] = "x" }) end),
+            "Create accepted non-string goal key")
+    end)
+
+    check("Debris validates lifetimes and destroys items on schedule", function()
+        local InstanceLib = need("Instance")
+        local Debris = getService("Debris")
+        if Debris == nil then missing("Debris") end
+        local part = trackInstance(InstanceLib.new("Part"))
+        local part2 = trackInstance(InstanceLib.new("Part"))
+        deferCheckCleanup(function()
+            pcall(function() part:Destroy() end)
+            pcall(function() part2:Destroy() end)
+        end)
+
+        local destroyed = false
+        local destroyed2 = false
+        trackConnection(part.Destroying:Connect(function() destroyed = true end))
+        trackConnection(part2.Destroying:Connect(function() destroyed2 = true end))
+
+        expect(not pcall(function() Debris:AddItem("not an instance", 1) end), "AddItem accepted non-Instance")
+        expect(not pcall(function() Debris:AddItem(part, "1") end), "AddItem accepted string lifetime")
+        expect(not pcall(function() Debris:AddItem(part, -1) end), "AddItem accepted negative lifetime")
+        expect(not pcall(function() Debris:AddItem(part, 0 / 0) end), "AddItem accepted NaN lifetime")
+        expect(not pcall(function() Debris:AddItem(part, math.huge) end), "AddItem accepted infinite lifetime")
+        expect(not pcall(function() Debris:AddItem(part, -math.huge) end), "AddItem accepted negative infinite lifetime")
+        expectEq(destroyed, false, "invalid AddItem calls did not destroy the item")
+
+        expectEq(Debris:AddItem(part, 0), nil, "AddItem return value")
+        expect(waitFor(function() return destroyed end, 1), "Debris did not destroy the zero-lifetime item")
+        expectEq(part.Parent, nil, "destroyed Debris item parent is nil")
+
+        Debris:AddItem(part2, 0.05)
+        taskLib.wait(0.02)
+        expectEq(destroyed2, false, "item destroyed before its first timer")
+        Debris:AddItem(part2, 0.08)
+        taskLib.wait(0.05)
+        expectEq(destroyed2, false, "re-adding Debris reset the original timer")
+        expect(waitFor(function() return destroyed2 end, 1), "rescheduled Debris timer did not fire")
+    end)
+
 end
 
  
@@ -8881,6 +13168,243 @@ suiteRunners.suiteDatatypes = function()
         expectTypeof(font.Weight, "EnumItem", "Font.Weight")
         expectTypeof(font.Style, "EnumItem", "Font.Style")
     end)
+    check("Ray ClosestPoint and Distance project points for unit, non-unit, and zero directions", function()
+        local RayLib = need("Ray")
+        local Vector3Lib = need("Vector3")
+        local ray = RayLib.new(Vector3Lib.new(0, 0, 0), Vector3Lib.new(3, 0, 0))
+        expectTypeof(ray, "Ray", "Ray typeof")
+        expectEq(ray.Origin, Vector3Lib.new(0, 0, 0), "Ray Origin property")
+        expectEq(ray.Direction, Vector3Lib.new(3, 0, 0), "Ray Direction preserves non-unit vector")
+
+        local closest = ray:ClosestPoint(Vector3Lib.new(5, 4, 0))
+        expectTypeof(closest, "Vector3", "ClosestPoint typeof")
+        expectEq(closest, Vector3Lib.new(5, 0, 0), "non-unit direction projection")
+        expectNear(ray:Distance(Vector3Lib.new(5, 4, 0)), 4, 1e-9, "non-unit direction distance")
+
+        local unitRay = RayLib.new(Vector3Lib.new(1, 2, 3), Vector3Lib.new(0, 1, 0))
+        expectEq(unitRay:ClosestPoint(Vector3Lib.new(10, 9, 0)), Vector3Lib.new(1, 9, 3),
+            "unit direction projection")
+        expectNear(unitRay:Distance(Vector3Lib.new(10, 9, 0)), math.sqrt(90), 1e-9,
+            "unit direction perpendicular distance")
+        expectEq(unitRay:ClosestPoint(Vector3Lib.new(1, 2, 3)), Vector3Lib.new(1, 2, 3),
+            "point at ray origin projects to itself")
+        expectNear(unitRay:Distance(Vector3Lib.new(1, 2, 3)), 0, 1e-9, "distance at ray origin")
+
+        local behind = RayLib.new(Vector3Lib.new(0, 0, 0), Vector3Lib.new(0, 0, 2))
+        expectEq(behind:ClosestPoint(Vector3Lib.new(0, 0, -5)), Vector3Lib.new(0, 0, 0),
+            "point behind ray clamps to origin")
+        expectNear(behind:Distance(Vector3Lib.new(0, 0, -5)), 5, 1e-9, "distance behind ray origin")
+        expectEq(behind:ClosestPoint(Vector3Lib.new(0, 0, 10)), Vector3Lib.new(0, 0, 10),
+            "point on ray projects to itself")
+        expectNear(behind:Distance(Vector3Lib.new(0, 0, 10)), 0, 1e-9, "distance on ray")
+
+        local reverse = RayLib.new(Vector3Lib.new(10, 0, 0), Vector3Lib.new(-1, 0, 0))
+        expectEq(reverse:ClosestPoint(Vector3Lib.new(4, 5, 0)), Vector3Lib.new(4, 0, 0),
+            "negative direction projection")
+        expectNear(reverse:Distance(Vector3Lib.new(4, 5, 0)), 5, 1e-9, "negative direction distance")
+
+        local nonUnit = RayLib.new(Vector3Lib.new(1, 1, 1), Vector3Lib.new(3, 4, 0))
+        local unit = nonUnit.Unit
+        expectTypeof(unit, "Ray", "Ray.Unit typeof")
+        expectEq(unit.Origin, Vector3Lib.new(1, 1, 1), "Ray.Unit preserves origin")
+        expectNear(unit.Direction.Magnitude, 1, 1e-9, "Ray.Unit normalizes direction")
+        expectNear(unit.Direction.X, 0.6, 1e-9, "Ray.Unit X")
+        expectNear(unit.Direction.Y, 0.8, 1e-9, "Ray.Unit Y")
+
+        local zero = RayLib.new(Vector3Lib.new(2, 3, 4), Vector3Lib.new(0, 0, 0))
+        expectEq(zero:ClosestPoint(Vector3Lib.new(9, 9, 9)), Vector3Lib.new(2, 3, 4),
+            "zero direction ClosestPoint returns origin")
+        expectNear(zero:Distance(Vector3Lib.new(9, 9, 9)), math.sqrt(49 + 36 + 25), 1e-9,
+            "zero direction Distance measures from origin")
+        expectNear(zero.Unit.Direction.Magnitude, 1, 1e-9, "zero direction Unit has valid fallback direction")
+
+        expect(not pcall(function() return RayLib.new("bad", Vector3Lib.new(0, 0, 1)) end),
+            "Ray.new accepted a string origin")
+        expect(not pcall(function() return RayLib.new(Vector3Lib.new(0, 0, 0), "bad") end),
+            "Ray.new accepted a string direction")
+        expect(not pcall(function() return ray:ClosestPoint("bad") end),
+            "ClosestPoint accepted a non-Vector3 point")
+        expect(not pcall(function() return ray:Distance(nil) end),
+            "Distance accepted a nil point")
+    end)
+
+    check("BrickColor constructors, RGB and HSV clamping, palette lookup, and Random", function()
+        local BrickColorLib = need("BrickColor")
+        local Color3Lib = need("Color3")
+        local red = BrickColorLib.new("Bright red")
+        expectTypeof(red, "BrickColor", "BrickColor typeof")
+        expectEq(red.Name, "Bright red", "BrickColor name")
+        expectEq(red.Number, 21, "BrickColor number")
+        expectEq(tostring(red), "Bright red", "BrickColor tostring")
+        expectEq(red.Color, Color3Lib.fromRGB(196, 40, 28), "BrickColor Color value")
+        expectNear(red.r, 196 / 255, 1e-9, "BrickColor r channel")
+        expectNear(red.g, 40 / 255, 1e-9, "BrickColor g channel")
+        expectNear(red.b, 28 / 255, 1e-9, "BrickColor b channel")
+
+        local byNumber = BrickColorLib.new(21)
+        expectEq(byNumber.Name, "Bright red", "BrickColor numeric constructor name")
+        expectEq(byNumber, red, "BrickColor equality by number")
+        local grey = BrickColorLib.new(194)
+        expectEq(grey.Name, "Medium stone grey", "BrickColor grey numeric lookup")
+        local randomDefault = BrickColorLib.new()
+        expectTypeof(randomDefault, "BrickColor", "BrickColor default typeof")
+        expectType(randomDefault.Name, "string", "BrickColor default name type")
+        expect(#randomDefault.Name > 0, "BrickColor default has a name")
+        expect(not pcall(BrickColorLib.new, "Not a real brick color"), "BrickColor accepted an unknown name")
+
+        local rgbRed = BrickColorLib.fromRGB(196, 40, 28)
+        expectEq(rgbRed.Name, "Bright red", "fromRGB exact bright red")
+        expectEq(BrickColorLib.fromRGB(300, 300, 300).Name, "White", "fromRGB clamps high channels")
+        expectEq(BrickColorLib.fromRGB(-20, -20, -20).Name, "Black", "fromRGB clamps low channels")
+        expect(not pcall(BrickColorLib.fromRGB, "red", 0, 0), "fromRGB accepted a string channel")
+
+        local hsvRed = BrickColorLib.fromHSV(0, 1, 1)
+        expectEq(hsvRed.Name, "Bright red", "fromHSV pure red")
+        expectTypeof(BrickColorLib.fromHSV(0.33, 0.5, 0.8), "BrickColor", "fromHSV typeof")
+        expect(not pcall(BrickColorLib.fromHSV, "bad", 0, 0), "fromHSV accepted a string hue")
+
+        local palRed = BrickColorLib.palette(Enum.Palette["Bright red"])
+        expectType(palRed, "table", "palette result type")
+        expect(#palRed >= 1, "palette returned no entries")
+        expectTypeof(palRed[1], "BrickColor", "palette entry typeof")
+        expectEq(palRed[1].Name, "Bright red", "palette Bright red entry")
+        expectEq(palRed[1].Number, 21, "palette Bright red number")
+        local palBlue = BrickColorLib.palette(Enum.Palette["Bright blue"])
+        expectEq(palBlue[1].Name, "Bright blue", "palette Bright blue entry")
+        local palBlack = BrickColorLib.palette(Enum.Palette["Black"])
+        expectEq(palBlack[1].Name, "Black", "palette Black entry")
+        expect(not pcall(BrickColorLib.palette, Enum.Material.Plastic), "palette accepted a non-Palette enum")
+        expect(not pcall(BrickColorLib.palette, "Bright red"), "palette accepted a string")
+        expect(not pcall(BrickColorLib.palette, nil), "palette accepted nil")
+
+        local seenValid = true
+        for _ = 1, 12 do
+            local randomColor = BrickColorLib.Random()
+            if typeof(randomColor) ~= "BrickColor" or type(randomColor.Name) ~= "string"
+                or type(randomColor.Number) ~= "number" or #randomColor.Name == 0 then
+                seenValid = false
+            end
+        end
+        expect(seenValid, "Random returned an invalid BrickColor")
+    end)
+
+    check("UDim2:Lerp interpolates every field and TweenInfo equality compares values", function()
+        local UDim2Lib = need("UDim2")
+        local TweenInfoLib = need("TweenInfo")
+        local a = UDim2Lib.new(0, 0, 0, 0)
+        local b = UDim2Lib.new(1, 100, 0.5, 50)
+
+        expectEq(a:Lerp(b, 0), a, "Lerp alpha 0 returns start")
+        expectEq(a:Lerp(b, 1), b, "Lerp alpha 1 returns finish")
+        local mid = a:Lerp(b, 0.5)
+        expectTypeof(mid, "UDim2", "Lerp typeof")
+        expectNear(mid.X.Scale, 0.5, 1e-9, "mid X.Scale")
+        expectNear(mid.X.Offset, 50, 1e-9, "mid X.Offset")
+        expectNear(mid.Y.Scale, 0.25, 1e-9, "mid Y.Scale")
+        expectNear(mid.Y.Offset, 25, 1e-9, "mid Y.Offset")
+        expectEq(mid, UDim2Lib.new(0.5, 50, 0.25, 25), "mid equals constructed UDim2")
+
+        local quarter = UDim2Lib.new(0.25, 10, 0.75, 30):Lerp(UDim2Lib.new(0.75, 30, 0.25, 10), 0.5)
+        expectEq(quarter.X.Scale, 0.5, "quarter X.Scale")
+        expectEq(quarter.X.Offset, 20, "quarter X.Offset")
+        expectEq(quarter.Y.Scale, 0.5, "quarter Y.Scale")
+        expectEq(quarter.Y.Offset, 20, "quarter Y.Offset")
+
+        local extrapolated = a:Lerp(b, 2)
+        expectEq(extrapolated.X.Scale, 2, "extrapolated X.Scale")
+        expectEq(extrapolated.X.Offset, 200, "extrapolated X.Offset")
+        expectEq(extrapolated.Y.Scale, 1, "extrapolated Y.Scale")
+        expectEq(extrapolated.Y.Offset, 100, "extrapolated Y.Offset")
+
+        expect(not pcall(function() return a:Lerp("bad", 0.5) end), "UDim2:Lerp accepted a non-UDim2 target")
+        expect(not pcall(function() return a:Lerp(b, "bad") end), "UDim2:Lerp accepted a string alpha")
+        expect(not pcall(function() return a:Lerp(b, 0 / 0) end), "UDim2:Lerp accepted NaN alpha")
+        expectEq(UDim2Lib.fromScale(0.5, 0.25), UDim2Lib.new(0.5, 0, 0.25, 0), "UDim2.fromScale")
+        expectEq(UDim2Lib.fromOffset(10, 20), UDim2Lib.new(0, 10, 0, 20), "UDim2.fromOffset")
+
+        local t1 = TweenInfoLib.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 2, true, 0.1)
+        local t2 = TweenInfoLib.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 2, true, 0.1)
+        expect(t1 == t2, "identical TweenInfo values did not compare equal")
+        expect(not (t1 ~= t2), "identical TweenInfo values compared not-equal")
+        expect(t1 == t1, "TweenInfo reflexive equality")
+        expect(not (t1 == "not a TweenInfo"), "TweenInfo compared equal to a string")
+        expect(not (t1 == TweenInfoLib.new(1, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 2, true, 0.1)),
+            "TweenInfo Time difference ignored by equality")
+        expect(not (t1 == TweenInfoLib.new(0.5, Enum.EasingStyle.Linear, Enum.EasingDirection.In, 2, true, 0.1)),
+            "TweenInfo EasingStyle difference ignored by equality")
+        expect(not (t1 == TweenInfoLib.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 2, true, 0.1)),
+            "TweenInfo EasingDirection difference ignored by equality")
+        expect(not (t1 == TweenInfoLib.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 3, true, 0.1)),
+            "TweenInfo RepeatCount difference ignored by equality")
+        expect(not (t1 == TweenInfoLib.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 2, false, 0.1)),
+            "TweenInfo Reverses difference ignored by equality")
+        expect(not (t1 == TweenInfoLib.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 2, true, 0.2)),
+            "TweenInfo DelayTime difference ignored by equality")
+
+        local defaults = TweenInfoLib.new(0.5)
+        expectEq(defaults.Time, 0.5, "TweenInfo explicit Time")
+        expectEq(defaults.RepeatCount, 0, "TweenInfo default RepeatCount")
+        expectEq(defaults.Reverses, false, "TweenInfo default Reverses")
+        expectEq(defaults.DelayTime, 0, "TweenInfo default DelayTime")
+        expect(defaults == TweenInfoLib.new(0.5), "default TweenInfo equality")
+    end)
+
+    check("Random cloning reproduces state and methods stay within bounds", function()
+        local RandomLib = need("Random")
+        local rng = RandomLib.new(12345)
+        expectTypeof(rng, "Random", "Random typeof")
+        local unit = rng:NextUnitVector()
+        expectTypeof(unit, "Vector3", "NextUnitVector typeof")
+        expectNear(unit.Magnitude, 1, 1e-6, "NextUnitVector magnitude")
+        expect(unit.X >= -1 and unit.X <= 1 and unit.Y >= -1 and unit.Y <= 1 and unit.Z >= -1 and unit.Z <= 1,
+            "NextUnitVector components within [-1, 1]")
+
+        for _ = 1, 20 do
+            local integerValue = rng:NextInteger(5, 10)
+            expectType(integerValue, "number", "NextInteger type")
+            expectEq(math.floor(integerValue), integerValue, "NextInteger is integral")
+            expect(integerValue >= 5 and integerValue <= 10, "NextInteger within inclusive bounds")
+            local unitValue = rng:NextNumber()
+            expectType(unitValue, "number", "NextNumber type")
+            expect(unitValue >= 0 and unitValue < 1, "NextNumber default within [0, 1)")
+            local ranged = rng:NextNumber(10, 20)
+            expect(ranged >= 10 and ranged < 20, "NextNumber(min, max) within [min, max)")
+        end
+
+        local left = RandomLib.new(777)
+        local right = RandomLib.new(777)
+        for index = 1, 6 do
+            expectEq(left:NextNumber(), right:NextNumber(), "same-seed NextNumber #" .. index)
+            expectEq(left:NextInteger(1, 100), right:NextInteger(1, 100), "same-seed NextInteger #" .. index)
+        end
+
+        local solo = RandomLib.new(99)
+        local expected = {}
+        for index = 1, 7 do expected[index] = solo:NextNumber() end
+        local source = RandomLib.new(99)
+        source:NextNumber()
+        source:NextNumber()
+        source:NextNumber()
+        local clone = source:Clone()
+        expectTypeof(clone, "Random", "Clone typeof")
+        expect(clone ~= source, "Clone returned the same userdata")
+        expectEq(source:NextNumber(), expected[4], "source fourth value")
+        expectEq(clone:NextNumber(), expected[4], "clone reproduces fourth value")
+        expectEq(source:NextNumber(), expected[5], "source fifth value")
+        expectEq(clone:NextNumber(), expected[5], "clone reproduces fifth value")
+        expectEq(source:NextNumber(), expected[6], "source sixth value")
+        expectEq(clone:NextNumber(), expected[6], "clone is independent of further source calls")
+
+        local cloneAgain = clone:Clone()
+        expectEq(clone:NextNumber(), expected[7], "original clone seventh value")
+        expectEq(cloneAgain:NextNumber(), expected[7], "clone of clone reproduces seventh value")
+
+        local defaultRandom = RandomLib.new()
+        expectTypeof(defaultRandom, "Random", "Random.new() typeof")
+        local firstDefault = defaultRandom:NextNumber()
+        expect(firstDefault >= 0 and firstDefault < 1, "default-seeded NextNumber bounds")
+    end)
+
 end
 
  
@@ -10108,6 +14632,839 @@ suiteRunners.suiteDocumentedSurface = function()
             expectTypeof(RectLib.new(0, 0, 10, 20), "Rect", "Rect.new")
         end
     end)
+    local function documentedPack(...)
+        return { n = select("#", ...), ... }
+    end
+
+    local function documentedCount(list, value)
+        local count = 0
+        for _, entry in ipairs(list) do
+            if entry == value then count = count + 1 end
+        end
+        return count
+    end
+
+    local function documentedContains(list, value)
+        return documentedCount(list, value) > 0
+    end
+
+    check("CollectionService tracks multiple instances, multiple tags, signals, and argument validation", function()
+        local InstanceLib = need("Instance")
+        local collection = getService("CollectionService")
+        local workspace = getService("Workspace")
+        local tagA = uniqueName("__Lumen_coll_multi_a")
+        local tagB = uniqueName("__Lumen_coll_multi_b")
+
+        local folders = {}
+        for index = 1, 3 do
+            local folder = InstanceLib.new("Folder")
+            folder.Name = uniqueName("__Lumen_coll_folder_" .. index)
+            folder.Parent = workspace
+            trackInstance(folder)
+            folders[index] = folder
+        end
+        deferCheckCleanup(function()
+            for _, folder in ipairs(folders) do pcall(function() folder:Destroy() end) end
+        end)
+
+        local addedInstances, addedTags, removedInstances, removedTags = {}, {}, {}, {}
+        local connections = {
+            collection:GetInstanceAddedSignal(tagA):Connect(function(instance)
+                addedInstances[#addedInstances + 1] = instance
+            end),
+            collection:GetTagAddedSignal(folders[1]):Connect(function(tag)
+                addedTags[#addedTags + 1] = tag
+            end),
+            collection:GetInstanceRemovedSignal(tagA):Connect(function(instance)
+                removedInstances[#removedInstances + 1] = instance
+            end),
+            collection:GetTagRemovedSignal(folders[1]):Connect(function(tag)
+                removedTags[#removedTags + 1] = tag
+            end),
+        }
+        deferCheckCleanup(function()
+            for _, connection in ipairs(connections) do pcall(function() connection:Disconnect() end) end
+        end)
+
+        for _, folder in ipairs(folders) do
+            expectEq(collection:AddTag(folder, tagA), nil, "AddTag return value")
+        end
+        expectEq(#addedInstances, 3, "InstanceAdded fired once per instance")
+        expectEq(documentedCount(addedInstances, folders[1]), 1, "first instance added record")
+        expectEq(documentedCount(addedInstances, folders[2]), 1, "second instance added record")
+        expectEq(documentedCount(addedInstances, folders[3]), 1, "third instance added record")
+        expectEq(#addedTags, 1, "TagAdded fired on first instance")
+        expectEq(addedTags[1], tagA, "TagAdded argument tag")
+
+        expectEq(collection:AddTag(folders[1], tagA), nil, "duplicate AddTag return value")
+        expectEq(#addedInstances, 3, "duplicate AddTag fired InstanceAdded")
+        expectEq(#addedTags, 1, "duplicate AddTag fired TagAdded")
+
+        local tagged = collection:GetTagged(tagA)
+        expectEq(#tagged, 3, "GetTagged instance count")
+        for _, folder in ipairs(folders) do
+            expectEq(documentedCount(tagged, folder), 1, "GetTagged duplicate or missing instance")
+            expect(collection:HasTag(folder, tagA), "HasTag false after AddTag")
+            local tags = collection:GetTags(folder)
+            expectType(tags, "table", "GetTags table")
+            expectEq(#tags, 1, "GetTags single tag count")
+            expectEq(tags[1], tagA, "GetTags tag value")
+        end
+
+        collection:AddTag(folders[1], tagB)
+        expect(collection:HasTag(folders[1], tagA), "second AddTag lost first tag")
+        expect(collection:HasTag(folders[1], tagB), "second tag missing")
+        local twoTags = collection:GetTags(folders[1])
+        expectEq(#twoTags, 2, "two tags count")
+        expect(documentedContains(twoTags, tagA) and documentedContains(twoTags, tagB), "two tags membership")
+        local allTags = collection:GetAllTags()
+        expect(documentedContains(allTags, tagA), "GetAllTags missing tagA")
+        expect(documentedContains(allTags, tagB), "GetAllTags missing tagB")
+
+        expectEq(collection:RemoveTag(folders[1], tagA), nil, "RemoveTag return value")
+        expectEq(#removedInstances, 1, "InstanceRemoved count after RemoveTag")
+        expectEq(removedInstances[1], folders[1], "InstanceRemoved argument instance")
+        expectEq(#removedTags, 1, "TagRemoved count after RemoveTag")
+        expectEq(removedTags[1], tagA, "TagRemoved argument tag")
+        expectEq(collection:HasTag(folders[1], tagA), false, "tagA still present after RemoveTag")
+        expect(collection:HasTag(folders[1], tagB), "RemoveTag removed second tag")
+        expectEq(#collection:GetTags(folders[1]), 1, "remaining tag count")
+        expectEq(#collection:GetTagged(tagA), 2, "GetTagged count after removal")
+        expect(not documentedContains(collection:GetTagged(tagA), folders[1]), "removed instance still tagged")
+        expect(documentedContains(collection:GetTagged(tagA), folders[2]), "second instance missing from tagA")
+        expect(documentedContains(collection:GetTagged(tagA), folders[3]), "third instance missing from tagA")
+
+        collection:RemoveTag(folders[1], tagA)
+        expectEq(#removedInstances, 1, "repeated RemoveTag fired InstanceRemoved")
+        expectEq(#removedTags, 1, "repeated RemoveTag fired TagRemoved")
+
+        folders[2]:Destroy()
+        expectEq(documentedCount(removedInstances, folders[2]), 1, "Destroy fired removal signal")
+        expectEq(#collection:GetTagged(tagA), 1, "GetTagged included destroyed instance")
+        expect(not collection:HasTag(folders[2], tagA), "destroyed instance still reports tag")
+
+        local badTags = { 5, {}, true }
+        for index, tag in ipairs(badTags) do
+            expect(not pcall(collection.AddTag, collection, folders[3], tag),
+                "AddTag accepted invalid tag #" .. index)
+            expect(not pcall(collection.RemoveTag, collection, folders[3], tag),
+                "RemoveTag accepted invalid tag #" .. index)
+            expect(not pcall(collection.HasTag, collection, folders[3], tag),
+                "HasTag accepted invalid tag #" .. index)
+            expect(not pcall(collection.GetTagged, collection, tag),
+                "GetTagged accepted invalid tag #" .. index)
+            expect(not pcall(collection.GetInstanceAddedSignal, collection, tag),
+                "GetInstanceAddedSignal accepted invalid tag #" .. index)
+            expect(not pcall(collection.GetInstanceRemovedSignal, collection, tag),
+                "GetInstanceRemovedSignal accepted invalid tag #" .. index)
+        end
+        expect(not pcall(collection.AddTag, collection, folders[3], nil), "AddTag accepted nil tag")
+        expect(not pcall(collection.RemoveTag, collection, folders[3], nil), "RemoveTag accepted nil tag")
+        expect(not pcall(collection.HasTag, collection, folders[3], nil), "HasTag accepted nil tag")
+        expect(not pcall(collection.GetTagged, collection, nil), "GetTagged accepted nil tag")
+        expect(not pcall(collection.AddTag, collection, 5, tagA), "AddTag accepted numeric instance")
+        expect(not pcall(collection.AddTag, collection, "folder", tagA), "AddTag accepted string instance")
+        expect(not pcall(collection.RemoveTag, collection, 5, tagA), "RemoveTag accepted numeric instance")
+        expect(not pcall(collection.HasTag, collection, 5, tagA), "HasTag accepted numeric instance")
+        expect(not pcall(collection.GetTags, collection, 5), "GetTags accepted numeric instance")
+        expect(not pcall(collection.GetTagAddedSignal, collection, 5), "GetTagAddedSignal accepted number")
+        expect(not pcall(collection.GetTagRemovedSignal, collection, {}), "GetTagRemovedSignal accepted table")
+
+        expectEq(#collection:GetTags(folders[3]), 1, "invalid tag operations altered folder tags")
+        expect(collection:HasTag(folders[3], tagA), "valid tag lost after validation errors")
+    end)
+
+    check("TweenService:GetValue clamps alpha, evaluates styles, and validates enums", function()
+        local tweenService = getService("TweenService")
+        local Linear = Enum.EasingStyle.Linear
+        local Quad = Enum.EasingStyle.Quad
+        local Cubic = Enum.EasingStyle.Cubic
+        local Sine = Enum.EasingStyle.Sine
+        local InDir = Enum.EasingDirection.In
+        local OutDir = Enum.EasingDirection.Out
+        local InOutDir = Enum.EasingDirection.InOut
+
+        expectEq(tweenService:GetValue(0, Linear, InDir), 0, "Linear In alpha 0")
+        expectEq(tweenService:GetValue(1, Linear, InDir), 1, "Linear In alpha 1")
+        expectEq(tweenService:GetValue(0.25, Linear, InDir), 0.25, "Linear In alpha 0.25")
+        expectNear(tweenService:GetValue(0.3, Linear, OutDir), 0.3, 1e-9, "Linear Out alpha 0.3")
+        expectNear(tweenService:GetValue(0.3, Linear, InOutDir), 0.3, 1e-9, "Linear InOut alpha 0.3")
+
+        expectEq(tweenService:GetValue(0.5, Quad, InDir), 0.25, "Quad In 0.5")
+        expectEq(tweenService:GetValue(0.5, Quad, OutDir), 0.75, "Quad Out 0.5")
+        expectEq(tweenService:GetValue(0.25, Quad, InOutDir), 0.125, "Quad InOut 0.25")
+        expectEq(tweenService:GetValue(0.75, Quad, InOutDir), 0.875, "Quad InOut 0.75")
+        expectEq(tweenService:GetValue(0.5, Quad, InOutDir), 0.5, "Quad InOut 0.5")
+        expectEq(tweenService:GetValue(0.5, Cubic, InDir), 0.125, "Cubic In 0.5")
+        expectNear(tweenService:GetValue(0.5, Sine, InDir), 1 - math.cos(math.pi / 4), 1e-9, "Sine In 0.5")
+        expectNear(tweenService:GetValue(0.5, Sine, OutDir), math.cos(math.pi / 4), 1e-9, "Sine Out 0.5")
+
+        expectEq(tweenService:GetValue(-0.5, Linear, InDir), 0, "clamped below zero Linear")
+        expectEq(tweenService:GetValue(-5, Quad, InDir), 0, "clamped below zero Quad In")
+        expectEq(tweenService:GetValue(5, Quad, InDir), 1, "clamped above one Quad In")
+        expectEq(tweenService:GetValue(-1, Quad, InOutDir), 0, "clamped below zero Quad InOut")
+        expectEq(tweenService:GetValue(2, Quad, InOutDir), 1, "clamped above one Quad InOut")
+        expectEq(tweenService:GetValue(2, Quad, OutDir), 1, "clamped above one Quad Out")
+        expectEq(tweenService:GetValue(-math.huge, Quad, InDir), 0, "negative infinity clamps to zero")
+        expectEq(tweenService:GetValue(math.huge, Quad, InDir), 1, "positive infinity clamps to one")
+
+        local styles = {
+            Enum.EasingStyle.Linear, Enum.EasingStyle.Sine, Enum.EasingStyle.Back,
+            Enum.EasingStyle.Quad, Enum.EasingStyle.Quart, Enum.EasingStyle.Quint,
+            Enum.EasingStyle.Bounce, Enum.EasingStyle.Elastic, Enum.EasingStyle.Exponential,
+            Enum.EasingStyle.Circular, Enum.EasingStyle.Cubic, Enum.EasingStyle.Bezier,
+            Enum.EasingStyle.Spring,
+        }
+        local directions = { InDir, OutDir, InOutDir }
+        for _, style in ipairs(styles) do
+            for _, direction in ipairs(directions) do
+                expectNear(tweenService:GetValue(0, style, direction), 0, 1e-6,
+                    "easing start " .. style.Name .. "/" .. direction.Name)
+                expectNear(tweenService:GetValue(1, style, direction), 1, 1e-6,
+                    "easing end " .. style.Name .. "/" .. direction.Name)
+            end
+        end
+        expectNear(tweenService:GetValue(0.37, Quad, InOutDir), tweenService:GetValue(0.37, Quad, InOutDir),
+            1e-12, "GetValue determinism")
+        expectNear(tweenService:GetValue(0.25, Quad, InDir), 0.0625, 1e-12, "repeated Quad value")
+
+        local badAlphas = { 0 / 0, "0.5", {}, true }
+        for index, alpha in ipairs(badAlphas) do
+            expect(not pcall(tweenService.GetValue, tweenService, alpha, Linear, InDir),
+                "GetValue accepted invalid alpha #" .. index)
+        end
+        expect(not pcall(tweenService.GetValue, tweenService, nil, Linear, InDir),
+            "GetValue accepted nil alpha")
+        expectEq(tweenService:GetValue(0.5, Linear, InDir), 0.5, "failed calls altered GetValue state")
+
+        local badStyles = { Enum.EasingDirection.In, "Linear", 5, Enum.PlaybackState.Begin }
+        for index, style in ipairs(badStyles) do
+            expect(not pcall(tweenService.GetValue, tweenService, 0.5, style, InDir),
+                "GetValue accepted invalid style #" .. index)
+        end
+        expect(not pcall(tweenService.GetValue, tweenService, 0.5, nil, InDir),
+            "GetValue accepted nil style")
+        local badDirections = { Enum.EasingStyle.Linear, "In", 5, Enum.PlaybackState.Completed }
+        for index, direction in ipairs(badDirections) do
+            expect(not pcall(tweenService.GetValue, tweenService, 0.5, Linear, direction),
+                "GetValue accepted invalid direction #" .. index)
+        end
+        expect(not pcall(tweenService.GetValue, tweenService, 0.5, Linear, nil),
+            "GetValue accepted nil direction")
+    end)
+
+    check("Debris resets timers on re-add and rejects invalid instances or lifetimes", function()
+        local InstanceLib = need("Instance")
+        local debris = getService("Debris")
+        local workspace = getService("Workspace")
+        local taskLib = resolve("task")
+        if type(taskLib) ~= "table" or type(taskLib.wait) ~= "function" then
+            missing("task.wait")
+        end
+
+        local items = {}
+        local function newItem(label)
+            local part = InstanceLib.new("Part")
+            part.Name = uniqueName("__Lumen_debris_" .. label)
+            part.Parent = workspace
+            trackInstance(part)
+            local entry = { part = part, destroyed = 0, label = label }
+            entry.connection = part.Destroying:Connect(function()
+                entry.destroyed = entry.destroyed + 1
+            end)
+            trackConnection(entry.connection)
+            items[#items + 1] = entry
+            return entry
+        end
+        deferCheckCleanup(function()
+            for _, entry in ipairs(items) do
+                pcall(function() entry.connection:Disconnect() end)
+                pcall(function() entry.part:Destroy() end)
+            end
+        end)
+
+        local immediate = newItem("immediate")
+        expectEq(debris:AddItem(immediate.part, 0), nil, "AddItem zero return value")
+        expectEq(waitFor(function() return immediate.destroyed == 1 end, 1), true, "zero-lifetime Debris destroy")
+        expectEq(immediate.destroyed, 1, "zero-lifetime destroyed once")
+
+        local delayed = newItem("delayed")
+        expectEq(debris:AddItem(delayed.part, 0.3), nil, "AddItem delayed return value")
+        taskLib.wait(0.1)
+        expectEq(delayed.destroyed, 0, "delayed item destroyed too early")
+        expectEq(waitFor(function() return delayed.destroyed == 1 end, 1), true, "delayed Debris destroy")
+        expectEq(delayed.destroyed, 1, "delayed item destroyed once")
+
+        local reset = newItem("reset")
+        debris:AddItem(reset.part, 0.4)
+        taskLib.wait(0.15)
+        expectEq(reset.destroyed, 0, "reset item destroyed before original timer")
+        debris:AddItem(reset.part, 0.4)
+        taskLib.wait(0.3)
+        expectEq(reset.destroyed, 0, "re-add did not cancel original timer")
+        expectEq(waitFor(function() return reset.destroyed == 1 end, 1), true, "reset item never destroyed")
+        expectEq(reset.destroyed, 1, "reset item destroyed once")
+
+        local fractional = newItem("fractional")
+        debris:AddItem(fractional.part, 0.05)
+        expectEq(fractional.destroyed, 0, "fractional lifetime item destroyed synchronously")
+        expectEq(waitFor(function() return fractional.destroyed == 1 end, 1), true, "fractional lifetime destroy")
+
+        local invalid = newItem("invalid")
+        local lifetimes = {
+            { -1, "negative" }, { -0.01, "small negative" }, { 0 / 0, "NaN" },
+            { math.huge, "positive infinity" }, { -math.huge, "negative infinity" },
+            { "1", "string" }, { {}, "table" }, { true, "boolean" }, { function() end, "function" },
+        }
+        for index, pair in ipairs(lifetimes) do
+            expect(not pcall(debris.AddItem, debris, invalid.part, pair[1]),
+                "Debris:AddItem accepted invalid lifetime: " .. pair[2])
+        end
+        expect(not pcall(debris.AddItem, debris, invalid.part, nil), "Debris:AddItem accepted nil lifetime")
+        expect(not pcall(debris.AddItem, debris, invalid.part), "Debris:AddItem accepted missing lifetime")
+        local invalidItems = { 5, "part", {}, true }
+        for index, value in ipairs(invalidItems) do
+            expect(not pcall(debris.AddItem, debris, value, 1), "Debris:AddItem accepted invalid item #" .. index)
+        end
+        expect(not pcall(debris.AddItem, debris, nil, 1), "Debris:AddItem accepted nil item")
+        taskLib.wait(0.05)
+        expectEq(invalid.destroyed, 0, "invalid AddItem calls scheduled destruction")
+
+        local protected = newItem("protected")
+        debris:AddItem(protected.part, 0.3)
+        expect(not pcall(debris.AddItem, debris, protected.part, -5), "Debris accepted negative lifetime after scheduling")
+        expectEq(waitFor(function() return protected.destroyed == 1 end, 1), true,
+            "failed re-add cancelled existing Debris timer")
+        expectEq(protected.destroyed, 1, "protected item destroyed once")
+
+        local manual = newItem("manual")
+        debris:AddItem(manual.part, 0.15)
+        manual.part:Destroy()
+        expectEq(manual.destroyed, 1, "manual Destroy event count")
+        taskLib.wait(0.25)
+        expectEq(manual.destroyed, 1, "Debris timer destroyed manually destroyed item again")
+    end)
+
+    check("Model pivots transform descendant BaseParts and bounding boxes span parts", function()
+        local InstanceLib = need("Instance")
+        local function makePart(parent, size, position)
+            local part = InstanceLib.new("Part")
+            part.Size = size
+            part.CFrame = CFrame.new(position.X, position.Y, position.Z)
+            part.Parent = parent
+            return part
+        end
+
+        local model = InstanceLib.new("Model")
+        model.Name = uniqueName("__Lumen_model")
+        trackInstance(model)
+        local partA = makePart(model, Vector3.new(4, 2, 2), Vector3.new(10, 0, 0))
+        local partB = makePart(model, Vector3.new(2, 2, 2), Vector3.new(14, 0, 0))
+        deferCheckCleanup(function() pcall(function() model:Destroy() end) end)
+
+        local initialPivot = model:GetPivot()
+        expectEq(typeof(initialPivot), "CFrame", "Model:GetPivot type")
+        expectEq(initialPivot.Position, Vector3.new(0, 0, 0), "Model default pivot position")
+        local initialBox, initialSize = model:GetBoundingBox()
+        expectEq(typeof(initialBox), "CFrame", "GetBoundingBox CFrame type")
+        expectEq(initialBox.Position, Vector3.new(11.5, 0, 0), "GetBoundingBox center")
+        expectEq(initialSize, Vector3.new(7, 2, 2), "GetBoundingBox size")
+
+        expectEq(model:PivotTo(CFrame.new(100, 5, 0)), nil, "PivotTo return value")
+        expectEq(partA.CFrame.Position, Vector3.new(110, 5, 0), "partA CFrame after PivotTo")
+        expectEq(partA.Position, Vector3.new(110, 5, 0), "partA Position after PivotTo")
+        expectEq(partB.Position, Vector3.new(114, 5, 0), "partB Position after PivotTo")
+        expectEq(model:GetPivot().Position, Vector3.new(100, 5, 0), "GetPivot after PivotTo")
+        local movedBox, movedSize = model:GetBoundingBox()
+        expectEq(movedBox.Position, Vector3.new(111.5, 5, 0), "bounding box center after PivotTo")
+        expectEq(movedSize, Vector3.new(7, 2, 2), "bounding box size after PivotTo")
+
+        model.WorldPivot = CFrame.new(12, 5, 0)
+        expectEq(model:GetPivot().Position, Vector3.new(12, 5, 0), "GetPivot after WorldPivot write")
+        expect(not pcall(model.PivotTo, model, "not a cframe"), "PivotTo accepted string")
+        expect(not pcall(model.PivotTo, model, nil), "PivotTo accepted nil")
+        expect(not pcall(model.PivotTo, model, 5), "PivotTo accepted number")
+        expect(not pcall(model.PivotTo, model), "PivotTo accepted missing argument")
+        expectEq(partA.Position, Vector3.new(110, 5, 0), "failed PivotTo moved partA")
+        expectEq(model:GetPivot().Position, Vector3.new(12, 5, 0), "failed PivotTo altered pivot")
+
+        expectEq(model:PivotTo(CFrame.new(12, 15, 0)), nil, "second PivotTo return value")
+        expectEq(partA.Position, Vector3.new(110, 15, 0), "partA after second PivotTo")
+        expectEq(partB.Position, Vector3.new(114, 15, 0), "partB after second PivotTo")
+        expectEq(model:GetPivot().Position, Vector3.new(12, 15, 0), "pivot after second PivotTo")
+
+        local rotationModel = InstanceLib.new("Model")
+        rotationModel.Name = uniqueName("__Lumen_rot_model")
+        trackInstance(rotationModel)
+        deferCheckCleanup(function() pcall(function() rotationModel:Destroy() end) end)
+        local rotPart = makePart(rotationModel, Vector3.new(2, 2, 2), Vector3.new(10, 0, 0))
+        rotationModel.WorldPivot = CFrame.new(0, 0, 0)
+        rotationModel:PivotTo(CFrame.new(0, 0, 0) * CFrame.Angles(0, math.pi / 2, 0))
+        local rotPivot = rotationModel:GetPivot()
+        expectNear((rotPart.Position - rotPivot.Position).Magnitude, 10, 1e-6, "rotated part distance from pivot")
+        expect(rotPart.Position ~= Vector3.new(10, 0, 0), "rotation PivotTo did not rotate part position")
+        local rotatedBox = rotationModel:GetBoundingBox()
+        expectNear((rotatedBox.Position - rotPart.Position).Magnitude, 0, 1e-6,
+            "rotated model single-part bounds center")
+        expectNear(rotatedBox.Position.X, rotPart.Position.X, 1e-6, "rotated bounds X")
+        expectNear(rotatedBox.Position.Z, rotPart.Position.Z, 1e-6, "rotated bounds Z")
+
+        local empty = InstanceLib.new("Model")
+        empty.Name = uniqueName("__Lumen_empty_model")
+        trackInstance(empty)
+        deferCheckCleanup(function() pcall(function() empty:Destroy() end) end)
+        local emptyBox, emptySize = empty:GetBoundingBox()
+        expectEq(emptyBox.Position, Vector3.new(0, 0, 0), "empty model bounding box position")
+        expectEq(emptySize, Vector3.new(0, 0, 0), "empty model bounding box size")
+        expectEq(select("#", empty:GetBoundingBox()), 2, "empty model bounding box return count")
+
+        local nested = InstanceLib.new("Model")
+        nested.Name = uniqueName("__Lumen_nested_model")
+        trackInstance(nested)
+        deferCheckCleanup(function() pcall(function() nested:Destroy() end) end)
+        local folder = InstanceLib.new("Folder")
+        folder.Parent = nested
+        local nestedPart = makePart(folder, Vector3.new(2, 4, 6), Vector3.new(1, 2, 3))
+        local nestedBox, nestedSize = nested:GetBoundingBox()
+        expectEq(nestedBox.Position, Vector3.new(1, 2, 3), "nested part included in bounding box center")
+        expectEq(nestedSize, Vector3.new(2, 4, 6), "nested part included in bounding box size")
+        expectEq(nestedPart.Parent, folder, "nested part parent preserved")
+    end)
+
+    check("Lighting:SetMinutesAfterMidnight wraps values and restores valid state", function()
+        local lighting = getService("Lighting")
+        local originalMinutes = lighting:GetMinutesAfterMidnight()
+        deferCheckCleanup(function() pcall(lighting.SetMinutesAfterMidnight, lighting, originalMinutes) end)
+
+        expectType(originalMinutes, "number", "initial minutes type")
+        expectEq(originalMinutes, 840, "initial clock minutes for ClockTime 14")
+
+        local cases = {
+            { 0, 0, 0 }, { 90, 90, 1.5 }, { 720, 720, 12 }, { 1439, 1439, 1439 / 60 },
+            { 1440, 0, 0 }, { 1499, 59, 59 / 60 }, { -30, 1410, 23.5 },
+            { -1500, 1380, 23 }, { 2880, 0, 0 }, { 2881, 1, 1 / 60 },
+            { 86399, 1439, 1439 / 60 },
+        }
+        for _, case in ipairs(cases) do
+            expectEq(lighting:SetMinutesAfterMidnight(case[1]), nil, "SetMinutesAfterMidnight return " .. case[1])
+            expectNear(lighting:GetMinutesAfterMidnight(), case[2], 1e-9,
+                "wrapped minutes for input " .. case[1])
+            expectNear(lighting.ClockTime, case[3], 1e-9, "ClockTime for input " .. case[1])
+        end
+
+        lighting:SetMinutesAfterMidnight(90)
+        local invalidValues = { "60", {}, true, 0 / 0, math.huge, -math.huge }
+        for index, value in ipairs(invalidValues) do
+            expect(not pcall(lighting.SetMinutesAfterMidnight, lighting, value),
+                "SetMinutesAfterMidnight accepted invalid value #" .. index)
+            expectNear(lighting:GetMinutesAfterMidnight(), 90, 1e-9,
+                "invalid input changed minutes #" .. index)
+        end
+        expect(not pcall(lighting.SetMinutesAfterMidnight, lighting, nil),
+            "SetMinutesAfterMidnight accepted nil value")
+        expectNear(lighting:GetMinutesAfterMidnight(), 90, 1e-9,
+            "nil input changed minutes")
+
+        lighting:SetMinutesAfterMidnight(originalMinutes)
+        expectNear(lighting:GetMinutesAfterMidnight(), originalMinutes, 1e-9, "restored original minutes")
+        expectNear(lighting.ClockTime, 14, 1e-9, "restored ClockTime")
+    end)
+
+    check("Sound play, pause, resume, and stop manage flags, events, and TimePosition", function()
+        local InstanceLib = need("Instance")
+        local sound = InstanceLib.new("Sound")
+        sound.Name = uniqueName("__Lumen_sound")
+        sound.Parent = getService("Workspace")
+        trackInstance(sound)
+        deferCheckCleanup(function() pcall(function() sound:Destroy() end) end)
+
+        local events = {}
+        local function record(name)
+            return function(arg)
+                events[#events + 1] = { name = name, arg = arg }
+            end
+        end
+        local connections = {
+            sound.Played:Connect(record("Played")),
+            sound.Paused:Connect(record("Paused")),
+            sound.Resumed:Connect(record("Resumed")),
+            sound.Stopped:Connect(record("Stopped")),
+        }
+        deferCheckCleanup(function()
+            for _, connection in ipairs(connections) do pcall(function() connection:Disconnect() end) end
+        end)
+
+        expectEq(sound.Playing, false, "Sound default Playing")
+        expectEq(sound.IsPlaying, false, "Sound default IsPlaying")
+        expectEq(sound.IsPaused, false, "Sound default IsPaused")
+        expectEq(sound.TimePosition, 0, "Sound default TimePosition")
+        expectNear(sound.Volume, 0.5, 1e-9, "Sound default Volume")
+        sound.Volume = 0.8
+        expectNear(sound.Volume, 0.8, 1e-9, "Sound Volume assignment")
+        sound.SoundId = "rbxassetid://111"
+        expectEq(sound.SoundId, "rbxassetid://111", "Sound SoundId assignment")
+
+        expectEq(sound:Play(), nil, "Sound Play return")
+        expectEq(sound.Playing, true, "Playing after Play")
+        expectEq(sound.IsPlaying, true, "IsPlaying after Play")
+        expectEq(sound.IsPaused, false, "IsPaused after Play")
+        expectEq(#events, 1, "Played event count")
+        expectEq(events[1].name, "Played", "first event name")
+        expectEq(events[1].arg, "rbxassetid://111", "Played event argument")
+
+        expectEq(sound:Play(), nil, "second Play return")
+        expectEq(#events, 1, "Play while already playing fired Played")
+
+        sound.TimePosition = 12.5
+        expectNear(sound.TimePosition, 12.5, 1e-9, "TimePosition assignment while playing")
+        expectEq(sound:Pause(), nil, "Sound Pause return")
+        expectEq(sound.Playing, false, "Playing after Pause")
+        expectEq(sound.IsPlaying, false, "IsPlaying after Pause")
+        expectEq(sound.IsPaused, true, "IsPaused after Pause")
+        expectEq(#events, 2, "Paused event count")
+        expectEq(events[2].name, "Paused", "second event name")
+        expectEq(events[2].arg, "rbxassetid://111", "Paused event argument")
+
+        expectEq(sound:Pause(), nil, "second Pause return")
+        expectEq(#events, 2, "Pause while already paused fired Paused")
+
+        expectEq(sound:Resume(), nil, "Sound Resume return")
+        expectEq(sound.Playing, true, "Playing after Resume")
+        expectEq(sound.IsPlaying, true, "IsPlaying after Resume")
+        expectEq(sound.IsPaused, false, "IsPaused after Resume")
+        expectEq(#events, 3, "Resumed event count")
+        expectEq(events[3].name, "Resumed", "third event name")
+        expectEq(events[3].arg, "rbxassetid://111", "Resumed event argument")
+
+        expectEq(sound:Resume(), nil, "second Resume return")
+        expectEq(#events, 3, "Resume while not paused fired Resumed")
+
+        expectEq(sound:Stop(), nil, "Sound Stop return")
+        expectEq(sound.Playing, false, "Playing after Stop")
+        expectEq(sound.IsPlaying, false, "IsPlaying after Stop")
+        expectEq(sound.IsPaused, false, "IsPaused after Stop")
+        expectEq(sound.TimePosition, 0, "TimePosition reset by Stop")
+        expectEq(#events, 4, "Stopped event count")
+        expectEq(events[4].name, "Stopped", "fourth event name")
+        expectEq(events[4].arg, "rbxassetid://111", "Stopped event argument")
+
+        expectEq(sound:Stop(), nil, "second Stop return")
+        expectEq(#events, 4, "Stop while not playing fired Stopped")
+        expectEq(sound:Pause(), nil, "Pause while stopped return")
+        expectEq(sound:Resume(), nil, "Resume while stopped return")
+        expectEq(#events, 4, "Pause/Resume while stopped fired events")
+        expectEq(sound.TimePosition, 0, "TimePosition changed by stopped pause/resume")
+
+        sound.SoundId = "rbxassetid://222"
+        sound:Play()
+        expectEq(#events, 5, "Played event after SoundId change")
+        expectEq(events[5].arg, "rbxassetid://222", "Played event uses updated SoundId")
+        sound.TimePosition = 4
+        sound:Stop()
+        expectEq(sound.TimePosition, 0, "TimePosition reset after second Stop")
+        expectEq(#events, 6, "Stopped after updated SoundId")
+        expectEq(events[6].arg, "rbxassetid://222", "Stopped event uses updated SoundId")
+
+        for _, key in ipairs({ "IsPlaying", "isPlaying", "IsLoaded" }) do
+            local ok = pcall(function() sound[key] = true end)
+            expect(not ok, "Sound read-only write succeeded for " .. key)
+        end
+        expectEq(sound.IsPlaying, false, "Sound IsPlaying changed by failed writes")
+    end)
+
+    check("Workspace spatial queries filter, scale, and clamp hits and surfaces", function()
+        local InstanceLib = need("Instance")
+        local workspace = getService("Workspace")
+        local RaycastParamsCtor = need("RaycastParams")
+        local OverlapParamsCtor = need("OverlapParams")
+
+        local folder = InstanceLib.new("Folder")
+        folder.Name = uniqueName("__Lumen_spatial")
+        folder.Parent = workspace
+        local partA = InstanceLib.new("Part")
+        partA.Name = uniqueName("__Lumen_spatial_a")
+        partA.Size = Vector3.new(4, 2, 2)
+        partA.CFrame = CFrame.new(100, 0, 0)
+        partA.Parent = folder
+        local partB = InstanceLib.new("Part")
+        partB.Name = uniqueName("__Lumen_spatial_b")
+        partB.Size = Vector3.new(2, 2, 2)
+        partB.CFrame = CFrame.new(110, 0, 0)
+        partB.Parent = folder
+        local queryPart = InstanceLib.new("Part")
+        queryPart.Name = uniqueName("__Lumen_spatial_query")
+        queryPart.Size = Vector3.new(8, 4, 4)
+        queryPart.CFrame = CFrame.new(106, 0, 0)
+        queryPart.Parent = folder
+        deferCheckCleanup(function() pcall(function() folder:Destroy() end) end)
+
+        local function paramsWith(classCtor, filterType, list, omitType)
+            local params = classCtor.new()
+            params.FilterDescendantsInstances = list
+            if omitType then
+                params.FilterType = nil
+            else
+                params.FilterType = filterType
+            end
+            return params
+        end
+        local Include = Enum.RaycastFilterType.Include
+        local Exclude = Enum.RaycastFilterType.Exclude
+
+        local includeFolder = paramsWith(RaycastParamsCtor, Include, { folder })
+        local hit = workspace:Raycast(Vector3.new(100, 0, 20), Vector3.new(0, 0, -1), includeFolder)
+        expectType(hit, "table", "Raycast hit table")
+        expectEq(hit.Instance, partA, "Raycast hit instance")
+        expectEq(hit.Position, Vector3.new(100, 0, 1), "Raycast hit position")
+        expectEq(hit.Normal, Vector3.new(0, 0, 1), "Raycast hit normal")
+        expectNear(hit.Distance, 19, 1e-9, "Raycast hit distance")
+        expectEq(hit.Hit, true, "Raycast Hit flag")
+        expectEq(hit.Material, partA.Material, "Raycast hit material")
+
+        local scaledHit = workspace:Raycast(Vector3.new(100, 0, 20), Vector3.new(0, 0, -2), includeFolder)
+        expectType(scaledHit, "table", "scaled Raycast hit")
+        expectEq(scaledHit.Position, Vector3.new(100, 0, 1), "scaled Raycast position")
+        expectNear(scaledHit.Distance, 19, 1e-9, "scaled Raycast distance uses direction magnitude")
+
+        expectEq(workspace:Raycast(Vector3.new(100, 0, 20), Vector3.new(0, 0, 1), includeFolder), nil,
+            "Raycast pointing away hit")
+        expectEq(workspace:Raycast(Vector3.new(100, 0, 20), Vector3.new(0, 0, 0), includeFolder), nil,
+            "zero-direction Raycast hit")
+
+        local nearest = workspace:Raycast(Vector3.new(90, 0, 0), Vector3.new(1, 0, 0), includeFolder)
+        expectEq(nearest.Instance, partA, "nearest Raycast hit partA")
+        expectEq(nearest.Position, Vector3.new(98, 0, 0), "nearest Raycast entry x")
+        expectEq(nearest.Normal, Vector3.new(-1, 0, 0), "nearest Raycast normal")
+        expectNear(nearest.Distance, 8, 1e-9, "nearest Raycast distance")
+
+        local excludeA = paramsWith(RaycastParamsCtor, Exclude, { partA, queryPart })
+        local pastA = workspace:Raycast(Vector3.new(90, 0, 0), Vector3.new(1, 0, 0), excludeA)
+        expectEq(pastA.Instance, partB, "Exclude filter did not skip partA and query part")
+        expectEq(pastA.Position, Vector3.new(109, 0, 0), "pastA hit position")
+        expectNear(pastA.Distance, 19, 1e-9, "pastA hit distance")
+
+        local includeB = paramsWith(RaycastParamsCtor, Include, { partB })
+        local onlyB = workspace:Raycast(Vector3.new(90, 0, 0), Vector3.new(1, 0, 0), includeB)
+        expectEq(onlyB.Instance, partB, "Include filter did not skip partA")
+        expectEq(onlyB.Position, Vector3.new(109, 0, 0), "includeB hit position")
+
+        local includeA = paramsWith(RaycastParamsCtor, Include, { partA }, true)
+        local nilType = workspace:Raycast(Vector3.new(90, 0, 0), Vector3.new(1, 0, 0), includeA)
+        expectType(nilType, "table", "nil FilterType with list should act as Include")
+        expectEq(nilType.Instance, partA, "nil FilterType hit instance")
+        expectNear(nilType.Distance, 8, 1e-9, "nil FilterType hit distance")
+
+        partB.CanQuery = false
+        expectEq(workspace:Raycast(Vector3.new(104, 0, 0), Vector3.new(1, 0, 0), includeB), nil,
+            "Raycast hit CanQuery=false part")
+        partB.CanQuery = true
+        local restoredQuery = workspace:Raycast(Vector3.new(104, 0, 0), Vector3.new(1, 0, 0), includeB)
+        expectType(restoredQuery, "table", "Raycast after restoring CanQuery")
+        expectEq(restoredQuery.Instance, partB, "restored query hit partB")
+        expectNear(restoredQuery.Distance, 5, 1e-9, "restored query distance")
+
+        expect(not pcall(workspace.Raycast, workspace, 5, Vector3.new(0, 0, -1), includeFolder),
+            "Raycast accepted numeric origin")
+        expect(not pcall(workspace.Raycast, workspace, Vector3.new(0, 0, 0), "direction", includeFolder),
+            "Raycast accepted string direction")
+        expect(not pcall(workspace.Raycast, workspace, Vector3.new(0, 0, 0), nil, includeFolder),
+            "Raycast accepted nil direction")
+
+        local overlapFolder = paramsWith(OverlapParamsCtor, Include, { folder })
+        local boxOnlyB = workspace:GetPartBoundsInBox(CFrame.new(110.75, 0, 0), Vector3.new(0.5, 2, 2), overlapFolder)
+        expectType(boxOnlyB, "table", "box overlap result table")
+        local boxOnlyBFiltered = {}
+        for _, instance in ipairs(boxOnlyB) do
+            if instance == partA or instance == partB or instance == queryPart then
+                boxOnlyBFiltered[#boxOnlyBFiltered + 1] = instance
+            end
+        end
+        expectEq(#boxOnlyBFiltered, 1, "focused box overlap count")
+        expectEq(boxOnlyBFiltered[1], partB, "focused box overlap instance")
+
+        local wideBox = workspace:GetPartBoundsInBox(CFrame.new(105, 0, 0), Vector3.new(20, 4, 4), overlapFolder)
+        expect(documentedContains(wideBox, partA), "wide box missing partA")
+        expect(documentedContains(wideBox, partB), "wide box missing partB")
+        local excludeB = workspace:GetPartBoundsInBox(CFrame.new(105, 0, 0), Vector3.new(20, 4, 4),
+            paramsWith(OverlapParamsCtor, Exclude, { partB, queryPart }))
+        expect(not documentedContains(excludeB, partB), "Exclude overlap returned partB")
+        expect(documentedContains(excludeB, partA), "Exclude overlap dropped partA")
+        expect(not documentedContains(excludeB, queryPart), "Exclude overlap returned query part")
+
+        partB.CanQuery = false
+        local hiddenBox = workspace:GetPartBoundsInBox(CFrame.new(108, 0, 0), Vector3.new(8, 4, 4), overlapFolder)
+        expect(not documentedContains(hiddenBox, partB), "overlap included CanQuery=false part")
+        partB.CanQuery = true
+
+        local radius3 = workspace:GetPartBoundsInRadius(Vector3.new(100, 0, 0), 3, overlapFolder)
+        expect(documentedContains(radius3, partA), "radius 3 missing partA")
+        expect(not documentedContains(radius3, partB), "radius 3 included partB")
+        local radiusZero = workspace:GetPartBoundsInRadius(Vector3.new(100, 0, 0), 0, overlapFolder)
+        expect(documentedContains(radiusZero, partA), "radius 0 missing contained partA")
+        local radius8_99 = workspace:GetPartBoundsInRadius(Vector3.new(100, 0, 0), 8.99, overlapFolder)
+        expect(not documentedContains(radius8_99, partB), "radius below boundary included partB")
+        local radius9 = workspace:GetPartBoundsInRadius(Vector3.new(100, 0, 0), 9, overlapFolder)
+        expect(documentedContains(radius9, partB), "radius exact boundary excluded partB")
+        local radiusExclude = workspace:GetPartBoundsInRadius(Vector3.new(100, 0, 0), 20,
+            paramsWith(OverlapParamsCtor, Exclude, { partA, queryPart }))
+        expect(documentedContains(radiusExclude, partB), "radius exclude missing partB")
+        expect(not documentedContains(radiusExclude, partA), "radius exclude returned partA")
+
+        local regionA = Region3.new(Vector3.new(95, -5, -5), Vector3.new(101.5, 5, 5))
+        local regionResultA = workspace:GetPartBoundsInRegion(regionA, overlapFolder)
+        expect(documentedContains(regionResultA, partA), "region A missing partA")
+        expect(not documentedContains(regionResultA, partB), "region A included partB")
+        expect(not documentedContains(regionResultA, queryPart), "region A included query part")
+        local regionB = Region3.new(Vector3.new(110.2, -1, -1), Vector3.new(112, 1, 1))
+        local regionResultB = workspace:GetPartBoundsInRegion(regionB, overlapFolder)
+        expect(documentedContains(regionResultB, partB), "region B missing partB")
+        expect(not documentedContains(regionResultB, partA), "region B included partA")
+        expect(not documentedContains(regionResultB, queryPart), "region B included query part")
+
+        local inPartWide = workspace:GetPartsInPart(queryPart, overlapFolder)
+        expect(not documentedContains(inPartWide, queryPart), "GetPartsInPart included query part itself")
+        expect(documentedContains(inPartWide, partA), "GetPartsInPart missing boundary-overlapping partA")
+        expect(documentedContains(inPartWide, partB), "GetPartsInPart missing overlapping partB")
+
+        queryPart.CFrame = CFrame.new(108, 0, 0)
+        local inPartNarrow = workspace:GetPartsInPart(queryPart, overlapFolder)
+        expect(not documentedContains(inPartNarrow, partA), "moved GetPartsInPart included partA")
+        expect(documentedContains(inPartNarrow, partB), "moved GetPartsInPart missing partB")
+        expect(not documentedContains(inPartNarrow, queryPart), "moved GetPartsInPart included itself")
+        expect(not pcall(workspace.GetPartsInPart, workspace, folder, overlapFolder),
+            "GetPartsInPart accepted a Folder")
+        expect(not pcall(workspace.GetPartsInPart, workspace, 5, overlapFolder),
+            "GetPartsInPart accepted a number")
+
+        expectEq(partA:GetClosestPointOnSurface(Vector3.new(110, 5, 0)), Vector3.new(102, 1, 0),
+            "closest surface point outside corner")
+        expectEq(partA:GetClosestPointOnSurface(Vector3.new(100, 0, 10)), Vector3.new(100, 0, 1),
+            "closest surface point outside +Z")
+        expectEq(partA:GetClosestPointOnSurface(Vector3.new(103, 2, 3)), Vector3.new(102, 1, 1),
+            "closest surface point corner clamp")
+        expectEq(partA:GetClosestPointOnSurface(Vector3.new(90, -5, 0)), Vector3.new(98, -1, 0),
+            "closest surface point negative corner")
+        expectEq(partA:GetClosestPointOnSurface(Vector3.new(100, 0, 0)), Vector3.new(100, 1, 0),
+            "closest surface point inside center tie-break")
+        expectEq(partA:GetClosestPointOnSurface(Vector3.new(98.2, 0, 0)), Vector3.new(98, 0, 0),
+            "closest surface point inside nearest -X face")
+        expectEq(partA:GetClosestPointOnSurface(Vector3.new(100, 0, -0.9)), Vector3.new(100, 0, -1),
+            "closest surface point inside nearest -Z face")
+        expectEq(partA:GetClosestPointOnSurface(Vector3.new(102, 0, 0)), Vector3.new(102, 0, 0),
+            "closest surface point on surface unchanged")
+        expect(not pcall(partA.GetClosestPointOnSurface, partA, 5),
+            "GetClosestPointOnSurface accepted numeric point")
+        expect(not pcall(partA.GetClosestPointOnSurface, folder, Vector3.new(0, 0, 0)),
+            "GetClosestPointOnSurface accepted Folder")
+        expect(not documentedContains(inPartNarrow, folder), "GetPartsInPart returned folder")
+    end)
+
+    check("BindableEvent, BindableFunction, RemoteEvent, and RemoteFunction follow invocation contracts", function()
+        local InstanceLib = need("Instance")
+        local localPlayer = getService("Players").LocalPlayer
+
+        local event = InstanceLib.new("BindableEvent")
+        event.Name = uniqueName("__Lumen_bindable_event")
+        trackInstance(event)
+        deferCheckCleanup(function() pcall(function() event:Destroy() end) end)
+
+        local calls = {}
+        local connectionA
+        local connectionB
+        local connectionC
+        connectionA = event.Event:Connect(function(...)
+            calls[#calls + 1] = { listener = "A", args = documentedPack(...) }
+        end)
+        connectionB = event.Event:Connect(function(...)
+            calls[#calls + 1] = { listener = "B", args = documentedPack(...) }
+            if connectionB and calls[#calls].listener == "B" then
+                connectionB:Disconnect()
+            end
+        end)
+        connectionC = event.Event:Connect(function(...)
+            calls[#calls + 1] = { listener = "C", args = documentedPack(...) }
+        end)
+        deferCheckCleanup(function()
+            pcall(function() connectionA:Disconnect() end)
+            pcall(function() connectionB:Disconnect() end)
+            pcall(function() connectionC:Disconnect() end)
+        end)
+
+        expectEq(event:Fire("x", nil, 3), nil, "BindableEvent Fire return")
+        expectEq(#calls, 3, "BindableEvent multi-listener count")
+        expectEq(calls[1].listener, "A", "BindableEvent listener order A")
+        expectEq(calls[2].listener, "B", "BindableEvent listener order B")
+        expectEq(calls[3].listener, "C", "BindableEvent listener order C")
+        for index = 1, 3 do
+            local args = calls[index].args
+            expectEq(args.n, 3, "BindableEvent listener arg count #" .. index)
+            expectEq(args[1], "x", "BindableEvent first arg #" .. index)
+            expectEq(args[2], nil, "BindableEvent nil arg #" .. index)
+            expectEq(args[3], 3, "BindableEvent third arg #" .. index)
+        end
+
+        expectEq(event:Fire("second"), nil, "BindableEvent second Fire return")
+        expectEq(#calls, 5, "BindableEvent disconnected listener count")
+        expectEq(calls[4].listener, "A", "BindableEvent second fire A")
+        expectEq(calls[5].listener, "C", "BindableEvent second fire C")
+        expectEq(calls[4].args.n, 1, "BindableEvent second fire arg count")
+        expectEq(calls[4].args[1], "second", "BindableEvent second fire arg")
+
+        expectEq(event:Fire(), nil, "BindableEvent zero-arg Fire return")
+        expectEq(#calls, 7, "BindableEvent zero-arg listener count")
+        expectEq(calls[6].args.n, 0, "BindableEvent zero-arg count A")
+        expectEq(calls[7].args.n, 0, "BindableEvent zero-arg count C")
+
+        local bindableFunction = InstanceLib.new("BindableFunction")
+        bindableFunction.Name = uniqueName("__Lumen_bindable_function")
+        trackInstance(bindableFunction)
+        deferCheckCleanup(function() pcall(function() bindableFunction:Destroy() end) end)
+        expectEq(bindableFunction:Invoke("none"), nil, "BindableFunction default Invoke return")
+
+        local callback = function(a, b, ...)
+            return nil, "second:" .. tostring(a) .. ":" .. tostring(b), select("#", a, b, ...), ...
+        end
+        bindableFunction.OnInvoke = callback
+        expectEq(bindableFunction.OnInvoke, callback, "BindableFunction OnInvoke stored callback")
+        local first, second, third, fourth = bindableFunction:Invoke("a", nil, "extra")
+        expectEq(first, nil, "BindableFunction Invoke leading nil return")
+        expectEq(second, "second:a:nil", "BindableFunction Invoke second return")
+        expectEq(third, 3, "BindableFunction Invoke arg count return")
+        expectEq(fourth, "extra", "BindableFunction Invoke vararg return")
+        expectEq(select("#", bindableFunction:Invoke("a", nil, "extra")), 4, "BindableFunction Invoke return count")
+
+        bindableFunction.OnInvoke = function(value) return value * 2 end
+        expectEq(bindableFunction:Invoke(21), 42, "BindableFunction replaced callback")
+
+        local remoteEvent = InstanceLib.new("RemoteEvent")
+        remoteEvent.Name = uniqueName("__Lumen_remote_event")
+        trackInstance(remoteEvent)
+        deferCheckCleanup(function() pcall(function() remoteEvent:Destroy() end) end)
+        local serverFired = 0
+        local serverConn = remoteEvent.OnServerEvent:Connect(function() serverFired = serverFired + 1 end)
+        trackConnection(serverConn)
+        deferCheckCleanup(function() pcall(function() serverConn:Disconnect() end) end)
+        expectEq(remoteEvent:FireServer("payload"), nil, "RemoteEvent FireServer return")
+        expectEq(remoteEvent:FireClient(localPlayer, "payload"), nil, "RemoteEvent FireClient return")
+        expectEq(remoteEvent:FireAllClients("payload"), nil, "RemoteEvent FireAllClients return")
+        expectEq(serverFired, 0, "client FireServer unexpectedly invoked OnServerEvent")
+
+        local remoteFunction = InstanceLib.new("RemoteFunction")
+        remoteFunction.Name = uniqueName("__Lumen_remote_function")
+        trackInstance(remoteFunction)
+        deferCheckCleanup(function() pcall(function() remoteFunction:Destroy() end) end)
+        local invokeCallback = function(a) return a end
+        remoteFunction.OnServerInvoke = invokeCallback
+        expectEq(remoteFunction.OnServerInvoke, invokeCallback, "RemoteFunction OnServerInvoke stored")
+        expectEq(remoteFunction:InvokeServer("x"), nil, "RemoteFunction InvokeServer return")
+        expectEq(remoteFunction:InvokeClient(localPlayer, "x"), nil, "RemoteFunction InvokeClient return")
+        expectEq(typeof(remoteEvent.OnServerEvent), "RBXScriptSignal", "RemoteEvent OnServerEvent type")
+        expectEq(typeof(remoteEvent.OnClientEvent), "RBXScriptSignal", "RemoteEvent OnClientEvent type")
+        expectEq(remoteFunction.OnClientInvoke, nil, "RemoteFunction OnClientInvoke default")
+        remoteFunction.OnClientInvoke = invokeCallback
+        expectEq(remoteFunction.OnClientInvoke, invokeCallback, "RemoteFunction OnClientInvoke stored callback")
+    end)
+
 end
 
  
@@ -10534,6 +15891,211 @@ suiteRunners.suiteDetection = function()
         end
         expect(found, "getgc could not observe the marker closure")
     end)
+    check("pcall and xpcall preserve error table identity, handler results, and nil returns", function()
+        local function pack(...)
+            return { n = select("#", ...), ... }
+        end
+
+        local marker = { code = 17, label = "pcall-marker" }
+        local okError, errValue = pcall(function() error(marker, 0) end)
+        expectEq(okError, false, "pcall error status")
+        expect(rawequal(errValue, marker), "pcall did not preserve error table identity")
+        expectEq(errValue.code, 17, "error table field preserved")
+        expectEq(marker.label, "pcall-marker", "original error table unmodified")
+
+        local okWrapped, wrappedErr = pcall(function()
+            pcall(function() error(marker, 0) end)
+            error(marker, 0)
+        end)
+        expect(not okWrapped, "nested pcall rethrow status")
+        expect(rawequal(wrappedErr, marker), "nested pcall changed error identity")
+
+        local okEmpty = pcall(function() end)
+        expectEq(okEmpty, true, "pcall success status")
+        local emptyResults = pack(pcall(function() end))
+        expectEq(emptyResults.n, 1, "pcall success return count")
+        expectEq(emptyResults[1], true, "pcall success first result")
+
+        local nilResults = pack(pcall(function() return nil, "middle", nil end))
+        expectEq(nilResults.n, 4, "pcall nil return count")
+        expectEq(nilResults[1], true, "pcall nil first status")
+        expectEq(nilResults[2], nil, "pcall nil first value")
+        expectEq(nilResults[3], "middle", "pcall middle value")
+        expectEq(nilResults[4], nil, "pcall trailing nil value")
+
+        local argResults = pack(pcall(function(a, b, c)
+            return a + b, c, nil
+        end, 2, 3, "z"))
+        expectEq(argResults.n, 4, "pcall argument-forward return count")
+        expectEq(argResults[1], true, "pcall argument-forward status")
+        expectEq(argResults[2], 5, "pcall argument-forward sum")
+        expectEq(argResults[3], "z", "pcall argument-forward third")
+        expectEq(argResults[4], nil, "pcall argument-forward trailing nil")
+
+        local nonFunctions = { 5, "not a function", {}, true }
+        for index, value in ipairs(nonFunctions) do
+            local result = pack(pcall(value, "arg"))
+            expectEq(result[1], false, "pcall accepted non-function #" .. index)
+            expectType(result[2], "string", "pcall non-function error type #" .. index)
+            expect(#result[2] > 0, "pcall non-function error message empty #" .. index)
+        end
+        local nilCall = pack(pcall(nil, "arg"))
+        expectEq(nilCall[1], false, "pcall accepted nil")
+        expectType(nilCall[2], "string", "pcall nil error type")
+
+        local handlerSeen = nil
+        local handlerResults = pack(xpcall(function()
+            error(marker, 0)
+        end, function(err)
+            handlerSeen = err
+            return err, "handled-extra", nil
+        end))
+        expect(rawequal(handlerSeen, marker), "xpcall handler did not receive marker identity")
+        expectEq(handlerResults.n, 2, "xpcall failure status and first handler result")
+        expectEq(handlerResults[1], false, "xpcall failure status")
+        expect(handlerResults[2] == marker, "xpcall handler returned marker identity")
+        expectEq(select("#", xpcall(function() error(marker, 0) end, function(err) return err end)), 2,
+            "xpcall single handler return count")
+
+        local recoveryOk, recovery = xpcall(function() error("origin-failure", 0) end, function(err)
+            return "recovered:" .. tostring(err)
+        end)
+        expectEq(recoveryOk, false, "xpcall string recovery status")
+        expectEq(recovery, "recovered:origin-failure", "xpcall string recovery")
+
+        local handlerCalled = false
+        local successResults = pack(xpcall(function()
+            return 1, nil, "x", nil
+        end, function()
+            handlerCalled = true
+            return "should-not-run"
+        end))
+        expectEq(handlerCalled, false, "xpcall handler ran on success")
+        expectEq(successResults.n, 5, "xpcall success return count")
+        expectEq(successResults[1], true, "xpcall success status")
+        expectEq(successResults[2], 1, "xpcall success first return")
+        expectEq(successResults[3], nil, "xpcall success nil slot")
+        expectEq(successResults[4], "x", "xpcall success third return")
+        expectEq(successResults[5], nil, "xpcall success trailing nil slot")
+
+        local forwarded = pack(xpcall(function(a, b, ...)
+            return a .. b, select("#", ...), ...
+        end, function() return "unexpected" end, "a", "b", "c", nil))
+        expectEq(forwarded.n, 5, "xpcall forwarded return count")
+        expectEq(forwarded[1], true, "xpcall forwarded status")
+        expectEq(forwarded[2], "ab", "xpcall forwarded first calculation")
+        expectEq(forwarded[3], 2, "xpcall forwarded vararg count")
+        expectEq(forwarded[4], "c", "xpcall forwarded first vararg")
+        expectEq(forwarded[5], nil, "xpcall forwarded nil vararg")
+
+        local okHandlerFail, handlerFailErr = xpcall(function()
+            error("origin-failure", 0)
+        end, function()
+            error("handler-failure", 0)
+        end)
+        expectEq(okHandlerFail, false, "xpcall handler error status")
+        expectType(handlerFailErr, "string", "xpcall handler error type")
+        expect(string.find(handlerFailErr, "error in error handling", 1, true) ~= nil,
+            "xpcall handler error text: " .. tostring(handlerFailErr))
+
+        local okHandlerTable, handlerTableErr = xpcall(function()
+            error(marker, 0)
+        end, function()
+            return marker
+        end)
+        expectEq(okHandlerTable, false, "xpcall handler table status")
+        expect(rawequal(handlerTableErr, marker), "xpcall handler returned table identity")
+    end)
+
+    check("getgenv and getrenv isolate globals while sharing the Roblox base environment", function()
+        local getgenv = need("getgenv")
+        local getrenv = need("getrenv")
+        local genv = getgenv()
+        local renv = getrenv()
+        expectType(genv, "table", "getgenv result")
+        expectType(renv, "table", "getrenv result")
+        expect(rawequal(genv, getgenv()), "getgenv is not stable")
+        expect(rawequal(renv, getrenv()), "getrenv is not stable")
+        expect(genv ~= renv, "getgenv and getrenv returned the same table")
+
+        local sharedNames = {
+            "print", "type", "pairs", "ipairs", "pcall", "xpcall", "select", "tostring",
+            "tonumber", "game", "workspace", "Instance", "Enum", "Vector3", "Vector2",
+            "CFrame", "UDim2", "Color3", "BrickColor", "Ray", "TweenInfo", "Random",
+            "debug", "task", "typeof", "DateTime",
+        }
+        for _, name in ipairs(sharedNames) do
+            local globalValue = rawget(genv, name)
+            local engineValue = rawget(renv, name)
+            expect(globalValue ~= nil, "getgenv missing base global " .. name)
+            expect(engineValue ~= nil, "getrenv missing base global " .. name)
+            expect(rawequal(globalValue, engineValue), "base global differs between envs: " .. name)
+        end
+
+        local sharedGlobals = rawget(genv, "_G")
+        expectType(sharedGlobals, "table", "genv _G table")
+        expect(rawequal(sharedGlobals, rawget(renv, "_G")), "renv _G differs from shared global table")
+        expect(sharedGlobals ~= genv, "genv _G aliases the executor env")
+        expect(sharedGlobals ~= renv, "genv _G aliases the game env")
+
+        local executorNames = {
+            "getgenv", "getrenv", "getgc", "filtergc", "getinstances", "getnilinstances",
+            "getscripts", "getrunningscripts", "getloadedmodules", "hookfunction",
+            "restorefunction", "newcclosure", "clonefunction", "iscclosure", "islclosure",
+            "isnewcclosure", "checkclosure", "checkcaller", "writefile", "readfile",
+            "appendfile", "listfiles", "makefolder", "isfile", "isfolder", "delfile",
+            "delfolder", "getfilesize", "getcustomasset", "loadfile", "dofile",
+            "identifyexecutor", "getexecutor", "getexecutorname", "gethwid", "request",
+            "http_request", "setclipboard", "getclipboard", "rconsoleprint", "rconsoleinput",
+            "keypress", "keyrelease", "setfpscap", "getfpscap", "getfflag", "setfflag",
+            "getfflagtype", "messagebox", "queue_on_teleport", "clearqueueonteleport",
+            "getrawmetatable", "setrawmetatable", "getnamecallmethod", "setnamecallmethod",
+            "hookmetamethod", "isfunctionhooked", "getcallbackvalue", "comparefunctions",
+            "getconnections", "firesignal", "replicatesignal", "getrenderproperty",
+            "setrenderproperty", "isrenderobj", "Drawing", "crypt", "shared", "getreg",
+            "getinstances", "getnilinstances", "getobjects", "getcallingscript",
+        }
+        for _, name in ipairs(executorNames) do
+            expect(rawget(genv, name) ~= nil, "executor env missing " .. name)
+            expectEq(rawget(renv, name), nil, "game env unexpectedly exposes " .. name)
+        end
+        expectType(rawget(genv, "getgenv"), "function", "getgenv function type")
+        expectType(rawget(genv, "Drawing"), "table", "Drawing table type")
+        expectType(rawget(genv, "crypt"), "table", "crypt table type")
+        expectType(rawget(genv, "shared"), "table", "shared table type")
+        expect(rawget(genv, "shared") ~= sharedGlobals, "shared aliases _G")
+
+        local genvKey = uniqueName("__Lumen_genv_probe")
+        local renvKey = uniqueName("__Lumen_renv_probe")
+        local sharedKey = uniqueName("__Lumen_G_probe")
+        local sharedTableKey = uniqueName("__Lumen_shared_probe")
+        deferCheckCleanup(function()
+            pcall(rawset, genv, genvKey, nil)
+            pcall(rawset, renv, renvKey, nil)
+            pcall(rawset, sharedGlobals, sharedKey, nil)
+            pcall(rawset, rawget(genv, "shared") or {}, sharedTableKey, nil)
+        end)
+
+        rawset(genv, genvKey, "genv-value")
+        expectEq(rawget(renv, genvKey), nil, "genv write leaked into renv")
+        expectEq(renv[genvKey], nil, "genv write visible through renv index")
+        rawset(renv, renvKey, "renv-value")
+        expectEq(rawget(genv, renvKey), nil, "renv write leaked into genv")
+        expectEq(rawget(genv, genvKey), "genv-value", "genv write lost after renv write")
+        expectEq(rawget(renv, renvKey), "renv-value", "renv write lost")
+
+        sharedGlobals[sharedKey] = "shared-value"
+        expectEq(renv._G[sharedKey], "shared-value", "_G write not visible across envs")
+        expectEq(genv._G[sharedKey], "shared-value", "_G write not visible on genv")
+        local sharedTable = rawget(genv, "shared")
+        sharedTable[sharedTableKey] = "shared-only"
+        expectEq(sharedGlobals[sharedTableKey], nil, "shared table write leaked into _G")
+        expectEq(rawget(renv, "shared"), nil, "shared table exposed in game env")
+
+        rawset(genv, genvKey, nil)
+        expectEq(rawget(renv, genvKey), nil, "cleanup genv key failure")
+    end)
+
 end
 
  
@@ -10943,6 +16505,163 @@ suiteRunners.suiteProxyWrapperDetection = function()
         expect(env[marker] == nil, "write to shared appeared in executor env")
         shared[marker] = nil
     end)
+    check("newcclosure and clonefunction wrappers differ in identity and classification", function()
+        local newcclosure = need("newcclosure")
+        local clonefunction = need("clonefunction")
+        local iscclosure = need("iscclosure")
+        local islclosure = need("islclosure")
+        local isnewcclosure = need("isnewcclosure")
+        local checkclosure = need("checkclosure")
+        local isexecutorclosure = need("isexecutorclosure")
+        local comparefunctions = need("comparefunctions")
+        local function impl(a, b)
+            return a * b, "orig"
+        end
+
+        local nc = newcclosure(impl)
+        local ncSecond = newcclosure(impl)
+        local cfLua = clonefunction(impl)
+        local cfC = clonefunction(type)
+        local ncOfNc = newcclosure(nc)
+        local cloneOfNc = clonefunction(nc)
+        local ncOfC = newcclosure(type)
+
+        expect(nc ~= impl, "newcclosure returned original Lua closure")
+        expect(nc ~= ncSecond, "two newcclosure calls returned the same wrapper")
+        expect(cfLua ~= impl, "clonefunction returned original Lua closure")
+        expect(cfLua ~= nc, "clonefunction returned the newcclosure wrapper")
+        expect(ncOfNc ~= nc, "newcclosure of newcclosure returned the same wrapper")
+        expect(cloneOfNc ~= nc, "clonefunction of newcclosure returned the same wrapper")
+        expect(ncOfC ~= type, "newcclosure of C function returned the original")
+
+        expect(iscclosure(nc), "newcclosure result not classified C")
+        expect(not islclosure(nc), "newcclosure result classified L")
+        expect(isnewcclosure(nc), "newcclosure result not classified newcclosure")
+        expect(checkclosure(nc), "newcclosure result failed checkclosure")
+        expect(isexecutorclosure(nc), "newcclosure result failed isexecutorclosure")
+
+        expect(not iscclosure(cfLua), "Lua clone classified C")
+        expect(islclosure(cfLua), "Lua clone not classified L")
+        expect(not isnewcclosure(cfLua), "Lua clone classified newcclosure")
+        expect(checkclosure(cfLua), "Lua clone failed checkclosure")
+        expect(isexecutorclosure(cfLua), "Lua clone failed isexecutorclosure")
+
+        expect(iscclosure(cfC), "C clone not classified C")
+        expect(not islclosure(cfC), "C clone classified L")
+        expect(not isnewcclosure(cfC), "C clone classified newcclosure")
+        expect(checkclosure(cfC), "C clone failed checkclosure")
+
+        expect(iscclosure(ncOfNc), "nested newcclosure not classified C")
+        expect(isnewcclosure(ncOfNc), "nested newcclosure lost classification")
+        expect(iscclosure(cloneOfNc), "clone of newcclosure not classified C")
+        expect(not isnewcclosure(cloneOfNc), "clone of newcclosure kept newcclosure classification")
+        expect(iscclosure(ncOfC), "newcclosure of C function not classified C")
+        expect(isnewcclosure(ncOfC), "newcclosure of C function lost classification")
+        expect(not islclosure(ncOfC), "newcclosure of C function classified L")
+
+        local product, label = nc(6, 7)
+        expectEq(product, 42, "newcclosure forwarded result")
+        expectEq(label, "orig", "newcclosure forwarded extra return")
+        expectEq(select("#", nc(2, 3)), 2, "newcclosure return count")
+        local cloneProduct, cloneLabel = cfLua(6, 7)
+        expectEq(cloneProduct, 42, "Lua clone forwarded result")
+        expectEq(cloneLabel, "orig", "Lua clone forwarded extra return")
+        expectEq(cfC(42), "number", "C clone call result")
+        local nestedProduct = ncOfNc(2, 5)
+        expectEq(nestedProduct, 10, "nested newcclosure result")
+        local cloneNcProduct = cloneOfNc(3, 4)
+        expectEq(cloneNcProduct, 12, "clone of newcclosure result")
+        expectEq(ncOfC(42), "number", "newcclosure of C function result")
+
+        expectEq(impl(2, 3), 6, "original Lua closure still works")
+        expectEq(select("#", impl(2, 3)), 2, "original return count unchanged")
+
+        expect(comparefunctions(nc, nc), "comparefunctions same wrapper false")
+        expect(not comparefunctions(nc, impl), "comparefunctions wrapper/original true")
+        expect(not comparefunctions(nc, cfLua), "comparefunctions newcclosure/clone true")
+        expect(not comparefunctions(cfLua, impl), "comparefunctions Lua clone/original true")
+        expect(not comparefunctions(impl, cfC), "comparefunctions Lua/C clone true")
+
+        local invalid = { 5, true, "function", {} }
+        for index, value in ipairs(invalid) do
+            expect(not pcall(newcclosure, value), "newcclosure accepted invalid #" .. index)
+            expect(not pcall(clonefunction, value), "clonefunction accepted invalid #" .. index)
+            expectEq(iscclosure(value), false, "iscclosure truthy for invalid #" .. index)
+            expectEq(islclosure(value), false, "islclosure truthy for invalid #" .. index)
+            expectEq(isnewcclosure(value), false, "isnewcclosure truthy for invalid #" .. index)
+            expectEq(checkclosure(value), false, "checkclosure truthy for invalid #" .. index)
+            expectEq(isexecutorclosure(value), false, "isexecutorclosure truthy for invalid #" .. index)
+            expectEq(comparefunctions(impl, value), false, "comparefunctions matched invalid #" .. index)
+        end
+        expect(not pcall(newcclosure, nil), "newcclosure accepted nil")
+        expect(not pcall(clonefunction, nil), "clonefunction accepted nil")
+        expectEq(iscclosure(nil), false, "iscclosure truthy for nil")
+        expectEq(islclosure(nil), false, "islclosure truthy for nil")
+        expectEq(isnewcclosure(nil), false, "isnewcclosure truthy for nil")
+        expectEq(checkclosure(nil), false, "checkclosure truthy for nil")
+        expectEq(isexecutorclosure(nil), false, "isexecutorclosure truthy for nil")
+    end)
+
+    check("closure predicates reject non-functions and stack hidden flags toggle independently", function()
+        local iscclosure = need("iscclosure")
+        local islclosure = need("islclosure")
+        local isnewcclosure = need("isnewcclosure")
+        local checkclosure = need("checkclosure")
+        local isfunctionhooked = need("isfunctionhooked")
+        local comparefunctions = need("comparefunctions")
+        local isstackhidden = need("isstackhidden")
+        local setstackhidden = need("setstackhidden")
+        local newcclosure = need("newcclosure")
+        local clonefunction = need("clonefunction")
+        local function base() return "base" end
+        local function other() return "other" end
+
+        for _, value in ipairs({ false, 0, 12, "fn", true, {} }) do
+            expectEq(isfunctionhooked(value), false, "isfunctionhooked truthy for non-function")
+            expectEq(isstackhidden(value), false, "isstackhidden truthy for non-function")
+        end
+        expectEq(iscclosure(base), false, "local Lua closure classified C")
+        expectEq(islclosure(base), true, "local Lua closure not classified L")
+        expectEq(isnewcclosure(base), false, "local Lua closure classified newcclosure")
+        expectEq(isfunctionhooked(base), false, "plain closure reported hooked")
+
+        expectEq(isstackhidden(base), false, "stack hidden default false")
+        expectEq(isstackhidden(other), false, "second function stack hidden default false")
+        expectEq(setstackhidden(base, true), nil, "setstackhidden true return")
+        expectEq(isstackhidden(base), true, "setstackhidden true enable")
+        expectEq(isstackhidden(other), false, "stack hidden leaked to unrelated function")
+        expectEq(setstackhidden(base, "yes"), nil, "setstackhidden truthy return")
+        expectEq(isstackhidden(base), true, "truthy value enable")
+        expectEq(setstackhidden(base, nil), nil, "setstackhidden nil return")
+        expectEq(isstackhidden(base), true, "nil state keeps hidden enabled")
+        expectEq(setstackhidden(base, 0), nil, "setstackhidden zero return")
+        expectEq(isstackhidden(base), true, "zero state keeps hidden enabled")
+        expectEq(setstackhidden(base, false), nil, "setstackhidden false return")
+        expectEq(isstackhidden(base), false, "setstackhidden false disables")
+        expectEq(setstackhidden(base, false), nil, "repeated setstackhidden false return")
+        expectEq(isstackhidden(base), false, "repeated disable stays false")
+
+        setstackhidden(base, true)
+        local nc = newcclosure(base)
+        local cf = clonefunction(base)
+        expectEq(isstackhidden(nc), false, "newcclosure inherited stack hidden flag")
+        expectEq(isstackhidden(cf), false, "clonefunction inherited stack hidden flag")
+        expectEq(isstackhidden(base), true, "clone creation cleared original stack hidden flag")
+        setstackhidden(nc, true)
+        expectEq(isstackhidden(nc), true, "wrapper stack hidden toggle")
+        expectEq(isstackhidden(base), true, "original flag unaffected by wrapper toggle")
+        setstackhidden(nc, false)
+        setstackhidden(base, false)
+        expectEq(isstackhidden(nc), false, "wrapper flag cleared")
+        expectEq(isstackhidden(base), false, "original flag cleared")
+
+        expect(comparefunctions(base, base), "comparefunctions same function false")
+        expect(not comparefunctions(base, other), "comparefunctions distinct closures true")
+        expectEq(comparefunctions(base, nc), false, "comparefunctions original/newcclosure true")
+        expectEq(comparefunctions(base, cf), false, "comparefunctions original/clone true")
+        expectEq(comparefunctions(nc, clonefunction(nc)), false, "comparefunctions newcclosure/clone true")
+    end)
+
 end
 
  
@@ -14176,6 +19895,140 @@ suiteRunners.suiteDebugLibrary = function()
         expect(stable >= 1, "no stable debug library members observed")
         return fmt("stable=%d", stable)
     end)
+    check("debug.getinfo distinguishes Lua and C closures across masks and levels", function()
+        local lib = getDebugLib()
+        if type(lib) ~= "table" or type(lib.getinfo) ~= "function" then
+            skip("debug.getinfo is not available")
+        end
+        local function sample(a, b, ...)
+            return a + b
+        end
+
+        local info = lib.getinfo(sample)
+        expectType(info, "table", "debug.getinfo(sample)")
+        expectType(info.source, "string", "getinfo source")
+        expectType(info.short_src, "string", "getinfo short_src")
+        expectEq(info.short_src, (string.gsub(info.source, "^@", "")), "getinfo short_src derivation")
+        expectEq(info.what, "Lua", "getinfo Lua classification")
+        expectEq(info.currentline, -1, "getinfo function currentline")
+        expectType(info.linedefined, "number", "getinfo linedefined")
+        expect(info.linedefined > 0, "getinfo Lua linedefined is positive")
+        expectEq(info.lastlinedefined, info.linedefined, "getinfo Lua lastlinedefined")
+        expectEq(info.nups, 0, "getinfo nups")
+        expectEq(info.numparams, 2, "getinfo numparams")
+        expectEq(info.is_vararg, true, "getinfo is_vararg")
+        expectEq(info.func, sample, "getinfo func identity")
+        expectType(info.activelines, "table", "getinfo activelines")
+        expectEq(info.activelines[info.linedefined], true, "getinfo activelines includes definition line")
+
+        local sourceOnly = lib.getinfo(sample, "s")
+        expectType(sourceOnly, "table", "getinfo with s mask")
+        expectEq(sourceOnly.source, info.source, "getinfo s mask source")
+        expectEq(sourceOnly.func, nil, "getinfo s mask omits func")
+        expectEq(sourceOnly.activelines, nil, "getinfo s mask omits activelines")
+
+        local funcOnly = lib.getinfo(sample, "f")
+        expectEq(funcOnly.func, sample, "getinfo f mask includes func")
+        expectEq(funcOnly.activelines, nil, "getinfo f mask omits activelines")
+        expectEq(funcOnly.what, "Lua", "getinfo f mask retains classification")
+
+        local linesOnly = lib.getinfo(sample, "L")
+        expectType(linesOnly.activelines, "table", "getinfo L mask activelines")
+        expectEq(linesOnly.activelines[linesOnly.linedefined], true, "getinfo L mask line entry")
+        expectEq(linesOnly.func, nil, "getinfo L mask omits func")
+
+        local repeated = lib.getinfo(sample)
+        expect(repeated ~= info, "debug.getinfo returned the same table on repeated calls")
+        expectEq(repeated.source, info.source, "repeated getinfo source stable")
+        expectEq(repeated.linedefined, info.linedefined, "repeated getinfo line stable")
+
+        local cfunc = print
+        local cInfo = lib.getinfo(cfunc)
+        expectType(cInfo, "table", "debug.getinfo(print)")
+        expectEq(cInfo.what, "C", "getinfo C classification")
+        expectEq(cInfo.source, "[C]", "getinfo C source")
+        expectEq(cInfo.short_src, "[C]", "getinfo C short_src")
+        expectEq(cInfo.currentline, -1, "getinfo C currentline")
+        expectEq(cInfo.linedefined, -1, "getinfo C linedefined")
+        expectEq(cInfo.lastlinedefined, -1, "getinfo C lastlinedefined")
+        expectEq(cInfo.nups, 0, "getinfo C nups")
+        expectEq(cInfo.numparams, 0, "getinfo C numparams")
+        expectEq(cInfo.is_vararg, true, "getinfo C is_vararg")
+        expectEq(cInfo.func, cfunc, "getinfo C func identity")
+        expectType(cInfo.activelines, "table", "getinfo C activelines")
+        expectEq(next(cInfo.activelines), nil, "getinfo C activelines is empty")
+        expectEq(lib.getinfo(cfunc, "s").func, nil, "getinfo C s mask omits func")
+        expectEq(lib.getinfo(cfunc, "f").func, cfunc, "getinfo C f mask includes func")
+
+        local levelInfo = lib.getinfo(1)
+        expectType(levelInfo, "table", "debug.getinfo(level 1)")
+        expectEq(levelInfo.what, "Lua", "level info Lua classification")
+        expectType(levelInfo.source, "string", "level info source")
+        expect(#levelInfo.source > 0, "level info source is non-empty")
+        expectType(levelInfo.currentline, "number", "level info currentline")
+        expect(levelInfo.currentline > 0, "level info currentline is positive")
+        expectType(levelInfo.func, "function", "level info func")
+        expectType(levelInfo.activelines, "table", "level info activelines")
+        expectEq(lib.getinfo(1, "s").func, nil, "level info s mask omits func")
+
+        local invalidLevels = { 0, -1, 0 / 0, math.huge, 99 }
+        for _, level in ipairs(invalidLevels) do
+            local ok = pcall(lib.getinfo, level)
+            expect(not ok, "debug.getinfo accepted invalid level " .. tostring(level))
+        end
+        local invalidTargets = { false, "not a function", {} }
+        for _, target in ipairs(invalidTargets) do
+            local ok = pcall(lib.getinfo, target, "s")
+            expect(not ok, "debug.getinfo accepted invalid target " .. tostring(target))
+        end
+        expect(not pcall(lib.getinfo, nil, "s"), "debug.getinfo accepted nil target")
+        expect(not pcall(lib.getinfo, sample, 5), "debug.getinfo accepted numeric mask")
+        expect(not pcall(lib.getinfo, sample, {}), "debug.getinfo accepted table mask")
+    end)
+
+    check("debug.traceback preserves non-string messages and includes stack frames", function()
+        local lib = getDebugLib()
+        if type(lib) ~= "table" or type(lib.traceback) ~= "function" then
+            skip("debug.traceback is not available")
+        end
+        local function frameProbe()
+            return lib.traceback("frame-marker")
+        end
+        local trace = frameProbe()
+        expectType(trace, "string", "traceback type")
+        expect(string.find(trace, "frame-marker", 1, true) ~= nil, "traceback keeps the message")
+        expect(string.find(trace, "\n", 1, true) ~= nil, "traceback contains a newline")
+        expect(string.find(trace, "frameProbe", 1, true) ~= nil, "traceback names the calling function")
+
+        local numericTrace = lib.traceback(123)
+        expectType(numericTrace, "string", "numeric traceback message type")
+        expect(string.find(numericTrace, "123", 1, true) ~= nil, "numeric traceback message")
+        expect(string.find(numericTrace, "\n", 1, true) ~= nil, "numeric traceback includes frames")
+        local okBoolean = pcall(lib.traceback, true)
+        expect(not okBoolean, "debug.traceback accepted a boolean message")
+        local okTable = pcall(lib.traceback, {})
+        expect(not okTable, "debug.traceback accepted a table message")
+        local empty = lib.traceback()
+        expectType(empty, "string", "traceback without arguments type")
+        expect(#empty > 0, "traceback without arguments is non-empty")
+
+        local leveled = lib.traceback("level-marker", 1)
+        expectType(leveled, "string", "leveled traceback type")
+        expect(string.find(leveled, "level-marker", 1, true) ~= nil, "leveled traceback keeps the message")
+        local okBadLevel = pcall(lib.traceback, "msg", "not a level")
+        expect(not okBadLevel, "debug.traceback accepted a string level")
+
+        local handled, caught = xpcall(function()
+            error("handler-boom", 0)
+        end, function(err)
+            return lib.traceback(tostring(err), 2)
+        end)
+        expectEq(handled, false, "xpcall status for failing call")
+        expectType(caught, "string", "traceback from xpcall handler")
+        expect(string.find(caught, "handler-boom", 1, true) ~= nil, "xpcall traceback keeps error text")
+        expect(string.find(caught, "\n", 1, true) ~= nil, "xpcall traceback contains frame lines")
+    end)
+
 end
 
  
@@ -14538,6 +20391,948 @@ suiteRunners.suiteClientSurface = function()
         expect(okCount >= 1, "neither BillboardGui nor SurfaceGui accepted a Frame")
         return fmt("ok=%d", okCount)
     end)
+    check("Camera viewport size is read-only and projection responds to FOV, pose, and validation", function()
+        local workspace = getService("Workspace")
+        local camera = workspace.CurrentCamera
+        if camera == nil then skip("Workspace.CurrentCamera is unavailable") end
+        local originalCFrame = camera.CFrame
+        local originalFov = camera.FieldOfView
+        deferCheckCleanup(function()
+            pcall(function() camera.CFrame = originalCFrame end)
+            pcall(function() camera.FieldOfView = originalFov end)
+        end)
+
+        local viewport = camera.ViewportSize
+        expectEq(typeof(viewport), "Vector2", "Camera ViewportSize typeof")
+        expectEq(viewport.X, 1920, "Camera ViewportSize X")
+        expectEq(viewport.Y, 1080, "Camera ViewportSize Y")
+        local okViewport, viewportErr = pcall(function()
+            camera.ViewportSize = Vector2.new(1280, 720)
+        end)
+        expect(not okViewport, "Camera.ViewportSize write succeeded")
+        expect(type(viewportErr) == "string" and string.find(viewportErr, "read only", 1, true) ~= nil,
+            "ViewportSize read-only error text: " .. tostring(viewportErr))
+        expectEq(camera.ViewportSize.X, 1920, "ViewportSize X changed after failed write")
+        expectEq(camera.ViewportSize.Y, 1080, "ViewportSize Y changed after failed write")
+
+        camera.CFrame = CFrame.new(0, 0, 0)
+        camera.FieldOfView = 70
+        local focal70 = 540 / math.tan(math.rad(70) / 2)
+
+        local center = camera:WorldToViewportPoint(Vector3.new(0, 0, -10))
+        expectEq(typeof(center), "Vector3", "WorldToViewportPoint typeof")
+        expectNear(center.X, 960, 1e-9, "center projection X")
+        expectNear(center.Y, 540, 1e-9, "center projection Y")
+        expectNear(center.Z, 10, 1e-9, "center projection depth")
+        local screenCenter = camera:WorldToScreenPoint(Vector3.new(0, 0, -10))
+        expectNear(screenCenter.X, center.X, 1e-9, "WorldToScreenPoint X agreement")
+        expectNear(screenCenter.Y, center.Y, 1e-9, "WorldToScreenPoint Y agreement")
+        expectNear(screenCenter.Z, center.Z, 1e-9, "WorldToScreenPoint depth agreement")
+
+        local offCenter = camera:WorldToViewportPoint(Vector3.new(1, -1, -10))
+        expectNear(offCenter.X, 960 + focal70 / 10, 1e-9, "off-center projection X")
+        expectNear(offCenter.Y, 540 + focal70 / 10, 1e-9, "off-center projection Y")
+        expectNear(offCenter.Z, 10, 1e-9, "off-center projection depth")
+        local nearCamera = camera:WorldToViewportPoint(Vector3.new(0, 0, 0))
+        expectNear(nearCamera.Z, 1e-9, 1e-12, "zero depth clamped")
+        expectNear(nearCamera.X, 960, 1e-9, "zero depth projection X")
+        expectNear(nearCamera.Y, 540, 1e-9, "zero depth projection Y")
+
+        camera.FieldOfView = 90
+        local wide = camera:WorldToViewportPoint(Vector3.new(1, 0, -2))
+        expectNear(wide.X, 1230, 1e-9, "FOV 90 projection X")
+        expectNear(wide.Y, 540, 1e-9, "FOV 90 projection Y")
+        expectNear(wide.Z, 2, 1e-9, "FOV 90 depth")
+
+        local fallbackFovs = { 0, -10, 180, 270, 0 / 0 }
+        for index, fov in ipairs(fallbackFovs) do
+            camera.FieldOfView = fov
+            local projected = camera:WorldToViewportPoint(Vector3.new(1, 0, -10))
+            expectNear(projected.X, 960 + focal70 / 10, 1e-9, "fallback FOV projection X #" .. index)
+            expectNear(projected.Z, 10, 1e-9, "fallback FOV depth #" .. index)
+        end
+        camera.FieldOfView = 70
+
+        local moved = CFrame.new(10, 20, 30) * CFrame.Angles(0, math.pi / 2, 0)
+        camera.CFrame = moved
+        local worldPoint = moved:PointToWorldSpace(Vector3.new(2, 3, -10))
+        local movedProjected = camera:WorldToViewportPoint(worldPoint)
+        expectNear(movedProjected.X, 960 + 2 * focal70 / 10, 1e-6, "moved camera projection X")
+        expectNear(movedProjected.Y, 540 - 3 * focal70 / 10, 1e-6, "moved camera projection Y")
+        expectNear(movedProjected.Z, 10, 1e-6, "moved camera projection depth")
+
+        local centerRay = camera:ViewportPointToRay(960, 540)
+        expectEq(typeof(centerRay), "Ray", "ViewportPointToRay typeof")
+        expectNear(centerRay.Origin.X, 10, 1e-9, "center ray origin X")
+        expectNear(centerRay.Origin.Y, 20, 1e-9, "center ray origin Y")
+        expectNear(centerRay.Origin.Z, 30, 1e-9, "center ray origin Z")
+        expectNear(centerRay.Direction.Magnitude, 1, 1e-9, "center ray unit direction")
+        local expectedDirection = moved:VectorToWorldSpace(Vector3.new(0, 0, -1))
+        expectNear(centerRay.Direction:Dot(expectedDirection), 1, 1e-9, "center ray direction alignment")
+
+        local depthRay = camera:ViewportPointToRay(960, 540, 5)
+        expectNear(depthRay.Origin.X, centerRay.Origin.X + centerRay.Direction.X * 5, 1e-9,
+            "depth ray origin X")
+        expectNear(depthRay.Origin.Y, centerRay.Origin.Y + centerRay.Direction.Y * 5, 1e-9,
+            "depth ray origin Y")
+        expectNear(depthRay.Origin.Z, centerRay.Origin.Z + centerRay.Direction.Z * 5, 1e-9,
+            "depth ray origin Z")
+        expectNear(depthRay.Direction:Dot(centerRay.Direction), 1, 1e-9, "depth ray direction unchanged")
+        local zeroDepthRay = camera:ViewportPointToRay(960, 540, 0)
+        expectNear(zeroDepthRay.Origin.X, centerRay.Origin.X, 1e-9, "zero depth ray origin X")
+        expectNear(zeroDepthRay.Origin.Z, centerRay.Origin.Z, 1e-9, "zero depth ray origin Z")
+
+        local cornerRay = camera:ViewportPointToRay(0, 0)
+        expectNear(cornerRay.Direction.Magnitude, 1, 1e-9, "corner ray unit direction")
+        local cornerExpected = camera.CFrame:VectorToWorldSpace(
+            Vector3.new(-960 / focal70, 540 / focal70, -1).Unit)
+        expectNear(cornerRay.Direction:Dot(cornerExpected), 1, 1e-9, "corner ray direction alignment")
+
+        local anyWorld = moved:PointToWorldSpace(Vector3.new(1.5, -2.5, -8))
+        local projectedAny = camera:WorldToViewportPoint(anyWorld)
+        local roundRay = camera:ViewportPointToRay(projectedAny.X, projectedAny.Y)
+        local toPoint = (anyWorld - moved.Position).Unit
+        expectNear(roundRay.Direction:Dot(toPoint), 1, 1e-6, "projected point ray alignment")
+
+        camera.CFrame = CFrame.new(0, 0, 0)
+        camera.FieldOfView = 70
+        local identityRay = camera:ViewportPointToRay(960, 540)
+        expectNear(identityRay.Origin.X, 0, 1e-9, "identity ray origin X")
+        expectNear(identityRay.Origin.Y, 0, 1e-9, "identity ray origin Y")
+        expectNear(identityRay.Origin.Z, 0, 1e-9, "identity ray origin Z")
+        expectNear(identityRay.Direction.X, 0, 1e-9, "identity ray direction X")
+        expectNear(identityRay.Direction.Y, 0, 1e-9, "identity ray direction Y")
+        expectNear(identityRay.Direction.Z, -1, 1e-9, "identity ray direction Z")
+        local sideRay = camera:ViewportPointToRay(960 + focal70, 540)
+        expectNear(sideRay.Direction.X, math.sqrt(0.5), 1e-9, "side ray direction X")
+        expectNear(sideRay.Direction.Z, -math.sqrt(0.5), 1e-9, "side ray direction Z")
+
+        local invalidPoints = { 5, "point", {}, true }
+        for index, point in ipairs(invalidPoints) do
+            expect(not pcall(function() return camera:WorldToViewportPoint(point) end),
+                "WorldToViewportPoint accepted invalid point #" .. index)
+        end
+        expect(not pcall(function() return camera:WorldToViewportPoint(nil) end),
+            "WorldToViewportPoint accepted nil")
+        expect(not pcall(function() return camera:WorldToScreenPoint(5) end),
+            "WorldToScreenPoint accepted number")
+        expect(not pcall(function() return camera:ViewportPointToRay("x", 5) end),
+            "ViewportPointToRay accepted string x")
+        expect(not pcall(function() return camera:ViewportPointToRay(5, nil) end),
+            "ViewportPointToRay accepted nil y")
+        expect(not pcall(function() return camera:ViewportPointToRay(0 / 0, 5) end),
+            "ViewportPointToRay accepted NaN x")
+        expect(not pcall(function() return camera:ViewportPointToRay(5, 0 / 0) end),
+            "ViewportPointToRay accepted NaN y")
+        expect(not pcall(function() return camera:ViewportPointToRay(5, 5, "depth") end),
+            "ViewportPointToRay accepted string depth")
+        expect(not pcall(function() return camera:ViewportPointToRay(5, 5, 0 / 0) end),
+            "ViewportPointToRay accepted NaN depth")
+        expect(pcall(function() return camera:ViewportPointToRay(5, 5, nil) end),
+            "ViewportPointToRay rejected nil depth")
+    end)
+
+    check("GuiObject AbsoluteSize and AbsolutePosition follow anchors, parent layout, and resize", function()
+        local InstanceLib = need("Instance")
+        local frame = trackInstance(InstanceLib.new("Frame"))
+        local parentFrame = trackInstance(InstanceLib.new("Frame"))
+        local childFrame = trackInstance(InstanceLib.new("Frame"))
+        local grandchild = trackInstance(InstanceLib.new("Frame"))
+        local screenGui = trackInstance(InstanceLib.new("ScreenGui"))
+        local orphan = trackInstance(InstanceLib.new("Frame"))
+        deferCheckCleanup(function()
+            pcall(function() screenGui:Destroy() end)
+            pcall(function() parentFrame:Destroy() end)
+            pcall(function() childFrame:Destroy() end)
+            pcall(function() grandchild:Destroy() end)
+            pcall(function() frame:Destroy() end)
+            pcall(function() orphan:Destroy() end)
+        end)
+
+        expectEq(frame.AbsoluteSize, Vector2.new(0, 0), "default AbsoluteSize")
+        expectEq(frame.AbsolutePosition, Vector2.new(0, 0), "default AbsolutePosition")
+
+        frame.Size = UDim2.new(0.5, 10, 0.25, -20)
+        frame.Position = UDim2.new(0.25, 5, 0.5, -10)
+        frame.AnchorPoint = Vector2.new(0, 0)
+        expectEq(frame.AbsoluteSize, Vector2.new(970, 250), "fractional frame AbsoluteSize")
+        expectEq(frame.AbsolutePosition, Vector2.new(485, 530), "fractional frame AbsolutePosition")
+        frame.AnchorPoint = Vector2.new(0.5, 0.25)
+        expectEq(frame.AbsolutePosition, Vector2.new(0, 467.5), "anchored frame AbsolutePosition")
+        frame.AnchorPoint = Vector2.new(1, 1)
+        expectEq(frame.AbsolutePosition, Vector2.new(-485, 280), "bottom-right anchored AbsolutePosition")
+        frame.AnchorPoint = Vector2.new(0.5, 0.5)
+        frame.Size = UDim2.new(0, 320, 0, 200)
+        frame.Position = UDim2.new(0, 100, 0, 50)
+        expectEq(frame.AbsoluteSize, Vector2.new(320, 200), "fixed frame AbsoluteSize")
+        expectEq(frame.AbsolutePosition, Vector2.new(-60, -50), "fixed anchored AbsolutePosition")
+
+        parentFrame.Size = UDim2.new(0.25, 0, 0.5, 0)
+        parentFrame.Position = UDim2.new(0.1, 30, 0.2, -15)
+        parentFrame.AnchorPoint = Vector2.new(0, 0)
+        expectEq(parentFrame.AbsoluteSize, Vector2.new(480, 540), "parent AbsoluteSize")
+        expectEq(parentFrame.AbsolutePosition, Vector2.new(222, 201), "parent AbsolutePosition")
+
+        childFrame.Size = UDim2.new(0.5, 20, 0.5, -10)
+        childFrame.Position = UDim2.new(0.25, 4, 0.5, 8)
+        childFrame.AnchorPoint = Vector2.new(0, 0)
+        childFrame.Parent = parentFrame
+        expectEq(childFrame.AbsoluteSize, Vector2.new(260, 260), "child AbsoluteSize")
+        expectEq(childFrame.AbsolutePosition, Vector2.new(346, 479), "child AbsolutePosition")
+
+        grandchild.Size = UDim2.new(0.5, 0, 0, 40)
+        grandchild.Position = UDim2.new(0, 10, 1, -40)
+        grandchild.AnchorPoint = Vector2.new(0, 0)
+        grandchild.Parent = childFrame
+        expectEq(grandchild.AbsoluteSize, Vector2.new(130, 40), "grandchild AbsoluteSize")
+        expectEq(grandchild.AbsolutePosition, Vector2.new(356, 699), "grandchild AbsolutePosition")
+
+        childFrame.AnchorPoint = Vector2.new(0.5, 0.5)
+        expectEq(childFrame.AbsolutePosition, Vector2.new(216, 349), "anchored child AbsolutePosition")
+        expectEq(grandchild.AbsolutePosition, Vector2.new(226, 569), "grandchild follows child anchor")
+        grandchild.Size = UDim2.new(0.5, 0, 0, 40)
+        grandchild.Position = UDim2.new(0, 10, 1, -40)
+        expectEq(grandchild.AbsoluteSize, Vector2.new(130, 40), "grandchild recursive AbsoluteSize")
+        expectEq(grandchild.AbsolutePosition, Vector2.new(226, 569), "grandchild recursive AbsolutePosition")
+
+        parentFrame.Size = UDim2.new(0.5, 100, 0.5, 100)
+        parentFrame.Position = UDim2.new(0.1, 50, 0.2, 0)
+        expectEq(parentFrame.AbsoluteSize, Vector2.new(1060, 640), "resized parent AbsoluteSize")
+        expectEq(parentFrame.AbsolutePosition, Vector2.new(242, 216), "moved parent AbsolutePosition")
+        expectEq(childFrame.AbsoluteSize, Vector2.new(550, 310), "child AbsoluteSize after parent resize")
+        expectEq(childFrame.AbsolutePosition, Vector2.new(236, 389), "child AbsolutePosition after parent resize")
+        expectEq(grandchild.AbsoluteSize, Vector2.new(275, 40), "grandchild AbsoluteSize after resize")
+        expectEq(grandchild.AbsolutePosition, Vector2.new(246, 659), "grandchild AbsolutePosition after resize")
+
+        parentFrame.AnchorPoint = Vector2.new(0.25, 0.5)
+        expectEq(parentFrame.AbsolutePosition, Vector2.new(-23, -104), "anchored parent AbsolutePosition")
+        expectEq(childFrame.AbsolutePosition, Vector2.new(-29, 69), "child follows parent anchor")
+        expectEq(grandchild.AbsolutePosition, Vector2.new(-19, 339), "grandchild follows parent anchor")
+
+        local okAbsSize, absSizeErr = pcall(function()
+            frame.AbsoluteSize = Vector2.new(1, 1)
+        end)
+        expect(not okAbsSize, "AbsoluteSize write succeeded")
+        expect(type(absSizeErr) == "string" and string.find(absSizeErr, "read only", 1, true) ~= nil,
+            "AbsoluteSize read-only error: " .. tostring(absSizeErr))
+        local okAbsPos, absPosErr = pcall(function()
+            frame.AbsolutePosition = Vector2.new(1, 1)
+        end)
+        expect(not okAbsPos, "AbsolutePosition write succeeded")
+        expect(type(absPosErr) == "string" and string.find(absPosErr, "read only", 1, true) ~= nil,
+            "AbsolutePosition read-only error: " .. tostring(absPosErr))
+        expectEq(frame.AbsoluteSize, Vector2.new(320, 200), "AbsoluteSize preserved after failed write")
+        expectEq(frame.AbsolutePosition, Vector2.new(-60, -50), "AbsolutePosition preserved after failed write")
+
+        orphan.Size = UDim2.new(1, 0, 1, 0)
+        orphan.Position = UDim2.new(0, 0, 0, 0)
+        orphan.AnchorPoint = Vector2.new(0, 0)
+        orphan.Parent = screenGui
+        expectEq(orphan.AbsoluteSize, Vector2.new(1920, 1080), "ScreenGui child AbsoluteSize")
+        expectEq(orphan.AbsolutePosition, Vector2.new(0, 0), "ScreenGui child AbsolutePosition")
+        orphan.Size = UDim2.new(0, 150, 0, 90)
+        orphan.Position = UDim2.new(0.5, 5, 0.5, -5)
+        expectEq(orphan.AbsoluteSize, Vector2.new(150, 90), "ScreenGui fixed AbsoluteSize")
+        expectEq(orphan.AbsolutePosition, Vector2.new(965, 535), "ScreenGui fixed AbsolutePosition")
+    end)
+
+    check("TextService GetTextSize computes line metrics, wrapping, and rejects invalid inputs", function()
+        local textService = getService("TextService")
+        local font = Font.new("rbxasset://fonts/families/SourceSansPro.json")
+
+        local basic = textService:GetTextSize("abc", 10, font, Vector2.new(1000, 1000))
+        expectEq(typeof(basic), "Vector2", "GetTextSize typeof")
+        expectNear(basic.X, 18, 1e-9, "abc width")
+        expectNear(basic.Y, 12, 1e-9, "abc height")
+        expectEq(select("#", textService:GetTextSize("abc", 10, font, Vector2.new(1000, 1000))), 1,
+            "GetTextSize return count")
+
+        local empty = textService:GetTextSize("", 10, nil, Vector2.new(1000, 1000))
+        expectNear(empty.X, 0, 1e-9, "empty text width")
+        expectNear(empty.Y, 12, 1e-9, "empty text one line height")
+
+        local multi = textService:GetTextSize("abcd\nef\n", 10, nil, Vector2.new(1000, 1000))
+        expectNear(multi.X, 24, 1e-9, "multi-line width")
+        expectNear(multi.Y, 36, 1e-9, "multi-line height includes trailing empty line")
+
+        local onlyNewline = textService:GetTextSize("\n", 10, nil, Vector2.new(1000, 1000))
+        expectNear(onlyNewline.X, 0, 1e-9, "single newline width")
+        expectNear(onlyNewline.Y, 24, 1e-9, "single newline two lines")
+
+        local doubled = textService:GetTextSize("hello", 20, nil, Vector2.new(1000, 1000))
+        expectNear(doubled.X, 60, 1e-9, "font size 20 width")
+        expectNear(doubled.Y, 24, 1e-9, "font size 20 height")
+        local huge = textService:GetTextSize("hello", 10, nil, Vector2.new(1000, 1))
+        expectNear(huge.Y, 12, 1e-9, "frame height ignored")
+
+        local wrapped = textService:GetTextSize("abcde", 10, nil, Vector2.new(12, 1000))
+        expectNear(wrapped.X, 12, 1e-9, "wrapped width")
+        expectNear(wrapped.Y, 36, 1e-9, "wrapped height for 2 chars per line")
+        local exactPair = textService:GetTextSize("ab", 10, nil, Vector2.new(12, 1000))
+        expectNear(exactPair.X, 12, 1e-9, "exact pair width")
+        expectNear(exactPair.Y, 12, 1e-9, "exact pair one line")
+        local single = textService:GetTextSize("a", 10, nil, Vector2.new(12, 1000))
+        expectNear(single.X, 6, 1e-9, "single char width")
+        expectNear(single.Y, 12, 1e-9, "single char height")
+        local narrow = textService:GetTextSize("abc", 10, nil, Vector2.new(11, 1000))
+        expectNear(narrow.X, 6, 1e-9, "narrow width")
+        expectNear(narrow.Y, 36, 1e-9, "narrow height one char per line")
+        local exactChar = textService:GetTextSize("abc", 10, nil, Vector2.new(6, 1000))
+        expectNear(exactChar.X, 6, 1e-9, "exact char width")
+        expectNear(exactChar.Y, 36, 1e-9, "exact char height")
+        local fractional = textService:GetTextSize("abc", 10, nil, Vector2.new(17.9, 1000))
+        expectNear(fractional.X, 12, 1e-9, "fractional frame width")
+        expectNear(fractional.Y, 24, 1e-9, "fractional frame height")
+
+        local zeroWidth = textService:GetTextSize("abcde", 10, nil, Vector2.new(0, 1000))
+        expectNear(zeroWidth.X, 30, 1e-9, "zero width no wrap width")
+        expectNear(zeroWidth.Y, 12, 1e-9, "zero width single line")
+        local negativeWidth = textService:GetTextSize("abcde", 10, nil, Vector2.new(-50, 1000))
+        expectNear(negativeWidth.X, 30, 1e-9, "negative width no wrap width")
+        expectNear(negativeWidth.Y, 12, 1e-9, "negative width single line")
+
+        local newlineWrap = textService:GetTextSize("abcd\nef", 10, nil, Vector2.new(12, 1000))
+        expectNear(newlineWrap.X, 12, 1e-9, "wrapped multi-line width")
+        expectNear(newlineWrap.Y, 36, 1e-9, "wrapped multi-line height: 2 + 1 lines")
+
+        local invalidTexts = { 5, true, {}, function() end }
+        for index, value in ipairs(invalidTexts) do
+            expect(not pcall(function() return textService:GetTextSize(value, 10, nil, Vector2.new(100, 100)) end),
+                "GetTextSize accepted invalid text #" .. index)
+        end
+        expect(not pcall(function() return textService:GetTextSize(nil, 10, nil, Vector2.new(100, 100)) end),
+            "GetTextSize accepted nil text")
+
+        local invalidSizes = { 0, -1, 0 / 0, math.huge, -math.huge, "10", {}, true }
+        for index, value in ipairs(invalidSizes) do
+            expect(not pcall(function() return textService:GetTextSize("abc", value, nil, Vector2.new(100, 100)) end),
+                "GetTextSize accepted invalid fontSize #" .. index)
+        end
+        expect(not pcall(function() return textService:GetTextSize("abc", nil, nil, Vector2.new(100, 100)) end),
+            "GetTextSize accepted nil fontSize")
+
+        local invalidFonts = { 5, "font", {}, true }
+        for index, value in ipairs(invalidFonts) do
+            expect(not pcall(function() return textService:GetTextSize("abc", 10, value, Vector2.new(100, 100)) end),
+                "GetTextSize accepted invalid font #" .. index)
+        end
+
+        local invalidFrames = { 5, "frame", {}, true }
+        for index, value in ipairs(invalidFrames) do
+            expect(not pcall(function() return textService:GetTextSize("abc", 10, nil, value) end),
+                "GetTextSize accepted invalid frameSize #" .. index)
+        end
+        expect(not pcall(function() return textService:GetTextSize("abc", 10, nil, nil) end),
+            "GetTextSize accepted nil frameSize")
+        expectNear(textService:GetTextSize("abc", 10, font, Vector2.new(1000, 1000)).X, 18, 1e-9,
+            "failed calls altered later GetTextSize result")
+    end)
+
+    check("ScreenGui Enabled and Frame Visible defaults emit Changed signals only on real changes", function()
+        local InstanceLib = need("Instance")
+        local screenGui = trackInstance(InstanceLib.new("ScreenGui"))
+        screenGui.Name = uniqueName("__Lumen_gui_defaults")
+        local frame = trackInstance(InstanceLib.new("Frame"))
+        frame.Name = uniqueName("__Lumen_gui_frame")
+        frame.Parent = screenGui
+        deferCheckCleanup(function()
+            pcall(function() screenGui:Destroy() end)
+            pcall(function() frame:Destroy() end)
+        end)
+
+        expectEq(screenGui.Enabled, true, "ScreenGui Enabled default")
+        expectEq(frame.Visible, false, "Frame Visible default")
+        expectEq(typeof(frame:GetPropertyChangedSignal("Visible")), "RBXScriptSignal", "Visible changed signal type")
+        expect(rawequal(screenGui:GetPropertyChangedSignal("Enabled"), screenGui:GetPropertyChangedSignal("Enabled")),
+            "GetPropertyChangedSignal did not return a stable Enabled signal")
+
+        local function pack(...)
+            return { n = select("#", ...), ... }
+        end
+        local guiChanged, guiEnabledChanged = {}, {}
+        local frameChanged, frameVisibleChanged = {}, {}
+        local guiDestroying = 0
+        local connections = {
+            screenGui.Changed:Connect(function(...)
+                guiChanged[#guiChanged + 1] = pack(...)
+            end),
+            screenGui:GetPropertyChangedSignal("Enabled"):Connect(function(...)
+                guiEnabledChanged[#guiEnabledChanged + 1] = pack(...)
+            end),
+            frame.Changed:Connect(function(...)
+                frameChanged[#frameChanged + 1] = pack(...)
+            end),
+            frame:GetPropertyChangedSignal("Visible"):Connect(function(...)
+                frameVisibleChanged[#frameVisibleChanged + 1] = pack(...)
+            end),
+            screenGui.Destroying:Connect(function()
+                guiDestroying = guiDestroying + 1
+            end),
+        }
+        deferCheckCleanup(function()
+            for _, connection in ipairs(connections) do pcall(function() connection:Disconnect() end) end
+        end)
+
+        screenGui.Enabled = false
+        expectEq(screenGui.Enabled, false, "ScreenGui Enabled assignment false")
+        expectEq(#guiChanged, 1, "Enabled false Changed count")
+        expectEq(guiChanged[1].n, 1, "Changed Enabled arg count")
+        expectEq(guiChanged[1][1], "Enabled", "Changed Enabled arg")
+        expectEq(#guiEnabledChanged, 1, "Enabled-specific signal count")
+        expectEq(guiEnabledChanged[1].n, 0, "Enabled-specific signal argument count")
+
+        screenGui.Enabled = false
+        expectEq(#guiChanged, 1, "same Enabled value fired Changed")
+        expectEq(#guiEnabledChanged, 1, "same Enabled value fired property signal")
+        expectEq(#frameChanged, 0, "ScreenGui change fired Frame Changed")
+
+        screenGui.Enabled = true
+        expectEq(screenGui.Enabled, true, "ScreenGui Enabled assignment true")
+        expectEq(#guiChanged, 2, "Enabled true Changed count")
+        expectEq(guiChanged[2][1], "Enabled", "second Changed Enabled arg")
+        expectEq(#guiEnabledChanged, 2, "Enabled-specific signal second count")
+        screenGui.Enabled = true
+        expectEq(#guiChanged, 2, "repeated same Enabled true fired Changed")
+
+        frame.Visible = true
+        expectEq(frame.Visible, true, "Frame Visible assignment true")
+        expectEq(#frameChanged, 1, "Visible true Changed count")
+        expectEq(frameChanged[1].n, 1, "Changed Visible arg count")
+        expectEq(frameChanged[1][1], "Visible", "Changed Visible arg")
+        expectEq(#frameVisibleChanged, 1, "Visible-specific signal count")
+        expectEq(frameVisibleChanged[1].n, 0, "Visible-specific signal argument count")
+        frame.Visible = true
+        expectEq(#frameChanged, 1, "same Visible true fired Changed")
+        expectEq(#frameVisibleChanged, 1, "same Visible true fired property signal")
+
+        frame.Visible = false
+        expectEq(frame.Visible, false, "Frame Visible assignment false")
+        expectEq(#frameChanged, 2, "Visible false Changed count")
+        expectEq(frameChanged[2][1], "Visible", "second Changed Visible arg")
+        expectEq(#frameVisibleChanged, 2, "Visible-specific second count")
+        expectEq(#guiChanged, 2, "Frame change fired ScreenGui Changed")
+
+        local renamed = uniqueName("__Lumen_gui_renamed")
+        frame.Name = renamed
+        expectEq(frame.Name, renamed, "Frame Name assignment")
+        expectEq(#frameChanged, 3, "Name change Changed count")
+        expectEq(frameChanged[3].n, 1, "Name change Changed arg count")
+        expectEq(frameChanged[3][1], "Name", "Name change Changed arg")
+        expectEq(#frameVisibleChanged, 2, "Name change fired Visible property signal")
+        frame.Name = renamed
+        expectEq(#frameChanged, 3, "same Name fired Changed")
+
+        screenGui:Destroy()
+        expectEq(guiDestroying, 1, "Destroy firing count")
+        expectEq(frame.Parent, nil, "Destroy did not detach child Frame")
+        expectEq(screenGui:GetChildren() == nil, false, "Destroyed ScreenGui GetChildren failed")
+        expectEq(#screenGui:GetChildren(), 0, "Destroyed ScreenGui retained children")
+        screenGui:Destroy()
+        expectEq(guiDestroying, 1, "double Destroy fired Destroying again")
+    end)
+
+    check("Part properties round-trip and CanQuery controls workspace spatial visibility", function()
+        local InstanceLib = need("Instance")
+        local workspace = getService("Workspace")
+        local folder = trackInstance(InstanceLib.new("Folder"))
+        folder.Name = uniqueName("__Lumen_part_props")
+        folder.Parent = workspace
+        local part = trackInstance(InstanceLib.new("Part"))
+        part.Name = uniqueName("__Lumen_part_props_target")
+        part.Parent = folder
+        local probe = trackInstance(InstanceLib.new("Part"))
+        probe.Name = uniqueName("__Lumen_part_props_probe")
+        probe.Size = Vector3.new(2, 2, 2)
+        probe.CanQuery = false
+        probe.Parent = folder
+        deferCheckCleanup(function() pcall(function() folder:Destroy() end) end)
+
+        part.Size = Vector3.new(6, 2, 4)
+        expectEq(part.Size, Vector3.new(6, 2, 4), "Part Size round-trip")
+        part.Anchored = true
+        expectEq(part.Anchored, true, "Part Anchored true")
+        part.Anchored = false
+        expectEq(part.Anchored, false, "Part Anchored false")
+        part.CanCollide = false
+        expectEq(part.CanCollide, false, "Part CanCollide false")
+        part.CanCollide = true
+        expectEq(part.CanCollide, true, "Part CanCollide true")
+        part.CanTouch = false
+        expectEq(part.CanTouch, false, "Part CanTouch false")
+        part.CanTouch = true
+        expectEq(part.CanTouch, true, "Part CanTouch true")
+        part.Transparency = 0.25
+        expectNear(part.Transparency, 0.25, 1e-9, "Part Transparency round-trip")
+        part.Material = Enum.Material.Glass
+        expectEq(part.Material, Enum.Material.Glass, "Part Material round-trip")
+        part.Shape = Enum.PartType.Ball
+        expectEq(part.Shape, Enum.PartType.Ball, "Part Shape round-trip")
+
+        part.CFrame = CFrame.new(123, 45, 67)
+        expectEq(part.Position, Vector3.new(123, 45, 67), "Position updated by CFrame")
+        expectEq(part.CFrame.Position, Vector3.new(123, 45, 67), "CFrame position after CFrame write")
+        part.Position = Vector3.new(130, 50, 70)
+        expectEq(part.Position, Vector3.new(130, 50, 70), "Position round-trip")
+        expectEq(part.CFrame.Position, Vector3.new(130, 50, 70), "CFrame follows Position write")
+        expectEq(part.CFrame, CFrame.new(130, 50, 70), "unrotated CFrame follows Position")
+        local rotated = CFrame.new(150, 60, 80) * CFrame.Angles(0.3, 0.4, 0.5)
+        part.CFrame = rotated
+        expectEq(part.CFrame, rotated, "rotated CFrame round-trip")
+        expectEq(part.Position, rotated.Position, "Position follows rotated CFrame")
+
+        local base = Vector3.new(1000, 2000, 3000)
+        part.Size = Vector3.new(4, 4, 4)
+        part.Shape = Enum.PartType.Block
+        part.CFrame = CFrame.new(base)
+        part.CanQuery = true
+        probe.CFrame = CFrame.new(base)
+
+        local rayParams = RaycastParams.new()
+        rayParams.FilterType = Enum.RaycastFilterType.Include
+        rayParams.FilterDescendantsInstances = { folder }
+        local overlapParams = OverlapParams.new()
+        overlapParams.FilterType = Enum.RaycastFilterType.Include
+        overlapParams.FilterDescendantsInstances = { folder }
+        local origin = base + Vector3.new(0, 0, 20)
+        local direction = Vector3.new(0, 0, -1)
+
+        local hit = workspace:Raycast(origin, direction, rayParams)
+        expectType(hit, "table", "Raycast hit table")
+        expectEq(hit.Instance, part, "Raycast hit part")
+        expectEq(hit.Position, base + Vector3.new(0, 0, 2), "Raycast hit position")
+        expectEq(hit.Normal, Vector3.new(0, 0, 1), "Raycast hit normal")
+        expectNear(hit.Distance, 18, 1e-9, "Raycast hit distance")
+        expectEq(hit.Hit, true, "Raycast Hit flag")
+
+        local box = workspace:GetPartBoundsInBox(CFrame.new(base), Vector3.new(8, 8, 8), overlapParams)
+        local boxContainsPart, boxContainsProbe = false, false
+        for _, instance in ipairs(box) do
+            if instance == part then boxContainsPart = true end
+            if instance == probe then boxContainsProbe = true end
+        end
+        expect(boxContainsPart, "box overlap missing queryable Part")
+        expect(not boxContainsProbe, "box overlap included CanQuery=false probe")
+        local radius = workspace:GetPartBoundsInRadius(base, 10, overlapParams)
+        local radiusContainsPart, radiusContainsProbe = false, false
+        for _, instance in ipairs(radius) do
+            if instance == part then radiusContainsPart = true end
+            if instance == probe then radiusContainsProbe = true end
+        end
+        expect(radiusContainsPart, "radius overlap missing queryable Part")
+        expect(not radiusContainsProbe, "radius overlap included CanQuery=false probe")
+
+        probe.CFrame = CFrame.new(base)
+        probe.CanQuery = true
+        probe.Size = Vector3.new(2, 2, 2)
+        local inPart = workspace:GetPartsInPart(probe, overlapParams)
+        local inPartContainsPart, inPartContainsProbe = false, false
+        for _, instance in ipairs(inPart) do
+            if instance == part then inPartContainsPart = true end
+            if instance == probe then inPartContainsProbe = true end
+        end
+        expect(inPartContainsPart, "GetPartsInPart missing overlapping queryable Part")
+        expect(not inPartContainsProbe, "GetPartsInPart included query part itself")
+
+        part.CanQuery = false
+        probe.CanQuery = false
+        expectEq(workspace:Raycast(origin, direction, rayParams), nil, "Raycast hit CanQuery=false Part")
+        local hiddenBox = workspace:GetPartBoundsInBox(CFrame.new(base), Vector3.new(8, 8, 8), overlapParams)
+        expectEq(#hiddenBox, 0, "box overlap included CanQuery=false Part")
+        local hiddenRadius = workspace:GetPartBoundsInRadius(base, 10, overlapParams)
+        expectEq(#hiddenRadius, 0, "radius overlap included CanQuery=false Part")
+        local hiddenInPart = workspace:GetPartsInPart(probe, overlapParams)
+        expectEq(#hiddenInPart, 0, "GetPartsInPart included CanQuery=false candidates")
+        local surface = part:GetClosestPointOnSurface(base + Vector3.new(0, 0, 100))
+        expectEq(surface, base + Vector3.new(0, 0, 2), "GetClosestPointOnSurface unaffected by CanQuery")
+
+        probe.CanQuery = true
+        part.CanQuery = true
+        local restoredHit = workspace:Raycast(origin, direction, rayParams)
+        expectType(restoredHit, "table", "Raycast after restoring CanQuery")
+        expectEq(restoredHit.Instance, part, "restored Raycast hit instance")
+        expectNear(restoredHit.Distance, 18, 1e-9, "restored Raycast distance")
+        local restoredInPart = workspace:GetPartsInPart(probe, overlapParams)
+        local restoredContains = false
+        for _, instance in ipairs(restoredInPart) do
+            if instance == part then restoredContains = true end
+        end
+        expect(restoredContains, "GetPartsInPart after restoring CanQuery missing Part")
+    end)
+
+    check("UserInputService connections support firesignal, replicatesignal, Disable, Enable, Fire, and Defer", function()
+        local userInputService = getService("UserInputService")
+        local firesignal = need("firesignal")
+        local replicatesignal = need("replicatesignal")
+        local getconnections = need("getconnections")
+        local taskLib = resolve("task")
+        if type(taskLib) ~= "table" or type(taskLib.wait) ~= "function" then
+            missing("task.wait")
+        end
+
+        local function pack(...)
+            return { n = select("#", ...), ... }
+        end
+        local began = {}
+        local changed = {}
+        local ended = {}
+        local cbA = function(value, processed)
+            began[#began + 1] = { listener = "A", value = value, processed = processed }
+            return "a-return"
+        end
+        local cbB = function(value, processed)
+            began[#began + 1] = { listener = "B", value = value, processed = processed }
+            return "b-return"
+        end
+        local cbChanged = function(input, processed)
+            changed[#changed + 1] = { input = input, processed = processed }
+        end
+        local cbEnded = function(...)
+            ended[#ended + 1] = { n = select("#", ...), ... }
+        end
+
+        local connA = userInputService.InputBegan:Connect(cbA)
+        local connB = userInputService.InputBegan:Connect(cbB)
+        local connChanged = userInputService.InputChanged:Connect(cbChanged)
+        local connEnded = userInputService.InputEnded:Connect(cbEnded)
+        deferCheckCleanup(function()
+            pcall(function() connA:Disconnect() end)
+            pcall(function() connB:Disconnect() end)
+            pcall(function() connChanged:Disconnect() end)
+            pcall(function() connEnded:Disconnect() end)
+        end)
+
+        local payload = { marker = "input-payload" }
+        local fired = pack(firesignal(userInputService.InputBegan, payload, false))
+        expectEq(fired.n, 1, "firesignal return count")
+        expectEq(fired[1], nil, "firesignal InputBegan return")
+        expectEq(#began, 2, "firesignal InputBegan delivery count")
+        expectEq(began[1].listener, "A", "InputBegan first listener order")
+        expectEq(began[2].listener, "B", "InputBegan second listener order")
+        expectEq(began[1].value, payload, "InputBegan forwarded payload")
+        expectEq(began[1].processed, false, "InputBegan forwarded processed flag")
+        expectEq(began[2].value, payload, "InputBegan second listener payload")
+
+        local entries = getconnections(userInputService.InputBegan)
+        expectType(entries, "table", "getconnections result table")
+        local entryA, entryB
+        for _, entry in ipairs(entries) do
+            if entry.Function == cbA then entryA = entry end
+            if entry.Function == cbB then entryB = entry end
+        end
+        expect(entryA ~= nil, "getconnections missing first InputBegan callback")
+        expect(entryB ~= nil, "getconnections missing second InputBegan callback")
+        expectEq(entryA.Enabled, true, "entryA Enabled initially")
+        expectEq(entryB.Enabled, true, "entryB Enabled initially")
+        expectEq(entryA.LuaConnection, true, "entryA LuaConnection")
+        expectEq(entryB.LuaConnection, true, "entryB LuaConnection")
+        expectEq(entryA.ForeignState, false, "entryA ForeignState")
+        expect(entryA.Thread ~= nil, "entryA Thread missing")
+        expectType(entryA.Function, "function", "entryA Function type")
+        expectType(entryA.Disable, "function", "entryA Disable method")
+        expectType(entryA.Enable, "function", "entryA Enable method")
+        expectType(entryA.Disconnect, "function", "entryA Disconnect method")
+        expectType(entryA.Fire, "function", "entryA Fire method")
+        expectType(entryA.Defer, "function", "entryA Defer method")
+
+        expectEq(entryA:Disable(), nil, "entry.Disable return")
+        expectEq(entryA.Enabled, false, "entryA Enabled after Disable")
+        expectEq(#began, 2, "Disable unexpectedly invoked callback")
+        firesignal(userInputService.InputBegan, payload, true)
+        expectEq(#began, 3, "disabled connection callback fired")
+        expectEq(began[3].listener, "B", "only enabled listener should run")
+        expectEq(began[3].processed, true, "enabled listener processed flag")
+
+        expectEq(entryA:Enable(), nil, "entry.Enable return")
+        expectEq(entryA.Enabled, true, "entryA Enabled after Enable")
+        firesignal(userInputService.InputBegan, payload, false)
+        expectEq(#began, 5, "re-enabled connection did not restore delivery")
+        expectEq(began[4].listener, "A", "re-enabled listener order")
+
+        local beforeManual = #began
+        local manualReturn = entryA:Fire(payload, true)
+        expectEq(manualReturn, "a-return", "connection Fire return value")
+        expectEq(#began, beforeManual + 1, "connection Fire delivery count")
+        expectEq(began[#began].listener, "A", "connection Fire listener")
+        expectEq(began[#began].value, payload, "connection Fire payload")
+        expectEq(began[#began].processed, true, "connection Fire processed arg")
+        entryA:Disable()
+        expectEq(entryA:Fire(payload, false), nil, "disabled connection Fire return")
+        expectEq(#began, beforeManual + 1, "disabled connection Fire invoked callback")
+        entryA:Enable()
+
+        local beforeDefer = #began
+        entryB:Defer(payload, true)
+        expectEq(#began, beforeDefer, "connection Defer invoked callback synchronously")
+        expect(waitFor(function() return #began > beforeDefer end, 1), "connection Defer never fired")
+        expectEq(#began, beforeDefer + 1, "connection Defer delivery count")
+        expectEq(began[#began].listener, "B", "connection Defer listener")
+        expectEq(began[#began].value, payload, "connection Defer payload")
+        expectEq(began[#began].processed, true, "connection Defer processed arg")
+
+        expectEq(entryB:Disconnect(), nil, "entry.Disconnect return")
+        expectEq(entryB.Enabled, false, "entryB Enabled after Disconnect")
+        local afterDisconnect = #began
+        firesignal(userInputService.InputBegan, payload, false)
+        expectEq(#began, afterDisconnect + 1, "disconnected entry still delivered")
+        expectEq(began[#began].listener, "A", "disconnected entry should leave only A")
+        local refreshed = getconnections(userInputService.InputBegan)
+        local foundBAfter = false
+        for _, entry in ipairs(refreshed) do
+            if entry.Function == cbB then foundBAfter = true end
+        end
+        expect(not foundBAfter, "getconnections still lists disconnected callback")
+
+        firesignal(userInputService.InputChanged, payload, false)
+        expectEq(#changed, 1, "InputChanged firesignal delivery")
+        expectEq(changed[1].input, payload, "InputChanged forwarded input")
+        expectEq(changed[1].processed, false, "InputChanged forwarded processed flag")
+        expectEq(replicatesignal(userInputService.InputChanged), nil, "replicatesignal return")
+        expectEq(#changed, 2, "InputChanged replicatesignal delivery")
+        expectEq(changed[2].input, nil, "replicatesignal passed arguments")
+        expectEq(changed[2].processed, nil, "replicatesignal passed processed arg")
+
+        expectEq(firesignal(userInputService.InputEnded, payload), nil, "InputEnded firesignal return")
+        expectEq(#ended, 1, "InputEnded firesignal delivery")
+        expectEq(ended[1].n, 1, "InputEnded firesignal arg count")
+        expectEq(ended[1][1], payload, "InputEnded firesignal arg")
+        expectEq(replicatesignal(userInputService.InputEnded), nil, "InputEnded replicatesignal return")
+        expectEq(#ended, 2, "InputEnded replicatesignal delivery")
+        expectEq(ended[2].n, 0, "InputEnded replicatesignal arg count")
+
+        expect(not pcall(firesignal, "not-a-signal"), "firesignal accepted non-signal")
+        expect(not pcall(replicatesignal, "not-a-signal"), "replicatesignal accepted non-signal")
+        expect(not pcall(replicatesignal, nil), "replicatesignal accepted nil")
+        local emptyConnections = getconnections(userInputService.TouchStarted)
+        expectType(emptyConnections, "table", "getconnections fresh signal table")
+        expectEq(#emptyConnections, 0, "fresh UIS signal had connections")
+    end)
+
+    check("Players LocalPlayer, GetPlayers, character lookup, and join/leave signals behave", function()
+        local players = getService("Players")
+        local firesignal = need("firesignal")
+        local localPlayer = players.LocalPlayer
+        if localPlayer == nil then skip("Players.LocalPlayer is unavailable") end
+
+        expectInstance(localPlayer, "LocalPlayer instance")
+        expectEq(localPlayer.ClassName, "Player", "LocalPlayer ClassName")
+        expect(localPlayer:IsA("Player"), "LocalPlayer IsA Player")
+        expectEq(localPlayer.Parent, players, "LocalPlayer parent")
+        expectType(localPlayer.Name, "string", "LocalPlayer Name type")
+        expect(#localPlayer.Name > 0, "LocalPlayer Name empty")
+        expectType(localPlayer.DisplayName, "string", "LocalPlayer DisplayName type")
+        expect(#localPlayer.DisplayName > 0, "LocalPlayer DisplayName empty")
+        expectType(localPlayer.UserId, "number", "LocalPlayer UserId type")
+        expect(localPlayer.UserId > 0, "LocalPlayer UserId non-positive")
+
+        local firstList = players:GetPlayers()
+        local secondList = players:GetPlayers()
+        expectType(firstList, "table", "GetPlayers table")
+        expectType(secondList, "table", "second GetPlayers table")
+        expect(firstList ~= secondList, "GetPlayers reused the same table instance")
+        local localPlayerMatches = 0
+        for _, player in ipairs(firstList) do
+            expectInstance(player, "GetPlayers entry")
+            expect(player:IsA("Player"), "GetPlayers entry is not a Player")
+            if player == localPlayer then localPlayerMatches = localPlayerMatches + 1 end
+        end
+        expectEq(localPlayerMatches, 1, "GetPlayers LocalPlayer occurrence count")
+        expect(#firstList >= 1, "GetPlayers returned an empty list")
+        local secondMatches = 0
+        for _, player in ipairs(secondList) do
+            if player == localPlayer then secondMatches = secondMatches + 1 end
+        end
+        expectEq(secondMatches, 1, "second GetPlayers LocalPlayer occurrence count")
+
+        expectEq(players:GetPlayerFromCharacter(localPlayer), localPlayer, "GetPlayerFromCharacter identity")
+        expectEq(players:GetPlayerFromCharacter(nil), nil, "GetPlayerFromCharacter nil")
+        expectEq(players:GetPlayerFromCharacter(5), nil, "GetPlayerFromCharacter number")
+        expectEq(players:GetPlayerFromCharacter({}), nil, "GetPlayerFromCharacter table")
+        expectEq(players:GetPlayerFromCharacter("Lumen"), nil, "GetPlayerFromCharacter string")
+        local okCall = pcall(function() return players:GetPlayerFromCharacter(localPlayer) end)
+        expect(okCall, "GetPlayerFromCharacter errored on LocalPlayer")
+
+        expectEq(typeof(players.PlayerAdded), "RBXScriptSignal", "PlayerAdded signal type")
+        expectEq(typeof(players.PlayerRemoving), "RBXScriptSignal", "PlayerRemoving signal type")
+
+        local addedA, addedB, removed = {}, {}, {}
+        local function pack(...)
+            return { n = select("#", ...), ... }
+        end
+        local connAddedA = players.PlayerAdded:Connect(function(...)
+            addedA[#addedA + 1] = pack(...)
+        end)
+        local connAddedB = players.PlayerAdded:Connect(function(...)
+            addedB[#addedB + 1] = pack(...)
+        end)
+        local connRemoved = players.PlayerRemoving:Connect(function(...)
+            removed[#removed + 1] = pack(...)
+        end)
+        deferCheckCleanup(function()
+            pcall(function() connAddedA:Disconnect() end)
+            pcall(function() connAddedB:Disconnect() end)
+            pcall(function() connRemoved:Disconnect() end)
+        end)
+
+        expectEq(firesignal(players.PlayerAdded, localPlayer), nil, "firesignal PlayerAdded return")
+        expectEq(#addedA, 1, "PlayerAdded listener A count")
+        expectEq(#addedB, 1, "PlayerAdded listener B count")
+        expectEq(addedA[1].n, 1, "PlayerAdded listener A arg count")
+        expectEq(addedB[1].n, 1, "PlayerAdded listener B arg count")
+        expectEq(addedA[1][1], localPlayer, "PlayerAdded listener A argument")
+        expectEq(addedB[1][1], localPlayer, "PlayerAdded listener B argument")
+        expectEq(#removed, 0, "PlayerAdded fired PlayerRemoving")
+
+        expectEq(firesignal(players.PlayerAdded, localPlayer, "extra", nil), nil,
+            "firesignal PlayerAdded extra return")
+        expectEq(#addedA, 2, "PlayerAdded second listener A count")
+        expectEq(addedA[2].n, 3, "PlayerAdded forwarded arg count")
+        expectEq(addedA[2][1], localPlayer, "PlayerAdded forwarded first arg")
+        expectEq(addedA[2][2], "extra", "PlayerAdded forwarded middle arg")
+        expectEq(addedA[2][3], nil, "PlayerAdded forwarded trailing nil arg")
+
+        expectEq(firesignal(players.PlayerRemoving, localPlayer), nil, "firesignal PlayerRemoving return")
+        expectEq(#removed, 1, "PlayerRemoving delivery count")
+        expectEq(removed[1].n, 1, "PlayerRemoving arg count")
+        expectEq(removed[1][1], localPlayer, "PlayerRemoving argument")
+        expectEq(#addedA, 2, "PlayerRemoving fired PlayerAdded")
+
+        connAddedA:Disconnect()
+        expectEq(firesignal(players.PlayerAdded, localPlayer), nil, "firesignal after disconnect return")
+        expectEq(#addedA, 2, "disconnected PlayerAdded listener fired")
+        expectEq(#addedB, 3, "remaining PlayerAdded listener did not fire")
+        connAddedB:Disconnect()
+        connRemoved:Disconnect()
+        expectEq(firesignal(players.PlayerAdded, localPlayer), nil, "firesignal all disconnected return")
+        expectEq(#addedA, 2, "disconnected listener A fired later")
+        expectEq(#addedB, 3, "disconnected listener B fired later")
+        expectEq(firesignal(players.PlayerRemoving, localPlayer), nil, "firesignal removed disconnected return")
+        expectEq(#removed, 1, "disconnected PlayerRemoving listener fired")
+        expectEq(players.LocalPlayer, localPlayer, "signal activity changed LocalPlayer identity")
+        expectEq(localPlayer.Parent, players, "signal activity changed LocalPlayer parent")
+    end)
+
+    check("RunService Heartbeat reports consistent frame timestamps and deltas with multiple listeners", function()
+        local runService = getService("RunService")
+        local taskLib = resolve("task")
+        if type(taskLib) ~= "table" or type(taskLib.wait) ~= "function" then
+            missing("task.wait")
+        end
+
+        expectEq(runService:IsClient(), true, "IsClient")
+        expectEq(runService:IsServer(), false, "IsServer")
+        expectEq(runService:IsStudio(), false, "IsStudio")
+        expectEq(runService:IsRunning(), true, "IsRunning")
+        expectEq(typeof(runService.Heartbeat), "RBXScriptSignal", "Heartbeat signal type")
+
+        local records = {}
+        local connection = runService.Heartbeat:Connect(function(now, dt, ...)
+            records[#records + 1] = {
+                now = now,
+                dt = dt,
+                extra = select("#", ...),
+                n = select("#", now, dt, ...),
+            }
+        end)
+        deferCheckCleanup(function() pcall(function() connection:Disconnect() end) end)
+
+        local elapsed1 = taskLib.wait(0.1)
+        expectType(elapsed1, "number", "task.wait elapsed type")
+        expectNear(elapsed1, 0.1, 1e-9, "task.wait 0.1 elapsed")
+        expect(#records > 0, "Heartbeat did not fire during task.wait")
+        for index, record in ipairs(records) do
+            expectType(record.now, "number", "Heartbeat now type #" .. index)
+            expectType(record.dt, "number", "Heartbeat dt type #" .. index)
+            expectEq(record.n, 2, "Heartbeat argument count #" .. index)
+            expectEq(record.extra, 0, "Heartbeat extra argument count #" .. index)
+            expect(record.now >= 0, "Heartbeat now negative #" .. index)
+            expect(record.dt >= 0, "Heartbeat dt negative #" .. index)
+            if index > 1 then
+                local previous = records[index - 1]
+                expect(record.now >= previous.now, "Heartbeat now went backwards #" .. index)
+                expectNear(record.dt, record.now - previous.now, 1e-9, "Heartbeat dt mismatch #" .. index)
+            end
+        end
+        local baselineIndex = #records
+        local baselineNow = records[baselineIndex].now
+        local elapsed2 = taskLib.wait(0.25)
+        expectNear(elapsed2, 0.25, 1e-9, "task.wait 0.25 elapsed")
+        expect(#records > baselineIndex, "Heartbeat did not fire after baseline")
+        local sumDelta = 0
+        for index = baselineIndex + 1, #records do
+            local record = records[index]
+            local previous = records[index - 1]
+            expectEq(record.n, 2, "Heartbeat timed frame argument count #" .. index)
+            expect(record.dt >= 0, "Heartbeat timed frame dt negative #" .. index)
+            expectNear(record.dt, record.now - previous.now, 1e-9, "Heartbeat timed frame delta #" .. index)
+            sumDelta = sumDelta + record.dt
+        end
+        expectNear(records[#records].now, baselineNow + 0.25, 1e-9, "Heartbeat elapsed timestamp span")
+        expectNear(sumDelta, 0.25, 1e-9, "Heartbeat delta sum over elapsed interval")
+
+        local zeroIndex = #records
+        local zeroNow = records[zeroIndex].now
+        local zeroElapsed = taskLib.wait(0)
+        expectNear(zeroElapsed, 0, 1e-9, "task.wait(0) elapsed")
+        expect(#records > zeroIndex, "Heartbeat did not fire for zero-duration frame")
+        local zeroSum = 0
+        for index = zeroIndex + 1, #records do
+            local record = records[index]
+            expect(record.n == 2, "zero-duration frame arg count #" .. index)
+            expectNear(record.now, zeroNow, 1e-9, "zero-duration frame timestamp #" .. index)
+            expectNear(record.dt, 0, 1e-9, "zero-duration frame dt #" .. index)
+            zeroSum = zeroSum + record.dt
+        end
+        expectNear(zeroSum, 0, 1e-9, "zero-duration frame delta sum")
+
+        connection:Disconnect()
+        local countAfterDisconnect = #records
+        local disconnectElapsed = taskLib.wait(0.15)
+        expectNear(disconnectElapsed, 0.15, 1e-9, "task.wait after disconnect elapsed")
+        expectEq(#records, countAfterDisconnect, "disconnected Heartbeat listener still fired")
+
+        local firstListener, secondListener = {}, {}
+        local connectionA = runService.Heartbeat:Connect(function(now, dt, ...)
+            firstListener[#firstListener + 1] = { now = now, dt = dt, n = select("#", now, dt, ...) }
+        end)
+        local connectionB = runService.Heartbeat:Connect(function(now, dt, ...)
+            secondListener[#secondListener + 1] = { now = now, dt = dt, n = select("#", now, dt, ...) }
+        end)
+        deferCheckCleanup(function()
+            pcall(function() connectionA:Disconnect() end)
+            pcall(function() connectionB:Disconnect() end)
+        end)
+
+        local multiElapsed = taskLib.wait(0.1)
+        expectNear(multiElapsed, 0.1, 1e-9, "multi-listener wait elapsed")
+        expect(#firstListener > 0, "first reconnected Heartbeat listener did not fire")
+        expect(#secondListener > 0, "second Heartbeat listener did not fire")
+        expectEq(#firstListener, #secondListener, "multiple Heartbeat listeners saw different frame counts")
+        for index = 1, #firstListener do
+            expectEq(firstListener[index].n, 2, "first listener arg count #" .. index)
+            expectEq(secondListener[index].n, 2, "second listener arg count #" .. index)
+            expectNear(firstListener[index].now, secondListener[index].now, 1e-12,
+                "listeners saw different frame timestamps #" .. index)
+            expectNear(firstListener[index].dt, secondListener[index].dt, 1e-12,
+                "listeners saw different frame deltas #" .. index)
+        end
+        local lastA = firstListener[#firstListener]
+        local lastB = secondListener[#secondListener]
+        expectNear(lastA.now, lastB.now, 1e-12, "last frame timestamp shared between listeners")
+        expectNear(lastA.dt, lastB.dt, 1e-12, "last frame delta shared between listeners")
+        expect(lastA.dt >= 0, "reconnected Heartbeat dt negative")
+
+        connectionA:Disconnect()
+        local afterFirstDisconnect = #firstListener
+        local secondCountBefore = #secondListener
+        taskLib.wait(0.1)
+        expectEq(#firstListener, afterFirstDisconnect, "disconnected first listener still fired")
+        expect(#secondListener > secondCountBefore, "remaining second listener stopped firing")
+        connectionB:Disconnect()
+        local afterBothCount = #secondListener
+        taskLib.wait(0.1)
+        expectEq(#secondListener, afterBothCount, "disconnected second listener still fired")
+    end)
+
 end
 
  
