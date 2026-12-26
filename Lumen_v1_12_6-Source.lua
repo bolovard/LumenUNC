@@ -1,5 +1,5 @@
 --[[
-    Lumen v1.12.5
+    Lumen v1.12.6
     Executor environment surface probe for executor APIs, Luau, the DataModel,
     Roblox datatypes and enums, integrity surfaces, and environment loggers,
     hooks, and proxies.
@@ -10,6 +10,14 @@
     Full license: https://www.gnu.org/licenses/gpl-3.0.html
 
     Reports: Lumen_report.json, Lumen_report.txt, and Lumen_crashlog.txt.
+
+    1.12.6 scoring
+    --------------
+    - 16 checks still run and are reported, but no longer affect the score: the
+      12 UI library downloads, which depend on other people's hosting, and the
+      debug.getlocal, sethook, getregistry and getuservalue checks, which need
+      functions that standard Luau does not have. 483 of the 499 checks are scored.
+    - Scores are not directly comparable with v1.12.5.
 
     1.12.5 added checks
     -------------------
@@ -27,6 +35,8 @@
     - printConfigOnly set through setConfig is honoured.
     - getConfig returns copies of nested tables.
     - The stability benchmark no longer writes a global named _.
+    - The report is saved and temporary files are removed before anything is
+      uploaded, and an upload that never answers is abandoned after 20 seconds.
 
     1.12.4 check corrections
     ------------------------
@@ -127,7 +137,8 @@
     -----------------
     Every run uses the same checks, suites, timing and endpoints. An executor or
     environment logger that cannot complete it has a compatibility problem.
-    Every check that runs is scored; a skip counts as not passed.
+    A skip counts as not passed. The 16 checks listed under "1.12.6 scoring" are
+    reported without being scored.
     Only output and sharing options can be set in getgenv().LumenConfig:
     outputPath, saveToDevice, saveTextReport, textReportPath, enableCrashLog,
     crashLogPath, submitScore, shareResult, copyShareLink, printConfigOnly,
@@ -137,8 +148,8 @@
 
 local Lumen = {}
 Lumen.name = "Lumen"
-Lumen.version = "1.12.5"
-Lumen.build = "2026-12-21"
+Lumen.version = "1.12.6"
+Lumen.build = "2026-12-25"
 
  
  
@@ -1836,6 +1847,19 @@ local TEST_IDS = { version = 1, registry = {
     ['DateTime ISO 8601 conversion matches os.date'] = "LUMEN-T0451",
 } }
 
+-- These checks run and are reported, but do not affect the score. The first group
+-- needs functions that standard Luau lacks; the suite depends on files that other
+-- people host.
+TEST_IDS.unscored = {
+    ["debug.getlocal / setlocal inspect call-frame locals"] = true,
+    ["debug.getregistry returns a table"] = true,
+    ["debug.getuservalue / setuservalue on userdata"] = true,
+    ["debug.sethook / gethook install and clear a hook"] = true,
+}
+TEST_IDS.isScored = function(category, name)
+    return category ~= "UI Library Sources" and TEST_IDS.unscored[name] ~= true
+end
+
 TEST_IDS.get = function(name)
     local registered = TEST_IDS.registry[name]
     if registered then return registered, "registry" end
@@ -1944,6 +1968,7 @@ local function check(name, fn, options)
         name = name,
         tier = tier,
         status = status,
+        scored = TEST_IDS.isScored(currentCategory, name),
         message = message,
         traceback = status == "fail" and stack or nil,
         detail = detail,
@@ -1960,8 +1985,10 @@ local function check(name, fn, options)
     }
     insert(results.tests, entry)
     counts[status] = counts[status] + 1
-    tierCounts[tier][status] = tierCounts[tier][status] + 1
-    categoryStats[currentCategory][status] = categoryStats[currentCategory][status] + 1
+    if entry.scored then
+        tierCounts[tier][status] = tierCounts[tier][status] + 1
+        categoryStats[currentCategory][status] = categoryStats[currentCategory][status] + 1
+    end
     totalTests = totalTests + 1
 
     if config.printIndividualResults then
@@ -1971,6 +1998,7 @@ local function check(name, fn, options)
         else
             line = "[Lumen]   check: " .. name .. " " .. (STATUS_TAG[status] or "[????]")
         end
+        if not entry.scored then line = line .. " (not scored)" end
         if config.printTimings then line = line .. fmt(" (%.2f ms)", elapsed * 1000) end
         printFn(line)
         if (config.printDetails or config.printDiagnostics) and message then
@@ -2491,7 +2519,7 @@ function Reporting.scoredCounts()
     local out = newBucket()
     local seen = {}
     for _, test in ipairs(results.tests) do
-        do
+        if test.scored ~= false then
             local key = tostring(test.category) .. "\0" .. tostring(test.name)
             if not seen[key] then
                 seen[key] = true
@@ -2533,7 +2561,7 @@ local API_MANIFEST = {
     { name = "crypt.generatekey", context = "Executor", required = true, tests = { "crypt.generatekey returns distinct non-empty keys" } },
     { name = "crypt.hash", context = "Executor", required = true, tests = { "crypt.hash matches known-answer vectors", "crypt.hash is deterministic and input-sensitive" } },
     { name = "DateTime", context = "Roblox client/Studio", required = true, tests = { "DateTime construction and methods", "DateTime pcall surface is not faked" } },
-    { name = "debug", context = "Luau runtime", required = true, tests = { "debug.info reports source and line", "debug.traceback contains a stack trace", "debug profile and memory category calls", "debug.info reports correct line numbers", "debug.info source distinguishes C and Lua", "rich debug reflection APIs expose closure metadata", "debug traceback and source remain available", "debug library is not replaced by a logging proxy", "debug library is a populated table", "debug.info / debug.getinfo report function metadata", "debug.traceback produces a usable stack string", "debug.getlocal / setlocal inspect call-frame locals", "debug.getupvalue / setupvalue / getupvalues round-trip", "debug.getconstant / setconstant / getconstants round-trip", "debug.getstack / setstack read and write frame slots", "debug.getproto / getprotos inspect nested closures", "debug.sethook / gethook install and clear a hook", "debug.getregistry returns a table", "debug.getmetatable / setmetatable operate on tables", "debug.getfenv / setfenv control a function environment", "debug.getuservalue / setuservalue on userdata", "debug.profilebegin / profileend and memory categories", "debug library members are stable across repeated access" } },
+    { name = "debug", context = "Luau runtime", required = true, tests = { "debug.info reports source and line", "debug.traceback contains a stack trace", "debug profile and memory category calls", "debug.info reports correct line numbers", "debug.info source distinguishes C and Lua", "rich debug reflection APIs expose closure metadata", "debug traceback and source remain available", "debug library is not replaced by a logging proxy", "debug library is a populated table", "debug.info / debug.getinfo report function metadata", "debug.traceback produces a usable stack string", "debug.getupvalue / setupvalue / getupvalues round-trip", "debug.getconstant / setconstant / getconstants round-trip", "debug.getstack / setstack read and write frame slots", "debug.getproto / getprotos inspect nested closures", "debug.getmetatable / setmetatable operate on tables", "debug.getfenv / setfenv control a function environment", "debug.profilebegin / profileend and memory categories", "debug library members are stable across repeated access" } },
     { name = "debug.getconstant", context = "Executor", required = true, tests = {"debug.getconstant / setconstant / getconstants round-trip", "rich debug reflection APIs expose closure metadata", "debug constant and upvalue APIs reject invalid arguments"} },
     { name = "debug.getconstants", context = "Executor", required = true, tests = {"rich debug reflection APIs expose closure metadata", "debug constant and upvalue APIs reject invalid arguments"} },
     { name = "debug.getinfo", context = "Executor", required = true, tests = {"debug.info / debug.getinfo report function metadata", "rich debug reflection APIs expose closure metadata", "debug.getinfo reports typed fields for a Lua function"} },
@@ -3084,6 +3112,7 @@ function Reporting.buildJsonReport()
             name = test.name,
             tier = test.tier,
             status = test.status,
+            scored = test.scored ~= false,
             message = test.message,
             expectedBehavior = test.expectedBehavior,
             apiRefs = test.apiRefs,
@@ -3180,6 +3209,19 @@ function Reporting.printBenchmarks()
     end
 end
 
+-- Short summary of the checks that do not affect the score, or nil if none ran.
+function Reporting.unscoredSummary()
+    local total, passed = 0, 0
+    for _, test in ipairs(results.tests) do
+        if test.scored == false then
+            total = total + 1
+            if test.status == "pass" then passed = passed + 1 end
+        end
+    end
+    if total == 0 then return nil end
+    return fmt("%d checks (%d passed)", total, passed)
+end
+
 function Reporting.printFailedChecksIndex()
     local failed = {}
     for _, test in ipairs(results.tests) do
@@ -3190,9 +3232,11 @@ function Reporting.printFailedChecksIndex()
     printFn("[Lumen] Failed checks:")
     for i, test in ipairs(failed) do
         if config.printDiagnostics then
-            printFn(fmt("  %02d. [%s] [%s] %s", i, tostring(test.id), test.category, test.name))
+            printFn(fmt("  %02d. [%s] [%s] %s%s", i, tostring(test.id), test.category, test.name,
+                test.scored == false and " (not scored)" or ""))
         else
-            printFn(fmt("[Lumen]   %d. %s: %s", i, test.category, test.name))
+            printFn(fmt("[Lumen]   %d. %s: %s%s", i, test.category, test.name,
+                test.scored == false and " (not scored)" or ""))
         end
         if test.message then printFn("[Lumen]      " .. tostring(test.message)) end
     end
@@ -3221,7 +3265,9 @@ function Reporting.printDiagnosticSummary(scored, overall)
     printFn(fmt(" %-13s: %d", "Executed", executedTotal))
     printFn(fmt(" SCORE: %d/100 (%d/%d checks passed)",
         overall.scoreOutOf100, scored.pass, overall.total))
-    printFn(" Skipped checks are excluded; missing checks remain in the score denominator.")
+    printFn(" Skipped and missing checks count as not passed.")
+    local unscored = Reporting.unscoredSummary()
+    if unscored then printFn(" Not scored: " .. unscored) end
     if results.apiInventory then
         local ai = results.apiInventory.counts
         printFn(fmt(" API inventory: %d/%d PASS; %d fail, %d missing, %d skipped, %d unverified, %d partial, %d unavailable-context",
@@ -3322,17 +3368,20 @@ function ScoreApi.buildScoreDetails()
             local key = category .. "\0" .. name
             if not seen[key] then
                 seen[key] = true
-                local categoryCounts = categories[category]
-                if not categoryCounts then
-                    categoryCounts = { pass = 0, fail = 0, missing = 0, skip = 0 }
-                    categories[category] = categoryCounts
+                if test.scored ~= false then
+                    local categoryCounts = categories[category]
+                    if not categoryCounts then
+                        categoryCounts = { pass = 0, fail = 0, missing = 0, skip = 0 }
+                        categories[category] = categoryCounts
+                    end
+                    categoryCounts[test.status] = categoryCounts[test.status] + 1
                 end
-                categoryCounts[test.status] = categoryCounts[test.status] + 1
                 local record = {
                     category = sub(category, 1, 64),
                     name = sub(name, 1, 120),
                     status = test.status,
                 }
+                if test.scored == false then record.scored = false end
                 if test.status == "fail" or test.status == "missing" then
                     record.error = ScoreApi.cleanDiagnostic(test.message, math.min(300, budget))
                     budget = budget - #(record.error or "")
@@ -3382,17 +3431,48 @@ function ScoreApi.decodeScoreApiResponse(responseBody)
     return nil
 end
 
+ScoreApi.TIMEOUT = 20
+
+-- Runs the request on its own thread, so one that never answers cannot stop the
+-- run from finishing. A request that blocks without yielding cannot be timed out.
+function ScoreApi.sendWithTimeout(requestFn, options)
+    local outcome = { done = false }
+    local thread = coroutine.create(function()
+        if yieldAcrossPcall then
+            outcome.ok, outcome.value = pcall(requestFn, options)
+        else
+            outcome.ok, outcome.value = true, requestFn(options)
+        end
+        outcome.done = true
+    end)
+    local resumed, resumeErr = coroutine.resume(thread)
+    if not resumed then return false, resumeErr end
+    local started = wallNow()
+    while not outcome.done do
+        if coroutine.status(thread) == "dead" then
+            return false, "request errored after yielding"
+        end
+        if wallNow() - started >= ScoreApi.TIMEOUT then
+            return false, fmt("no response within %d seconds", ScoreApi.TIMEOUT)
+        end
+        taskLib.wait(0.05)
+    end
+    return outcome.ok, outcome.value
+end
+
 function ScoreApi.postScorePayload(path)
     local requestFn = resolveApi("request")
     if type(requestFn) ~= "function" then
         return nil, nil, "executor request API is unavailable"
     end
 
-    local ok, response = pcall(requestFn, {
+    local okPayload, payload = pcall(ScoreApi.buildScorePayload)
+    if not okPayload then return nil, nil, "could not build the upload: " .. tostring(payload) end
+    local ok, response = ScoreApi.sendWithTimeout(requestFn, {
         Url = SCORE_API_URL .. path,
         Method = "POST",
         Headers = { ["Content-Type"] = "application/json" },
-        Body = ScoreApi.buildScorePayload(),
+        Body = payload,
     })
     if not ok then return nil, nil, "request failed: " .. tostring(response) end
     if type(response) ~= "table" then return nil, nil, "executor returned an invalid response" end
@@ -3476,6 +3556,8 @@ function Reporting.printSummary()
             overall.scoreOutOf100, scored.pass, overall.total))
         printFn(fmt("[Lumen] Passed: %d | Failed: %d | Missing: %d | Skipped (counted as not passed): %d",
             scored.pass, scored.fail, scored.missing, scored.skip))
+        local unscored = Reporting.unscoredSummary()
+        if unscored then printFn("[Lumen] Not scored: " .. unscored) end
         if results.apiInventory then
             local ai = results.apiInventory.counts
             printFn(fmt("[Lumen] API inventory: %d/%d PASS",
@@ -3526,6 +3608,7 @@ function Reporting.buildReportText()
     local executedTotal = counts.pass + counts.fail + counts.missing + counts.skip
     add(fmt("SCORE        : %d/100 (passed %d/%d scored checks)", overall.scoreOutOf100, scored.pass, overall.expected))
     add(fmt("Scored total : %d (%d skipped, counted as not passed)", overall.total, scored.skip))
+    add("Not scored   : " .. (Reporting.unscoredSummary() or "none"))
     add(fmt("Executed     : %d (all check executions)", executedTotal))
     add(fmt("100/100 gate : %s", overall.fullAuditEligible and "ELIGIBLE" or "NOT MET"))
     if results.scoreSubmission then
@@ -3596,7 +3679,8 @@ function Reporting.buildReportText()
     add(fmt("Executed skip: %d", counts.skip))
     add("")
     for _, test in ipairs(results.tests) do
-        add(fmt("[%s] %s %s / %s (assertions=%d, cases=%d)%s", upper(test.status),
+        add(fmt("[%s]%s %s %s / %s (assertions=%d, cases=%d)%s", upper(test.status),
+            test.scored == false and " (not scored)" or "",
             tostring(test.id), test.category, test.name, test.assertionCount or 0, test.caseEvidenceCount or 0,
             test.message and (" :: " .. tostring(test.message)) or ""))
         if test.status ~= "pass" then
@@ -3636,7 +3720,8 @@ function Reporting.buildReportText()
     for _, test in ipairs(results.tests) do
         if test.status == "fail" then
             failedCount = failedCount + 1
-            add(fmt("%02d. [%s] %s%s", failedCount, test.category, test.name,
+            add(fmt("%02d. [%s] %s%s%s", failedCount, test.category, test.name,
+                test.scored == false and " (not scored)" or "",
                 test.message and (" :: " .. tostring(test.message)) or ""))
         end
     end
@@ -3971,6 +4056,7 @@ function ReportExport.saveReportToDevice()
             end
         end
         if okText then
+            results.savedTextPath = textPath
             printFn(fmt(" Text report saved to %s (via %s)", tostring(textPath), tostring(textApi)))
         else
             printFn(" Text report save failed (will try JSON / clipboard)")
@@ -3987,6 +4073,7 @@ function ReportExport.saveReportToDevice()
             end
         end
         if okJson then
+            ReportExport.savedJson = { path = usedPath, body = json }
             printFn(fmt(" JSON report saved to %s (via %s)", tostring(usedPath), tostring(jsonApi)))
         else
             printFn(" JSON report save failed")
@@ -4007,6 +4094,26 @@ function ReportExport.saveReportToDevice()
     end
 
     return true
+end
+
+-- The report is saved before the upload. Once the upload has ended, its outcome
+-- is added to the files that were written.
+function ReportExport.addUploadOutcome()
+    if results.savedTextPath then
+        ReportExport.tryWriteContents(results.savedTextPath, results.reportText)
+    end
+    local saved = ReportExport.savedJson
+    ReportExport.savedJson = nil
+    if saved and sub(saved.body, -1) == "}" then
+        local parts = { sub(saved.body, 1, -2) }
+        for _, key in ipairs({ "scoreSubmission", "scoreShare" }) do
+            if results[key] then
+                parts[#parts + 1] = ',"' .. key .. '":' .. Reporting.encodeJson(results[key])
+            end
+        end
+        parts[#parts + 1] = "}"
+        ReportExport.tryWriteContents(saved.path, concat(parts))
+    end
 end
 
 Lumen.saveReport = function(path)
@@ -4063,23 +4170,38 @@ function Reporting.finish()
     end
     results.scores = scores
 
-    results.scoreSubmission = ScoreApi.submitScore()
+    -- Save and clean up first: an upload that hangs or fails must not cost the
+    -- user the finished run.
+    local uploads = config.submitScore or config.shareResult
+    results.scoreSubmission = nil
     results.scoreShare = nil
-    if not config.submitScore then
-        results.scoreShare = ScoreApi.createUnlistedShare()
-    end
+    if not uploads then results.scoreSubmission = ScoreApi.submitScore() end
     results.reportText = Reporting.buildReportText()
+    Lumen.results = results
+    Lumen.lastReport = results.reportText
 
     cleanupTemps()
     cleanupFs()
     pcall(cleanupTrackedDrawings)
 
+    ReportExport.savedJson = nil
     if config.saveToDevice then
         local okSave, saveErr = pcall(ReportExport.saveReportToDevice)
         if not okSave then
             printFn(" Report export crashed: " .. tostring(saveErr))
         end
     end
+
+    if uploads then
+        printFn("[Lumen] Uploading result...")
+        results.scoreSubmission = ScoreApi.submitScore()
+        if not config.submitScore then
+            results.scoreShare = ScoreApi.createUnlistedShare()
+        end
+        results.reportText = Reporting.buildReportText()
+        pcall(ReportExport.addUploadOutcome)
+    end
+    ReportExport.savedJson = nil
 
     -- The share link is the one thing a user needs after a run, so it is copied while
     -- it is known. Skipped when the export already used the clipboard, so the full
