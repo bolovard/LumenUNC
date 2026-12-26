@@ -13,11 +13,11 @@
 
     1.12.6 scoring
     --------------
-    - 48 checks still run and are reported, but no longer affect the score: the
-      32 benchmarks, which depend on the speed and load of the PC; the 12 UI
-      library downloads, which depend on other people's hosting; and the
-      debug.getlocal, sethook, getregistry and getuservalue checks, which need
-      functions that standard Luau does not have. 451 of the 499 checks are scored.
+    - All 499 checks are scored: benchmarks, UI library downloads and every debug
+      library check included.
+    - There is no skip result. A check that cannot be completed is reported as
+      failed, or as missing when the function or service it needs is absent.
+    - Benchmarks and library downloads are retried before they count as failed.
     - Scores are not directly comparable with v1.12.5.
 
     1.12.6 check corrections
@@ -150,8 +150,7 @@
     -----------------
     Every run uses the same checks, suites, timing and endpoints. An executor or
     environment logger that cannot complete it has a compatibility problem.
-    A skip counts as not passed. The 48 checks listed under "1.12.6 scoring" are
-    reported without being scored.
+    Every check counts towards the score, and no check can be skipped.
     Only output and sharing options can be set in getgenv().LumenConfig:
     outputPath, saveToDevice, saveTextReport, textReportPath, enableCrashLog,
     crashLogPath, submitScore, shareResult, copyShareLink, printConfigOnly,
@@ -643,6 +642,8 @@ end
 local SKIP_MT = {}
 SKIP_MT.__tostring = function(self) return "skipped: " .. tostring(self.reason) end
 local ConfigMgr
+-- Ends a check that cannot be completed here. It counts as failed, or as missing
+-- when the reason is an absent function or service. It is never left out.
 local function skip(reason)
     error(setmetatable({ reason = reason, __lumen_skip = true }, SKIP_MT), 0)
 end
@@ -1368,8 +1369,8 @@ local function closeSection()
                  
                 categoryStats[currentCategory] = nil
             elseif config.printIndividualResults and config.printDiagnostics then
-                printFn(fmt("  -- %s: %d pass, %d fail, %d missing, %d skip",
-                    currentCategory, stats.pass, stats.fail, stats.missing, stats.skip))
+                printFn(fmt("  -- %s: %d pass, %d fail, %d missing",
+                    currentCategory, stats.pass, stats.fail, stats.missing))
             end
         end
     end
@@ -1860,20 +1861,6 @@ local TEST_IDS = { version = 1, registry = {
     ['DateTime ISO 8601 conversion matches os.date'] = "LUMEN-T0451",
 } }
 
--- These checks run and are reported, but do not affect the score. The named checks
--- need functions that standard Luau lacks. Of the two suites, one depends on files
--- that other people host and the other on the speed and load of the PC.
-TEST_IDS.unscored = {
-    ["debug.getlocal / setlocal inspect call-frame locals"] = true,
-    ["debug.getregistry returns a table"] = true,
-    ["debug.getuservalue / setuservalue on userdata"] = true,
-    ["debug.sethook / gethook install and clear a hook"] = true,
-}
-TEST_IDS.isScored = function(category, name)
-    return category ~= "UI Library Sources" and category ~= "Benchmarks"
-        and TEST_IDS.unscored[name] ~= true
-end
-
 TEST_IDS.get = function(name)
     local registered = TEST_IDS.registry[name]
     if registered then return registered, "registry" end
@@ -1955,8 +1942,11 @@ local function check(name, fn, options)
         status = "missing"
         message = "API not found: " .. tostring(value.name)
     elseif type(value) == "table" and value.__lumen_skip then
-        status = "skip"
+        -- Every check is scored, so one that cannot be completed is not passed.
         message = tostring(value.reason)
+        local absent = find(message, "unavailable", 1, true) or find(message, "not available", 1, true)
+        status = absent and "missing" or "fail"
+        message = (absent and "needed but not found: " or "could not be verified: ") .. message
     else
         status = "fail"
         message = tostring(value)
@@ -1982,7 +1972,6 @@ local function check(name, fn, options)
         name = name,
         tier = tier,
         status = status,
-        scored = TEST_IDS.isScored(currentCategory, name),
         message = message,
         traceback = status == "fail" and stack or nil,
         detail = detail,
@@ -1999,10 +1988,8 @@ local function check(name, fn, options)
     }
     insert(results.tests, entry)
     counts[status] = counts[status] + 1
-    if entry.scored then
-        tierCounts[tier][status] = tierCounts[tier][status] + 1
-        categoryStats[currentCategory][status] = categoryStats[currentCategory][status] + 1
-    end
+    tierCounts[tier][status] = tierCounts[tier][status] + 1
+    categoryStats[currentCategory][status] = categoryStats[currentCategory][status] + 1
     totalTests = totalTests + 1
 
     if config.printIndividualResults then
@@ -2012,7 +1999,6 @@ local function check(name, fn, options)
         else
             line = "[Lumen]   check: " .. name .. " " .. (STATUS_TAG[status] or "[????]")
         end
-        if not entry.scored then line = line .. " (not scored)" end
         if config.printTimings then line = line .. fmt(" (%.2f ms)", elapsed * 1000) end
         printFn(line)
         if (config.printDetails or config.printDiagnostics) and message then
@@ -2302,10 +2288,10 @@ local function runSuite(name, fn)
     if ok then
         local c = counts or {}
         appendCrashLog(string.format(
-            "SUITE DONE: %s (pass=%s fail=%s missing=%s skip=%s)",
+            "SUITE DONE: %s (pass=%s fail=%s missing=%s)",
             tostring(name),
             tostring((c.pass or 0) - (before.pass or 0)), tostring((c.fail or 0) - (before.fail or 0)),
-            tostring((c.missing or 0) - (before.missing or 0)), tostring((c.skip or 0) - (before.skip or 0))
+            tostring((c.missing or 0) - (before.missing or 0))
         ))
         return true
     end
@@ -2533,12 +2519,10 @@ function Reporting.scoredCounts()
     local out = newBucket()
     local seen = {}
     for _, test in ipairs(results.tests) do
-        if test.scored ~= false then
-            local key = tostring(test.category) .. "\0" .. tostring(test.name)
-            if not seen[key] then
-                seen[key] = true
-                if out[test.status] ~= nil then out[test.status] = out[test.status] + 1 end
-            end
+        local key = tostring(test.category) .. "\0" .. tostring(test.name)
+        if not seen[key] then
+            seen[key] = true
+            if out[test.status] ~= nil then out[test.status] = out[test.status] + 1 end
         end
     end
     return out
@@ -3132,7 +3116,7 @@ function Reporting.buildJsonReport()
             name = test.name,
             tier = test.tier,
             status = test.status,
-            scored = test.scored ~= false,
+            scored = true,
             message = test.message,
             expectedBehavior = test.expectedBehavior,
             apiRefs = test.apiRefs,
@@ -3229,19 +3213,6 @@ function Reporting.printBenchmarks()
     end
 end
 
--- Short summary of the checks that do not affect the score, or nil if none ran.
-function Reporting.unscoredSummary()
-    local total, passed = 0, 0
-    for _, test in ipairs(results.tests) do
-        if test.scored == false then
-            total = total + 1
-            if test.status == "pass" then passed = passed + 1 end
-        end
-    end
-    if total == 0 then return nil end
-    return fmt("%d checks (%d passed)", total, passed)
-end
-
 function Reporting.printFailedChecksIndex()
     local failed = {}
     for _, test in ipairs(results.tests) do
@@ -3252,11 +3223,9 @@ function Reporting.printFailedChecksIndex()
     printFn("[Lumen] Failed checks:")
     for i, test in ipairs(failed) do
         if config.printDiagnostics then
-            printFn(fmt("  %02d. [%s] [%s] %s%s", i, tostring(test.id), test.category, test.name,
-                test.scored == false and " (not scored)" or ""))
+            printFn(fmt("  %02d. [%s] [%s] %s", i, tostring(test.id), test.category, test.name))
         else
-            printFn(fmt("[Lumen]   %d. %s: %s%s", i, test.category, test.name,
-                test.scored == false and " (not scored)" or ""))
+            printFn(fmt("[Lumen]   %d. %s: %s", i, test.category, test.name))
         end
         if test.message then printFn("[Lumen]      " .. tostring(test.message)) end
     end
@@ -3280,14 +3249,11 @@ function Reporting.printDiagnosticSummary(scored, overall)
     printFn(fmt(" %-13s: %d", "Passed", scored.pass))
     printFn(fmt(" %-13s: %d", "Failed", scored.fail))
     printFn(fmt(" %-13s: %d", "Missing", scored.missing))
-    printFn(fmt(" %-13s: %d", "Skipped", scored.skip))
     printFn(fmt(" %-13s: %d", "Scored total", overall.total))
     printFn(fmt(" %-13s: %d", "Executed", executedTotal))
     printFn(fmt(" SCORE: %d/100 (%d/%d checks passed)",
         overall.scoreOutOf100, scored.pass, overall.total))
-    printFn(" Skipped and missing checks count as not passed.")
-    local unscored = Reporting.unscoredSummary()
-    if unscored then printFn(" Not scored: " .. unscored) end
+    printFn(" Missing checks count as not passed.")
     if results.apiInventory then
         local ai = results.apiInventory.counts
         printFn(fmt(" API inventory: %d/%d PASS; %d fail, %d missing, %d skipped, %d unverified, %d partial, %d unavailable-context",
@@ -3320,21 +3286,21 @@ function Reporting.printDiagnosticSummary(scored, overall)
     printFn(" TIER EXECUTION COUNTS (not deduplicated)")
     for _, tier in ipairs({ "core", "extended", "experimental" }) do
         local tierScore = Reporting.scoreBucket(tierCounts[tier])
-        printFn(fmt(" %-13s: %.2f%% (%d/%d passed; %d skipped)", upper(tier), tierScore.strict,
-            tierCounts[tier].pass, tierScore.expected, tierCounts[tier].skip))
+        printFn(fmt(" %-13s: %.2f%% (%d/%d passed)", upper(tier), tierScore.strict,
+            tierCounts[tier].pass, tierScore.expected))
     end
 
     printFn("")
     printFn(" CATEGORY EXECUTION COUNTS (not deduplicated)")
-    printFn(fmt(" %-26s %-12s %5s %5s %5s %5s %9s", "Category", "Tier", "Pass", "Fail", "Miss", "Skip", "Score"))
+    printFn(fmt(" %-26s %-12s %5s %5s %5s %9s", "Category", "Tier", "Pass", "Fail", "Miss", "Score"))
     printFn(rep("-", 78))
     for _, name in ipairs(categoryNames) do
         local bucket = categoryStats[name]
         local score = Reporting.scoreBucket(bucket)
         local display = name
         if #display > 26 then display = sub(display, 1, 25) .. "~" end
-        printFn(fmt(" %-26s %-12s %5d %5d %5d %5d %9s",
-            display, bucket.tier, bucket.pass, bucket.fail, bucket.missing, bucket.skip,
+        printFn(fmt(" %-26s %-12s %5d %5d %5d %9s",
+            display, bucket.tier, bucket.pass, bucket.fail, bucket.missing,
             fmt("%d/%d", bucket.pass, score.expected)))
     end
     printFn(rep("-", 78))
@@ -3388,20 +3354,17 @@ function ScoreApi.buildScoreDetails()
             local key = category .. "\0" .. name
             if not seen[key] then
                 seen[key] = true
-                if test.scored ~= false then
-                    local categoryCounts = categories[category]
-                    if not categoryCounts then
-                        categoryCounts = { pass = 0, fail = 0, missing = 0, skip = 0 }
-                        categories[category] = categoryCounts
-                    end
-                    categoryCounts[test.status] = categoryCounts[test.status] + 1
+                local categoryCounts = categories[category]
+                if not categoryCounts then
+                    categoryCounts = { pass = 0, fail = 0, missing = 0, skip = 0 }
+                    categories[category] = categoryCounts
                 end
+                categoryCounts[test.status] = categoryCounts[test.status] + 1
                 local record = {
                     category = sub(category, 1, 64),
                     name = sub(name, 1, 120),
                     status = test.status,
                 }
-                if test.scored == false then record.scored = false end
                 if test.status == "fail" or test.status == "missing" then
                     record.error = ScoreApi.cleanDiagnostic(test.message, math.min(300, budget))
                     budget = budget - #(record.error or "")
@@ -3521,7 +3484,7 @@ function ScoreApi.submitScore()
         return { ok = false, localOnly = true, error = "disabled by submitScore=false" }
     end
     if not ScoreApi.hasScoredChecks() then
-        return { ok = false, error = "no non-skipped checks are eligible for scoring" }
+        return { ok = false, error = "no checks ran, so there is nothing to score" }
     end
 
     local decoded, responseBody, err = ScoreApi.postScorePayload("/scores")
@@ -3545,7 +3508,7 @@ end
 function ScoreApi.createUnlistedShare()
     if not config.shareResult then return nil end
     if not ScoreApi.hasScoredChecks() then
-        return { ok = false, error = "no non-skipped checks are eligible for sharing" }
+        return { ok = false, error = "no checks ran, so there is nothing to share" }
     end
     local decoded, responseBody, err = ScoreApi.postScorePayload("/shares")
     if not decoded then return { ok = false, error = err } end
@@ -3574,10 +3537,8 @@ function Reporting.printSummary()
         printFn("----------------------------------------")
         printFn(fmt("[Lumen] Score: %d/100 (%d/%d checks passed)",
             overall.scoreOutOf100, scored.pass, overall.total))
-        printFn(fmt("[Lumen] Passed: %d | Failed: %d | Missing: %d | Skipped (counted as not passed): %d",
-            scored.pass, scored.fail, scored.missing, scored.skip))
-        local unscored = Reporting.unscoredSummary()
-        if unscored then printFn("[Lumen] Not scored: " .. unscored) end
+        printFn(fmt("[Lumen] Passed: %d | Failed: %d | Missing: %d",
+            scored.pass, scored.fail, scored.missing))
         if results.apiInventory then
             local ai = results.apiInventory.counts
             printFn(fmt("[Lumen] API inventory: %d/%d PASS",
@@ -3626,9 +3587,8 @@ function Reporting.buildReportText()
     add(fmt("Fingerprint  : %s/%s", tostring(env.executorGlobalHash), tostring(env.gameGlobalHash)))
     local scored = Reporting.scoredCounts()
     local executedTotal = counts.pass + counts.fail + counts.missing + counts.skip
-    add(fmt("SCORE        : %d/100 (passed %d/%d scored checks)", overall.scoreOutOf100, scored.pass, overall.expected))
-    add(fmt("Scored total : %d (%d skipped, counted as not passed)", overall.total, scored.skip))
-    add("Not scored   : " .. (Reporting.unscoredSummary() or "none"))
+    add(fmt("SCORE        : %d/100 (passed %d/%d checks)", overall.scoreOutOf100, scored.pass, overall.expected))
+    add(fmt("Scored total : %d", overall.total))
     add(fmt("Executed     : %d (all check executions)", executedTotal))
     add(fmt("100/100 gate : %s", overall.fullAuditEligible and "ELIGIBLE" or "NOT MET"))
     if results.scoreSubmission then
@@ -3696,11 +3656,9 @@ function Reporting.buildReportText()
     add(fmt("Executed pass: %d", counts.pass))
     add(fmt("Executed fail: %d", counts.fail))
     add(fmt("Executed miss: %d", counts.missing))
-    add(fmt("Executed skip: %d", counts.skip))
     add("")
     for _, test in ipairs(results.tests) do
-        add(fmt("[%s]%s %s %s / %s (assertions=%d, cases=%d)%s", upper(test.status),
-            test.scored == false and " (not scored)" or "",
+        add(fmt("[%s] %s %s / %s (assertions=%d, cases=%d)%s", upper(test.status),
             tostring(test.id), test.category, test.name, test.assertionCount or 0, test.caseEvidenceCount or 0,
             test.message and (" :: " .. tostring(test.message)) or ""))
         if test.status ~= "pass" then
@@ -3740,8 +3698,7 @@ function Reporting.buildReportText()
     for _, test in ipairs(results.tests) do
         if test.status == "fail" then
             failedCount = failedCount + 1
-            add(fmt("%02d. [%s] %s%s%s", failedCount, test.category, test.name,
-                test.scored == false and " (not scored)" or "",
+            add(fmt("%02d. [%s] %s%s", failedCount, test.category, test.name,
                 test.message and (" :: " .. tostring(test.message)) or ""))
         end
     end
@@ -7718,14 +7675,20 @@ suiteRunners.suiteUILibrarySources = function()
         end
         if #attempts == 0 then missing("game:HttpGet/request") end
 
+        -- Two rounds, because one dropped request says nothing about the client.
+        -- A timeout ends it, so that a dead connection cannot stall the run.
         local problems = {}
-        for _, attempt in ipairs(attempts) do
-            local ok, value, timedOut = runSourceRequest(timeout, attempt[2])
-            if ok then return value, attempt[1] end
-            problems[#problems + 1] = attempt[1] .. ": " .. describe(value)
-         
-         
+        for _ = 1, 2 do
+            local timedOut
+            for _, attempt in ipairs(attempts) do
+                local ok, value
+                ok, value, timedOut = runSourceRequest(timeout, attempt[2])
+                if ok then return value, attempt[1] end
+                problems[#problems + 1] = attempt[1] .. ": " .. describe(value)
+                if timedOut then break end
+            end
             if timedOut then break end
+            if type(taskLib.wait) == "function" then taskLib.wait(1) end
         end
         error(fmt("request for %s failed: %s", url, concat(problems, "; ")), 0)
     end
@@ -14952,6 +14915,27 @@ suiteRunners.getBenchmarkData = function()
     return suiteRunners.benchmarkFns, suiteRunners.benchmarks
 end
 
+-- Benchmarks are scored, and one busy moment on the PC can spoil a measurement.
+-- Measures up to five times and keeps the steadiest usable result.
+suiteRunners.runBenchmarkSteady = function(...)
+    local best, last, problem
+    for _ = 1, 5 do
+        local ok, bench = pcall(suiteRunners.runBenchmark, ...)
+        if not ok then
+            problem = bench
+        else
+            last = bench
+            if not bench.belowFloor and bench.nsPerOp ~= nil
+                and (best == nil or bench.spread < best.spread) then
+                best = bench
+            end
+            if best and best.spread <= 0.5 then break end
+        end
+    end
+    if best or last then return best or last end
+    error(problem, 0)
+end
+
 suiteRunners.suiteBenchmarks = function()
     section("Benchmarks", "experimental")
     check("benchmarks enabled", function()
@@ -15046,7 +15030,7 @@ suiteRunners.suiteBenchmarks = function()
                 skip("benchmark produced no callable target for " .. b.name)
             end
 
-            local bench = suiteRunners.runBenchmark(b.name, fn, config.benchmarkBudget, config.benchmarkSamples, b.opsPerCall or 1)
+            local bench = suiteRunners.runBenchmarkSteady(b.name, fn, config.benchmarkBudget, config.benchmarkSamples, b.opsPerCall or 1)
             expect(type(bench) == "table", b.name .. " did not produce a benchmark result table")
             results.benchmarks[#results.benchmarks + 1] = bench
             if bench.belowFloor or bench.nsPerOp == nil then
@@ -15105,7 +15089,7 @@ suiteRunners.suiteBenchmarks = function()
          
         local t = { 1, 2, 3, 4 }
         local acc = 0
-        local bench = suiteRunners.runBenchmark("Luau control (arith+index)", function()
+        local bench = suiteRunners.runBenchmarkSteady("Luau control (arith+index)", function()
             acc = (acc + t[1] * t[2] - t[3]) % 1000 + t[4]
         end, config.benchmarkBudget, config.benchmarkSamples)
         results.benchmarks[#results.benchmarks + 1] = bench
@@ -15124,14 +15108,20 @@ suiteRunners.suiteBenchmarks = function()
         local a = Vector3Lib and Vector3Lib.new(1, 2, 3)
         if not a then skip("Vector3 not available") end
         local fnUnderTest = function() local _ = a.X + a.Y end
-        local first = suiteRunners.runBenchmark("stability probe", fnUnderTest, config.benchmarkBudget, config.benchmarkSamples)
-        local second = suiteRunners.runBenchmark("stability probe", fnUnderTest, config.benchmarkBudget, config.benchmarkSamples)
-        if first.belowFloor or second.belowFloor or first.nsPerOp == nil or second.nsPerOp == nil then
-            skip("stability probe is below the timer floor")
+        -- Three attempts: a pause between the two runs says nothing about the client.
+        local drift
+        for _ = 1, 3 do
+            local first = suiteRunners.runBenchmarkSteady("stability probe", fnUnderTest, config.benchmarkBudget, config.benchmarkSamples)
+            local second = suiteRunners.runBenchmarkSteady("stability probe", fnUnderTest, config.benchmarkBudget, config.benchmarkSamples)
+            if first.nsPerOp ~= nil and second.nsPerOp ~= nil then
+                local hi = max(first.grossNs, second.grossNs)
+                local lo = min(first.grossNs, second.grossNs)
+                local ratio = lo > 0 and (hi / lo) or math.huge
+                if drift == nil or ratio < drift then drift = ratio end
+                if drift <= 1.5 then break end
+            end
         end
-        local hi = max(first.grossNs, second.grossNs)
-        local lo = min(first.grossNs, second.grossNs)
-        local drift = lo > 0 and (hi / lo) or math.huge
+        if drift == nil then skip("stability probe is below the timer floor") end
         expect(drift <= 1.5, fmt("identical code varied %.2fx between runs", drift))
         return fmt("run-to-run drift %.2fx", drift)
     end, { tier = "experimental" })
@@ -15144,10 +15134,12 @@ suiteRunners.suiteBenchmarks = function()
             end
         end
         expect(#results.benchmarks > 0, "no benchmark results were recorded")
-        if #noisy > 0 then
-            skip(#noisy .. " benchmark(s) had >50% sample spread: " .. concat(noisy, ", "))
-        end
-        return fmt("all %d benchmark(s) had <=50%% sample spread", #results.benchmarks)
+        -- One noisy benchmark is a busy PC. Many mean the client cannot time code.
+        local allowed = floor(#results.benchmarks * 0.1)
+        expect(#noisy <= allowed, fmt("%d of %d benchmarks had >50%% sample spread after retries (limit %d): %s",
+            #noisy, #results.benchmarks, allowed, concat(noisy, ", ")))
+        return fmt("%d of %d benchmark(s) had >50%% sample spread (limit %d)",
+            #noisy, #results.benchmarks, allowed)
     end, { tier = "experimental" })
 
     check("benchmark: sibling datatypes cost the same order of magnitude", function()
