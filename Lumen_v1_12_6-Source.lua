@@ -13,10 +13,11 @@
 
     1.12.6 scoring
     --------------
-    - 16 checks still run and are reported, but no longer affect the score: the
-      12 UI library downloads, which depend on other people's hosting, and the
+    - 48 checks still run and are reported, but no longer affect the score: the
+      32 benchmarks, which depend on the speed and load of the PC; the 12 UI
+      library downloads, which depend on other people's hosting; and the
       debug.getlocal, sethook, getregistry and getuservalue checks, which need
-      functions that standard Luau does not have. 483 of the 499 checks are scored.
+      functions that standard Luau does not have. 451 of the 499 checks are scored.
     - Scores are not directly comparable with v1.12.5.
 
     1.12.5 added checks
@@ -137,7 +138,7 @@
     -----------------
     Every run uses the same checks, suites, timing and endpoints. An executor or
     environment logger that cannot complete it has a compatibility problem.
-    A skip counts as not passed. The 16 checks listed under "1.12.6 scoring" are
+    A skip counts as not passed. The 48 checks listed under "1.12.6 scoring" are
     reported without being scored.
     Only output and sharing options can be set in getgenv().LumenConfig:
     outputPath, saveToDevice, saveTextReport, textReportPath, enableCrashLog,
@@ -1847,9 +1848,9 @@ local TEST_IDS = { version = 1, registry = {
     ['DateTime ISO 8601 conversion matches os.date'] = "LUMEN-T0451",
 } }
 
--- These checks run and are reported, but do not affect the score. The first group
--- needs functions that standard Luau lacks; the suite depends on files that other
--- people host.
+-- These checks run and are reported, but do not affect the score. The named checks
+-- need functions that standard Luau lacks. Of the two suites, one depends on files
+-- that other people host and the other on the speed and load of the PC.
 TEST_IDS.unscored = {
     ["debug.getlocal / setlocal inspect call-frame locals"] = true,
     ["debug.getregistry returns a table"] = true,
@@ -1857,7 +1858,8 @@ TEST_IDS.unscored = {
     ["debug.sethook / gethook install and clear a hook"] = true,
 }
 TEST_IDS.isScored = function(category, name)
-    return category ~= "UI Library Sources" and TEST_IDS.unscored[name] ~= true
+    return category ~= "UI Library Sources" and category ~= "Benchmarks"
+        and TEST_IDS.unscored[name] ~= true
 end
 
 TEST_IDS.get = function(name)
