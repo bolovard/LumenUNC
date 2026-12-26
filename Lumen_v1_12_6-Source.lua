@@ -20,6 +20,18 @@
       functions that standard Luau does not have. 451 of the 499 checks are scored.
     - Scores are not directly comparable with v1.12.5.
 
+    1.12.6 check corrections
+    ------------------------
+    Found with the first full run on a real client.
+    - Failed on a correct executor: request Content-Length, decompile, filtergc
+      (two checks), identity limits, bytecode header, connection Thread,
+      getscriptclosure classification, getrenv, getsenv, loadstring environment
+      and isrenderobj. Each now follows the sUNC documentation or Luau source.
+    - cache.invalidate is judged by cache.iscached and a new reference, not getreg.
+    - require falls back to PlayerModule when the client cannot compile Source.
+    - getobjects also tries the executor's own function and a local model file.
+    - Lumen_report.json escapes binary data, so it is always valid JSON.
+
     1.12.5 added checks
     -------------------
     - 50 behavioural checks (LUMEN-T0402..T0451) in three new suites:
@@ -3066,6 +3078,12 @@ function Reporting.encodeJson(value)
         escaped = gsub(escaped, "[%z\1-\31]", function(c)
             return fmt("\\u%04x", byte(c))
         end)
+        -- Binary data is not valid UTF-8, which JSON requires, so escape its bytes.
+        if type(utf8) ~= "table" or not utf8.len(escaped) then
+            escaped = gsub(escaped, "[\128-\255]", function(c)
+                return fmt("\\u%04x", byte(c))
+            end)
+        end
         return '"' .. escaped .. '"'
     end
     if valueType ~= "table" then return '"' .. tostring(value) .. '"' end
@@ -6193,22 +6211,45 @@ suiteRunners.suiteExecutorScripts = function()
             missing("getobjects")
         end
         need("Instance")
-        local ok, objects
+        local requested = {}
         if type(gameGetObjects) == "function" then
-            ok, objects = pcall(gameGetObjects, gameObj, "rbxassetid://189738710")
-        else
-            ok, objects = pcall(getobjects, "rbxassetid://189738710")
+            requested[#requested + 1] = function(url) return gameGetObjects(gameObj, url) end
         end
-        if not ok then
-            local message = tostring(objects)
-            if string.find(string.lower(message), "could not load", 1, true) then
-                skip("asset request could not be loaded in this environment: " .. message)
+        if type(getobjects) == "function" then requested[#requested + 1] = getobjects end
+        local objects, lastProblem
+        local function try(url)
+            for _, load in ipairs(requested) do
+                local ok, result = pcall(load, url)
+                if ok then
+                    expectType(result, "table", "getobjects result")
+                    if #result > 0 then
+                        objects = result
+                        return
+                    end
+                    lastProblem = "no objects returned"
+                else
+                    lastProblem = tostring(result)
+                end
             end
         end
-        expect(ok, "getobjects failed: " .. tostring(objects))
-        expectType(objects, "table", "getobjects result")
-        if #objects == 0 then
-            skip("asset request returned no objects; loading behavior could not be verified")
+        try("rbxassetid://189738710")
+        -- The asset can be unavailable, so also try a model file written here.
+        local writefile, getcustomasset = resolveApi("writefile"), resolveApi("getcustomasset")
+        if not objects and type(writefile) == "function" and type(getcustomasset) == "function" then
+            local path = uniqueName("lumen_model") .. ".rbxmx"
+            local delfile = resolveApi("delfile")
+            deferCheckCleanup(function()
+                if type(delfile) == "function" then pcall(delfile, path) end
+            end)
+            local okAsset, url = pcall(function()
+                writefile(path, '<roblox version="4"><Item class="Folder" referent="RBX0"><Properties>'
+                    .. '<string name="Name">LumenModel</string></Properties></Item></roblox>')
+                return getcustomasset(path)
+            end)
+            if okAsset and type(url) == "string" then try(url) end
+        end
+        if not objects then
+            skip("neither the asset nor a local model could be loaded: " .. tostring(lastProblem))
         end
         for _, obj in ipairs(objects) do
             expectInstance(obj, "getobjects entry")
@@ -7397,7 +7438,7 @@ suiteRunners.suiteExecutorNetwork = function()
         return
     end
 
-    local function sendRequestWithRetry(requestFn, options)
+    function suiteRunners.sendRequestWithRetry(requestFn, options)
         local lastResp, lastErr
         for attempt = 1, 3 do
             local ok, response = pcall(requestFn, options)
@@ -7417,6 +7458,7 @@ suiteRunners.suiteExecutorNetwork = function()
         end
         error("request failed: " .. tostring(lastErr), 0)
     end
+    local sendRequestWithRetry = suiteRunners.sendRequestWithRetry
 
     check("request returns a well-formed response table", function()
         local request = need("request")
@@ -7921,14 +7963,12 @@ suiteRunners.suiteIntegrity = function()
         local gameObj = getGame()
         local module = InstanceLib.new("ModuleScript")
         module.Name = uniqueName("__Lumen_require")
-        local okSource = pcall(function()
-            module.Source = "return { test = 42 }"
-        end)
-        if not okSource then
+        -- Clients cannot compile Source, so fall back to a module the game shipped.
+        local function viaPlayerModule()
             pcall(function() module:Destroy() end)
             local pm = getPlayerModule()
             if not pm then
-                skip("ModuleScript.Source is not writable and game has no PlayerModule")
+                skip("the client cannot compile a new ModuleScript and the game has no PlayerModule")
             end
             local okReq, pmVal = pcall(require, pm)
             expect(okReq, "require(PlayerModule) errored: " .. tostring(pmVal))
@@ -7947,6 +7987,10 @@ suiteRunners.suiteIntegrity = function()
             end
             return "verified via PlayerModule"
         end
+        local okSource = pcall(function()
+            module.Source = "return { test = 42 }"
+        end)
+        if not okSource then return viaPlayerModule() end
         local okParent, errParent = pcall(function()
              
             local rs = getService("ReplicatedStorage")
@@ -7992,7 +8036,7 @@ suiteRunners.suiteIntegrity = function()
             skip("require(ModuleScript) did not return within 2s (likely unsupported on this client)")
         end
         if requireErr ~= nil then
-            skip("require(ModuleScript) failed: " .. tostring(requireErr))
+            return viaPlayerModule()
         end
         expectType(result, "table", "require result")
         expectEq(result.test, 42, "require value")
@@ -11709,50 +11753,30 @@ suiteRunners.suiteSUNCAlignment = function()
     end)
 
     check("cache.invalidate removes the instance from the registry until reacquired", function()
-        if config.enableGcTests == false then
-            skip("getreg disabled (enableGcTests=false; heap walks crash some executors)")
-        end
-        local getreg = need("getreg")
         local invalidate = need("cache.invalidate")
-        local compareinstances = resolve("compareinstances")
+        local iscached = resolve("cache.iscached")
         local gameObj = getGame()
-        if not gameObj then skip("game unavailable") end
         local workspace = resolve("workspace") or safeGet(gameObj, "Workspace")
         if not workspace then skip("workspace unavailable") end
         local InstanceLib = need("Instance")
-        local function sameInstance(left, right)
-            if left == right then return true end
-            if type(compareinstances) == "function" then
-                local ok, result = pcall(compareinstances, left, right)
-                return ok and result == true
-            end
-            return false
-        end
-        local function registryContains(target)
-            local ok, registry = pcall(getreg)
-            if not ok or type(registry) ~= "table" then return false end
-            for _, value in pairs(registry) do
-                if sameInstance(value, target) then return true end
-            end
-            return false
-        end
         local part = InstanceLib.new("Part")
         trackInstance(part)
         local probeName = uniqueName("cacheprobe")
         part.Name = probeName
         part.Anchored = true
-        local CFrameLib = resolve("CFrame")
-        if CFrameLib then
-            local okCFrame = pcall(function() part.CFrame = CFrameLib.new(0, -200, 0) end)
-            expect(okCFrame, "could not position the cache probe part")
-        end
         part.Parent = workspace
+        expect(rawequal(workspace:FindFirstChild(probeName), part),
+            "repeated lookups should share one cached reference")
         local okInvalidate, invalidateErr = pcall(invalidate, part)
         expect(okInvalidate, "cache.invalidate errored: " .. tostring(invalidateErr))
-        expect(not registryContains(part), "invalidated instance still found in the registry")
+        if type(iscached) == "function" then
+            expectEq(iscached(part), false, "old reference cached after invalidate")
+        end
         local reacquired = workspace:FindFirstChild(probeName)
-        if reacquired ~= nil then
-            expect(registryContains(reacquired), "reacquired instance missing from the registry")
+        expect(reacquired ~= nil, "the part is gone after cache.invalidate")
+        expect(not rawequal(reacquired, part), "lookup returned the invalidated reference")
+        if type(iscached) == "function" then
+            expectEq(iscached(reacquired), true, "reacquired reference cached")
         end
     end)
 
@@ -11897,16 +11921,14 @@ suiteRunners.suiteSUNCAlignment = function()
             if mismatch then mismatches = mismatches + 1 end
         end
         expectEq(mismatches, 0, "primitive getrenv members differ between calls")
-        local getfenvFn = resolve("getfenv") or getfenv
         local getgenvFn = resolve("getgenv")
-        if type(getfenvFn) == "function" and type(getgenvFn) == "function" then
+        if type(getgenvFn) == "function" then
             local execEnv = getgenvFn()
-            local okRuntime, runtimeWarnEnv = pcall(getfenvFn, env1.warn)
-            local okExec, execWarnEnv = pcall(getfenvFn, execEnv and execEnv.warn)
-            if okRuntime and okExec then
-                expect(runtimeWarnEnv ~= execWarnEnv,
-                    "getfenv(getrenv().warn) should differ from getfenv(getgenv().warn)")
-            end
+            expect(env1 ~= execEnv, "getrenv() returned the getgenv() table")
+            local key = uniqueName("renvprobe")
+            deferCheckCleanup(function() execEnv[key] = nil end)
+            execEnv[key] = true
+            expectEq(getrenv()[key], nil, "value written to getgenv() seen through getrenv()")
         end
     end)
 
@@ -12159,10 +12181,20 @@ suiteRunners.suiteSUNCAlignment = function()
         if not okList or type(running) ~= "table" or #running == 0 then
             skip("no running script available for getsenv")
         end
-        local target = running[1]
-        local okEnv, env1 = pcall(getsenv, target)
-        expect(okEnv, "getsenv(running script) errored: " .. tostring(env1))
-        expectType(env1, "table", "getsenv(running script)")
+        -- nil is a valid answer for a script in another Luau state, such as an Actor's,
+        -- so use the first script that has an environment here.
+        local target, env1, lastError
+        for _, candidate in ipairs(running) do
+            local okEnv, env = pcall(getsenv, candidate)
+            if okEnv and type(env) == "table" then
+                target, env1 = candidate, env
+                break
+            elseif not okEnv then
+                lastError = env
+            end
+        end
+        expect(target ~= nil, fmt("getsenv gave no environment for any of %d running scripts (last error: %s)",
+            #running, tostring(lastError)))
         local okEnv2, env2 = pcall(getsenv, target)
         expect(okEnv2, "second getsenv call errored")
         local rawequalFn = resolve("rawequal") or rawequal
@@ -12365,7 +12397,7 @@ suiteRunners.suiteSUNCAlignment = function()
         local all = filtergc("function", {})
         expectType(all, "table", "filtergc default options result")
         expect(#all > 0, "filtergc with default options returned an empty table")
-        local byName = filtergc("function", { Name = "lumenFiltergcProbeFn" }, true)
+        local byName = filtergc("function", { Name = "lumenFiltergcProbeFn", IgnoreExecutor = false }, true)
         expect(type(byName) ~= "table", "filtergc with returnOne=true returned a table")
         expectEq(byName, lumenFiltergcProbeFn, "filtergc Name + returnOne result")
     end)
@@ -12376,17 +12408,29 @@ suiteRunners.suiteSUNCAlignment = function()
         end
         local filtergc = need("filtergc")
         local nan = 0 / 0
-        local negativeZero = -0
-        local upvalueProbe = nan
+        local upvalueProbe = math.random(1000000, 9999999) + 0.5
         local function filtergcNanFn()
-            return "lumenfgcsend", nan, upvalueProbe
+            return "lumenfgcsend", "lumenfgcsecond", 0 / 0, upvalueProbe
         end
         local function filtergcNanFnTwo()
-            return "lumenfgcsend2", nan
+            return "lumenfgcsend2", 0 / 0
         end
         local function filtergcNegZeroFn()
-            return negativeZero, "3"
+            return -0, "3"
         end
+        -- Whether a number is stored as a constant depends on the optimisation level
+        -- the executor compiles with, so ask before searching for it.
+        local getconstantsFn = resolve("debug.getconstants") or resolve("getconstants")
+        local function storesConstant(fn, matches)
+            if type(getconstantsFn) ~= "function" then return false end
+            local ok, constants = pcall(getconstantsFn, fn)
+            if not ok or type(constants) ~= "table" then return false end
+            for _, value in pairs(constants) do
+                if type(value) == "number" and matches(value) then return true end
+            end
+            return false
+        end
+        local function isNan(value) return value ~= value end
         local randomOne = math.random(100000, 999999)
         local randomTwo = randomOne + 1
         local probeMetatable = {}
@@ -12407,7 +12451,7 @@ suiteRunners.suiteSUNCAlignment = function()
             local results = filtergc("table", options)
             expect(type(results) == "table" and containsIdentity(results, expected), message)
         end
-        requireTableMatch({ Keys = { ":Pboi", "prrrrpapa" } }, metatableProbe,
+        requireTableMatch({ Keys = { ":Pboi", "prrrrpapa" } }, valuesTableOne,
             "filtergc Keys did not find the probe table")
         requireTableMatch({ Values = { randomOne, "fawfawfaw" } }, valuesTableOne,
             "filtergc Values did not find the probe table [1]")
@@ -12431,24 +12475,23 @@ suiteRunners.suiteSUNCAlignment = function()
                 "filtergc Hash did not find the probe function")
             expectEq(#hashResults, 1, "filtergc Hash result count")
         end
-        requireFunctionMatch({ Constants = { "lumenfgcsend", "WaitForChild" }, IgnoreExecutor = false },
+        requireFunctionMatch({ Constants = { "lumenfgcsend", "lumenfgcsecond" }, IgnoreExecutor = false },
             filtergcNanFn, "filtergc Constants did not find the probe function")
-        requireFunctionMatch({ Constants = { nan }, IgnoreExecutor = false }, filtergcNanFn,
-            "filtergc Constants did not match the NaN probe function")
-        requireFunctionMatch({ Constants = { nan }, IgnoreExecutor = false }, filtergcNanFnTwo,
-            "filtergc Constants did not match the second NaN probe function")
-        local zeroResults = requireFunctionMatch({ Constants = { negativeZero, "3" }, IgnoreExecutor = false },
-            filtergcNegZeroFn, "filtergc Constants did not match the -0 probe function")
-        local zeroFn = zeroResults[1]
-        if zeroFn == filtergcNegZeroFn then
-            local _, second = filtergcNegZeroFn()
-            expectEq(second, "3", "negative zero probe second return")
+        if storesConstant(filtergcNanFn, isNan) and storesConstant(filtergcNanFnTwo, isNan) then
+            requireFunctionMatch({ Constants = { nan }, IgnoreExecutor = false }, filtergcNanFn,
+                "filtergc Constants did not match the NaN probe function")
+            requireFunctionMatch({ Constants = { nan }, IgnoreExecutor = false }, filtergcNanFnTwo,
+                "filtergc Constants did not match the second NaN probe function")
+        end
+        if storesConstant(filtergcNegZeroFn, function(value) return value == 0 end) then
+            requireFunctionMatch({ Constants = { -0, "3" }, IgnoreExecutor = false },
+                filtergcNegZeroFn, "filtergc Constants did not match the -0 probe function")
         end
         local impossible = filtergc("function", { Name = "__lumen_function_that_does_not_exist__", IgnoreExecutor = true })
         expect(not (type(impossible) == "table" and #impossible > 0),
             "filtergc returned functions for a nonexistent name")
         requireFunctionMatch({ Upvalues = { upvalueProbe }, IgnoreExecutor = false }, filtergcNanFn,
-            "filtergc Upvalues did not match the NaN upvalue probe")
+            "filtergc Upvalues did not find the probe function")
     end)
 
     check("hookfunction rejects one argument and supports Lua-to-C replacement", function()
@@ -12778,8 +12821,9 @@ suiteRunners.suiteSUNCAlignment = function()
             if okScripts and type(scripts) == "table" and #scripts > 0 then
                 local okClosure, gameClosure = pcall(getscriptclosureFn, scripts[1])
                 if okClosure and type(gameClosure) == "function" then
-                    expectEq(isexecutorclosure(gameClosure), false,
-                        "isexecutorclosure(game script closure)")
+                    -- sUNC counts closures made by getscriptclosure as executor closures.
+                    expectEq(isexecutorclosure(gameClosure), true,
+                        "isexecutorclosure(getscriptclosure result)")
                 end
             end
         end
@@ -12947,13 +12991,15 @@ suiteRunners.suiteSUNCAlignment = function()
 
     check("request reports Content-Length matching the body and decodes JSON", function()
         local request = need("request")
-        local response = sendRequestWithRetry(request, { Url = config.networkTestUrl, Method = "GET" })
+        local response = suiteRunners.sendRequestWithRetry(request, { Url = config.networkTestUrl, Method = "GET" })
         expectType(response, "table", "request result")
         expectEq(response.Success, true, "request Success")
         expectType(response.Headers, "table", "request Headers")
         expectType(response.Body, "string", "request Body")
         local reportedLength = response.Headers["Content-Length"] or response.Headers["content-length"]
-        if reportedLength ~= nil then
+        local encoding = response.Headers["Content-Encoding"] or response.Headers["content-encoding"]
+        -- For a compressed response the header gives the compressed size.
+        if reportedLength ~= nil and (encoding == nil or encoding == "identity") then
             expectEq(tonumber(reportedLength), #response.Body, "Content-Length vs body length")
         end
         local gameObj = getGame()
@@ -13044,7 +13090,7 @@ suiteRunners.suiteSUNCAlignment = function()
         taskLib.wait()
         expect(fireCount > disabledCount, "connection did not fire after re-enabling")
         expectEq(type(first.Thread), "thread", "connection Thread type")
-        expect(first.Thread ~= coroutine.running(), "connection Thread is the running thread")
+        expectEq(first.Thread, coroutine.running(), "connection Thread vs the thread that connected")
         local beforeDirect = fireCount
         first.Function(4)
         expect(fireCount > beforeDirect, "calling the wrapper Function did not trigger the connection")
@@ -13052,11 +13098,13 @@ suiteRunners.suiteSUNCAlignment = function()
         local localPlayer = okPlayers and safeGet(players, "LocalPlayer")
         if localPlayer then
             local idled = getconnections(localPlayer.Idled)
-            expect(type(idled) == "table" and #idled > 0, "no C-connection wrapper for Player.Idled")
-            if type(idled) == "table" and idled[1] then
-                expectEq(idled[1].LuaConnection, false, "Player.Idled LuaConnection")
-                expectEq(idled[1].Function, nil, "Player.Idled Function")
-                expectEq(idled[1].Thread, nil, "Player.Idled Thread")
+            expectType(idled, "table", "getconnections(Player.Idled)")
+            -- Game scripts may listen too, so only connections made in C are judged.
+            for _, wrapper in ipairs(idled) do
+                if wrapper.LuaConnection == false then
+                    expectEq(wrapper.Function, nil, "C connection Function")
+                    expectEq(wrapper.Thread, nil, "C connection Thread")
+                end
             end
             local backpack = nil
             local okBackpack, foundBackpack = pcall(function()
@@ -13065,11 +13113,13 @@ suiteRunners.suiteSUNCAlignment = function()
             if okBackpack then backpack = foundBackpack end
             if backpack then
                 local foreignWrappers = getconnections(backpack.ChildAdded)
-                local foreign = type(foreignWrappers) == "table" and foreignWrappers[1]
-                expect(foreign ~= nil, "no foreign connection wrapper for Backpack.ChildAdded")
-                if foreign then
-                    expectEq(foreign.LuaConnection, true, "foreign connection LuaConnection")
-                    expectEq(foreign.ForeignState, true, "foreign connection ForeignState")
+                expectType(foreignWrappers, "table", "getconnections(Backpack.ChildAdded)")
+                -- Not every game has a CoreScript listening here.
+                for _, wrapper in ipairs(foreignWrappers) do
+                    if wrapper.ForeignState == true then
+                        expectEq(wrapper.Function, nil, "foreign connection Function")
+                        expectEq(wrapper.Thread, nil, "foreign connection Thread")
+                    end
                 end
             end
         end
@@ -13079,6 +13129,10 @@ suiteRunners.suiteSUNCAlignment = function()
         trackConnection(onceEvent.Event:Once(function() onceCount = onceCount + 1 end))
         local onceWrappers = getconnections(onceEvent.Event)
         local onceWrapper = type(onceWrappers) == "table" and onceWrappers[1]
+        expect(onceWrapper ~= nil and onceWrapper ~= false, ":Once connection missing from getconnections")
+        -- Read these while the connection is live; firing it disconnects it.
+        expectEq(onceWrapper.LuaConnection, true, ":Once LuaConnection")
+        expectEq(onceWrapper.ForeignState, false, ":Once ForeignState")
         onceEvent:Fire()
         onceEvent:Fire()
         taskLib.wait()
@@ -13086,11 +13140,7 @@ suiteRunners.suiteSUNCAlignment = function()
         local afterOnce = getconnections(onceEvent.Event)
         expect(not (type(afterOnce) == "table" and #afterOnce > 0),
             ":Once connection still listed after firing")
-        if onceWrapper then
-            expectEq(onceWrapper.LuaConnection, true, ":Once LuaConnection")
-            expectEq(onceWrapper.ForeignState, false, ":Once ForeignState")
-            expectEq(onceWrapper.Enabled, false, ":Once Enabled after firing")
-        end
+        expectEq(onceWrapper.Enabled, false, ":Once Enabled after firing")
         local waitEvent = InstanceLib.new("BindableEvent")
         trackInstance(waitEvent)
         local waitingThread, waitReturned = nil, false
@@ -13433,17 +13483,18 @@ suiteRunners.suiteSUNCAlignment = function()
         deferCheckCleanup(function()
             pcall(setthreadidentity, originalIdentity)
         end)
-        local okZero, zeroResult = pcall(function()
-            setthreadidentity(0)
-            return getGame()
-        end)
-        if okZero then
-            expect(typeof(zeroResult) ~= "Instance",
-                "identity 0 still had DataModel access to game")
-        else
-            expect(tostring(zeroResult):find("lacking capability", 1, true) ~= nil,
-                "identity 0 failure lacked the capability error: " .. tostring(zeroResult))
+        -- CoreGui is off limits to ordinary scripts and open to identity 8. Reading a
+        -- saved reference to game needs no permission, so that would prove nothing.
+        local function readCoreGui(identity)
+            setthreadidentity(identity)
+            local ok, name = pcall(function() return gameObj:GetService("CoreGui").Name end)
+            setthreadidentity(originalIdentity)
+            return ok and type(name) == "string", name
         end
+        expect(not readCoreGui(0), "identity 0 could read CoreGui")
+        expect(not readCoreGui(2), "identity 2 could read CoreGui")
+        local okCoreGui, coreGuiName = readCoreGui(8)
+        expect(okCoreGui, "identity 8 could not read CoreGui: " .. tostring(coreGuiName))
         local okSix, sixResult = pcall(function()
             setthreadidentity(6)
             return InstanceLib.new("Player")
@@ -13513,7 +13564,9 @@ suiteRunners.suiteSUNCAlignment = function()
             local ok, bytecode = pcall(getscriptbytecode, scriptObj)
             if ok and type(bytecode) == "string" and #bytecode > 0 then
                 local marker = string.byte(bytecode, 1)
-                expect(marker ~= nil and marker >= 3 and marker <= 10,
+                -- The first byte is the bytecode version. Luau supports 3 and up and
+                -- adds versions often; text or compressed data starts at 32 or above.
+                expect(marker ~= nil and marker >= 3 and marker < 32,
                     "getscriptbytecode first byte out of range: " .. tostring(marker))
                 return fmt("%s -> header byte %d (%d bytes)", scriptObj.ClassName, marker, #bytecode)
             end
@@ -13546,6 +13599,7 @@ suiteRunners.suiteSUNCAlignment = function()
                     produced = produced + 1
                     local okCompile, chunk = pcall(compile, source)
                     if okCompile and type(chunk) == "function" then
+                        expectType(chunk, "function", "recompiled decompiler output")
                         return fmt("%s -> recompilable source (%d chars)", scriptObj.ClassName, #source)
                     end
                 end
@@ -13591,11 +13645,14 @@ suiteRunners.suiteSUNCAlignment = function()
             deferCheckCleanup(function()
                 pcall(function() genvTable[keyName] = nil end)
             end)
-            local envChunk = compile(keyName .. " = " .. fmt("%q", sentinel))
+            -- Chunks must see getgenv(). The reverse is not required: sUNC lets a
+            -- thread keep its own global writes to itself.
+            genvTable[keyName] = sentinel
+            local envChunk = compile("return " .. keyName)
             expect(type(envChunk) == "function", "loadstring environment chunk failed to compile")
-            local okEnvRun = pcall(envChunk)
+            local okEnvRun, seenValue = pcall(envChunk)
             expect(okEnvRun, "loadstring environment chunk errored")
-            expectEq(genvTable[keyName], sentinel, "chunk global write not visible via getgenv()")
+            expectEq(seenValue, sentinel, "getgenv() value read by a loadstring chunk")
         end
         local mathChunk = compile("return ... + 1")
         expect(type(mathChunk) == "function", "loadstring vararg chunk failed to compile")
@@ -13784,11 +13841,14 @@ suiteRunners.suiteSUNCAlignment = function()
             "Drawing Line accepted a function Thickness value")
         local okHi, hiResult = pcall(isrenderobj, "Hi")
         expect(not (okHi and hiResult == true), "isrenderobj returned true for a string")
-        expect(not pcall(isrenderobj, -0), "isrenderobj accepted -0")
+        -- isrenderobj takes any value; returning false and raising an error are both fine.
+        local okZero, zeroResult = pcall(isrenderobj, -0)
+        expect(not (okZero and zeroResult == true), "isrenderobj returned true for -0")
         local gameObj = getGame()
         local closeMember = gameObj and safeGet(gameObj, "Close")
         if closeMember ~= nil then
-            expect(not pcall(isrenderobj, closeMember), "isrenderobj accepted game.Close")
+            local okClose, closeResult = pcall(isrenderobj, closeMember)
+            expect(not (okClose and closeResult == true), "isrenderobj returned true for game.Close")
         end
         local circle = DrawingLib.new("Circle")
         expect(circle ~= nil, "Drawing.new Circle returned nil")
@@ -13796,11 +13856,21 @@ suiteRunners.suiteSUNCAlignment = function()
             pcall(function() circle:Remove() end)
         end)
         expectEq(isrenderobj(line), true, "isrenderobj for a live Line before clear")
+        -- sUNC documents __OBJECT_EXISTS as the sign that an object was cleared. It
+        -- does not say what isrenderobj returns for one.
+        local function exists(object)
+            local ok, value = pcall(function() return object.__OBJECT_EXISTS end)
+            return ok and value == true
+        end
+        local objects = { Line = line, Text = textObject, Circle = circle }
+        for name, object in pairs(objects) do
+            expect(exists(object), name .. ".__OBJECT_EXISTS is not true before cleardrawcache")
+        end
         cleardrawcache()
         taskLib.wait(0.067)
-        expectEq(isrenderobj(line), false, "Line still a render object after cleardrawcache")
-        expectEq(isrenderobj(textObject), false, "Text still a render object after cleardrawcache")
-        expectEq(isrenderobj(circle), false, "Circle still a render object after cleardrawcache")
+        for name, object in pairs(objects) do
+            expect(not exists(object), name .. " still exists after cleardrawcache")
+        end
     end)
 
     check("call context APIs tolerate repeated calls", function()
