@@ -6170,27 +6170,32 @@ suiteRunners.suiteExecutorScripts = function()
         need("Instance")
         local requested = {}
         if type(gameGetObjects) == "function" then
-            requested[#requested + 1] = function(url) return gameGetObjects(gameObj, url) end
+            requested[#requested + 1] = { "game:GetObjects", function(url) return gameGetObjects(gameObj, url) end }
         end
-        if type(getobjects) == "function" then requested[#requested + 1] = getobjects end
-        local objects, lastProblem
-        local function try(url)
-            for _, load in ipairs(requested) do
-                local ok, result = pcall(load, url)
+        if type(getobjects) == "function" then
+            requested[#requested + 1] = { "getobjects", getobjects }
+        end
+        local objects
+        local problems = {}
+        local function try(source, url)
+            for _, entry in ipairs(requested) do
+                local ok, result = pcall(entry[2], url)
                 if ok then
-                    expectType(result, "table", "getobjects result")
+                    expectType(result, "table", entry[1] .. " result")
                     if #result > 0 then
                         objects = result
                         return
                     end
-                    lastProblem = "no objects returned"
-                else
-                    lastProblem = tostring(result)
+                    result = "no objects returned"
                 end
+                problems[#problems + 1] = fmt("%s with %s: %s", entry[1], source, tostring(result))
             end
         end
-        try("rbxassetid://189738710")
-        -- The asset can be unavailable, so also try a model file written here.
+        -- Either asset can be taken down, so one that loads is enough.
+        for _, id in ipairs({ "10804731440", "189738710" }) do
+            if not objects then try("asset " .. id, "rbxassetid://" .. id) end
+        end
+        -- Both can be unreachable, so also try a model file written here.
         local writefile, getcustomasset = resolveApi("writefile"), resolveApi("getcustomasset")
         if not objects and type(writefile) == "function" and type(getcustomasset) == "function" then
             local path = uniqueName("lumen_model") .. ".rbxmx"
@@ -6203,10 +6208,14 @@ suiteRunners.suiteExecutorScripts = function()
                     .. '<string name="Name">LumenModel</string></Properties></Item></roblox>')
                 return getcustomasset(path)
             end)
-            if okAsset and type(url) == "string" then try(url) end
+            if okAsset and type(url) == "string" then
+                try("a local model", url)
+            else
+                problems[#problems + 1] = "getcustomasset gave no URL for a local model: " .. tostring(url)
+            end
         end
         if not objects then
-            skip("neither the asset nor a local model could be loaded: " .. tostring(lastProblem))
+            error("no model could be loaded: " .. table.concat(problems, "; "), 0)
         end
         for _, obj in ipairs(objects) do
             expectInstance(obj, "getobjects entry")
@@ -13120,15 +13129,16 @@ suiteRunners.suiteSUNCAlignment = function()
         local waiter = waitWrappers[1]
         expectEq(waiter.LuaConnection, true, ":Wait LuaConnection")
         expectEq(waiter.ForeignState, false, ":Wait ForeignState")
-        expectEq(type(waiter.Function), "function", ":Wait Function type")
+        -- :Wait has no callback, so an executor may report none.
+        expect(waiter.Function == nil or type(waiter.Function) == "function",
+            ":Wait Function must be nil or a function, got " .. type(waiter.Function))
         expectEq(type(waiter.Thread), "thread", ":Wait Thread type")
         if waitingThread then
             expectEq(waiter.Thread, waitingThread, ":Wait Thread identity")
         end
         waiter:Disable()
-        local bodyVelocity = InstanceLib.new("BodyVelocity")
-        trackInstance(bodyVelocity)
-        waiter:Fire(bodyVelocity)
+        -- Disable stops events. What a direct waiter:Fire() does here is not defined.
+        waitEvent:Fire()
         taskLib.wait()
         expect(not waitReturned, ":Wait resumed while disabled")
         waiter:Enable()
