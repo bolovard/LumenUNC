@@ -2439,6 +2439,50 @@ function Reporting.collectEnvironment()
     return env
 end
 
+-- Engine operations and the most each may cost, as a multiple of plain built-ins
+-- timed in the same run, so a slow PC or a busy game does not matter. A real client
+-- runs these natively. An environment logger answers them with its own code.
+Reporting.ENGINE_COST_LIMITS = {
+    ["Vector2.new"] = 1.2, ["Vector3:Dot/Cross"] = 0.45, ["CFrame.new"] = 2,
+    ["CFrame:Inverse"] = 2.2, ["Color3.new"] = 1.6, ["Instance.new Part"] = 120,
+    ["Instance:Clone"] = 230, ["Workspace:Raycast"] = 100,
+}
+
+-- Labels what ran the suite: "executor", "env logger", or "unknown" when the run
+-- does not settle it. The label is not a check and never changes the score.
+function Reporting.classifyEnvironment()
+    local name = lower(tostring(results.environment and results.environment.executor or ""))
+    for _, word in ipairs({ "envlog", "logger", "envdump" }) do
+        if find(name, word, 1, true) then return "env logger" end
+    end
+
+    local cost = {}
+    for _, bench in ipairs(results.benchmarks) do
+        if type(bench.nsPerOp) == "number" and bench.nsPerOp > 0 then cost[bench.name] = bench.nsPerOp end
+    end
+    local product, builtins = 1, 0
+    for _, key in ipairs({ "string.format", "math.sqrt/sin/cos", "table.insert/remove" }) do
+        if cost[key] then product, builtins = product * cost[key], builtins + 1 end
+    end
+    if builtins < 2 then return "unknown" end
+    local typical = product ^ (1 / builtins)
+
+    local measured, slow = 0, 0
+    for key, limit in pairs(Reporting.ENGINE_COST_LIMITS) do
+        if cost[key] then
+            measured = measured + 1
+            if cost[key] / typical > limit then slow = slow + 1 end
+        end
+    end
+    if measured < 5 then return "unknown" end
+    if slow * 2 > measured then return "env logger" end
+    if slow * 4 > measured then return "unknown" end
+    local gameObj = resolve("game")
+    local okStudio, isStudio = pcall(function() return gameObj:GetService("RunService"):IsStudio() end)
+    if okStudio and isStudio == true then return "unknown" end
+    return "executor"
+end
+
 function Reporting.printHeader()
     local env = results.environment
     if config.printDiagnostics then
@@ -3172,6 +3216,7 @@ function Reporting.buildJsonReport()
         startedAt = results.startedAt,
         finishedAt = results.finishedAt,
         environment = results.environment,
+        environmentLabel = results.environmentLabel,
         counts = results.counts,
         scoredCounts = results.scoredCounts,
         scores = results.scores,
@@ -3396,6 +3441,7 @@ function ScoreApi.buildScorePayload()
         skipped = scored.skip,
         version = Lumen.version,
         executor = ScoreApi.scoreExecutorName(),
+        environment = results.environmentLabel,
         tests = tests,
         categories = categories,
         detailsTruncated = detailsTruncated,
@@ -3531,6 +3577,7 @@ function Reporting.printSummary()
     printFn("")
     printFn("[Lumen] FINAL SUMMARY")
     printFn("[Lumen] Standard: LumenUNC")
+    printFn("[Lumen] Environment: " .. results.environmentLabel)
     if config.printDiagnostics then
         Reporting.printDiagnosticSummary(scored, overall)
     else
@@ -3582,6 +3629,7 @@ function Reporting.buildReportText()
     add(" Lumen v" .. Lumen.version .. " report")
     add(rep("=", 62))
     add(fmt("Executor     : %s %s", env.executor, env.executorVersion))
+    add(fmt("Environment  : %s", results.environmentLabel))
     add(fmt("PlaceId      : %s", tostring(env.placeId)))
     add(fmt("JobId        : %s", tostring(env.jobId)))
     add(fmt("Fingerprint  : %s/%s", tostring(env.executorGlobalHash), tostring(env.gameGlobalHash)))
@@ -4146,6 +4194,8 @@ function Reporting.finish()
         scores.tiers[tier] = Reporting.scoreBucket(tierCounts[tier])
     end
     results.scores = scores
+    local okLabel, label = pcall(Reporting.classifyEnvironment)
+    results.environmentLabel = okLabel and label or "unknown"
 
     -- Save and clean up first: an upload that hangs or fails must not cost the
     -- user the finished run.
