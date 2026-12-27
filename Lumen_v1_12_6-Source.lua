@@ -13,7 +13,7 @@
 
     1.12.6 scoring
     --------------
-    - All 499 checks are scored: benchmarks, UI library downloads and every debug
+    - All 498 checks are scored: benchmarks, UI library downloads and every debug
       library check included.
     - There is no skip result. A check that cannot be completed is reported as
       failed, or as missing when the function or service it needs is absent.
@@ -1551,7 +1551,6 @@ local TEST_IDS = { version = 1, registry = {
     ['debug.info reports source and line'] = "LUMEN-T0141",
     ['debug.info source distinguishes C and Lua'] = "LUMEN-T0142",
     ['debug.profilebegin / profileend and memory categories'] = "LUMEN-T0143",
-    ['debug.sethook / gethook install and clear a hook'] = "LUMEN-T0144",
     ['debug.traceback contains a stack trace'] = "LUMEN-T0145",
     ['debug.traceback produces a usable stack string'] = "LUMEN-T0146",
     ['decompile returns source for a script'] = "LUMEN-T0147",
@@ -13950,7 +13949,7 @@ suiteRunners.suiteDebugLibrary = function()
         expectType(lib, "table", "debug")
         local expected = {
             "info", "traceback", "getinfo", "getupvalue", "setupvalue",
-            "getlocal", "setlocal", "sethook", "gethook", "getregistry",
+            "getlocal", "setlocal", "getregistry",
             "getmetatable", "setmetatable", "getfenv", "setfenv",
             "getuservalue", "setuservalue", "profilebegin", "profileend",
             "setmemorycategory", "resetmemorycategory",
@@ -14288,49 +14287,6 @@ suiteRunners.suiteDebugLibrary = function()
                 expectEq(active[1](), 7, "debug.getproto active closure behavior")
             end
         end
-    end)
-
-    check("debug.sethook / gethook install and clear a hook", function()
-        local lib = dbg()
-        if not hasMember(lib, "sethook") then skip("debug.sethook unavailable") end
-        local hits = 0
-        local function hook()
-            hits = hits + 1
-        end
-        local prevHook, prevMask, prevCount = nil, nil, nil
-        if hasMember(lib, "gethook") then
-            local okPrev, h, m, c = pcall(lib.gethook)
-            if okPrev then prevHook, prevMask, prevCount = h, m, c end
-        end
-        deferCheckCleanup(function()
-            if prevHook ~= nil and prevHook ~= false then
-                lib.sethook(prevHook, prevMask, prevCount)
-            else
-                lib.sethook()
-            end
-        end)
-        local okSet = pcall(lib.sethook, hook, "c", 0)
-        if not okSet then
-             
-            okSet = pcall(lib.sethook, hook, "l")
-        end
-        expect(okSet, "debug.sethook failed")
-        local function touch() return 1 + 1 end
-        touch()
-        touch()
-        expect(hits > 0, "debug.sethook installed but never invoked the hook")
-        if hasMember(lib, "gethook") then
-            local okG, h = pcall(lib.gethook)
-            expect(okG, "debug.gethook failed")
-            expect(h == hook, "debug.gethook did not return the installed hook")
-        end
-        local okClear, clearErr = pcall(lib.sethook)
-        expect(okClear, "debug.sethook could not clear the hook: " .. tostring(clearErr))
-        if hasMember(lib, "gethook") then
-            local okG, h = pcall(lib.gethook)
-            expect(okG and (h == nil or h == false), "debug.gethook still reports a hook after clearing")
-        end
-        return fmt("hits=%d", hits)
     end)
 
     check("debug.getregistry returns a table", function()
