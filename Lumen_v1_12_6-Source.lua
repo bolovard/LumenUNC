@@ -13,12 +13,20 @@
 
     1.12.6 scoring
     --------------
-    - All 498 checks are scored: benchmarks, UI library downloads and every debug
+    - All 556 checks are scored: benchmarks, UI library downloads and every debug
       library check included.
     - There is no skip result. A check that cannot be completed is reported as
       failed, or as missing when the function or service it needs is absent.
     - Benchmarks and library downloads are retried before they count as failed.
     - Scores are not directly comparable with v1.12.5.
+
+    1.12.6 added checks
+    -------------------
+    - 58 checks (LUMEN-T0452..T0509) in five new suites: Extended Closures (18),
+      Extended Threads (12), Extended Signals (8), Extended Instances & Files (14)
+      and Executor Security (6). The security checks never buy, send or open
+      anything.
+    - saveinstance (LUMEN-T0298) saves the place instead of only being looked up.
 
     1.12.6 check corrections
     ------------------------
@@ -614,6 +622,19 @@ local ALIASES = {
     loadfileasync = { "loadfile_async" },
     appendfileasync = { "appendfile_async" },
     writecustomasset = { "write_custom_asset" },
+    gettenv = { "get_tenv" },
+    getmenv = { "get_menv" },
+    getallthreads = { "get_all_threads" },
+    runonthread = { "run_on_thread" },
+    isparallel = { "is_parallel", "checkparallel" },
+    getproperties = { "get_properties" },
+    gethiddenproperties = { "get_hidden_properties" },
+    getrendersteppedlist = { "get_render_stepped_list" },
+    iscorescript = { "is_core_script" },
+    isnetworkowner = { "is_network_owner" },
+    makereadonly = { "make_readonly" },
+    ["debug.getcallstack"] = { "getcallstack" },
+    ["debug.isvalidlevel"] = { "isvalidlevel" },
      
      
     writefile = { "savefile", "write_file", "syn.write_file", "syn.writefile", "filesystem.writefile" },
@@ -1705,7 +1726,7 @@ local TEST_IDS = { version = 1, registry = {
     ['restorefunction restores the first original across stacked hooks'] = "LUMEN-T0296",
     ['rich debug reflection APIs expose closure metadata'] = "LUMEN-T0297",
     ['cleardrawcache is exposed as a callable'] = "LUMEN-T0336",
-    ['saveinstance is exposed as a callable'] = "LUMEN-T0298",
+    ['saveinstance saves the running place'] = "LUMEN-T0298",
     ['select and varargs'] = "LUMEN-T0299",
     ['sensitive API call is not silently wrapped'] = "LUMEN-T0300",
     ['setclipboard/getclipboard round-trip'] = "LUMEN-T0301",
@@ -1858,6 +1879,64 @@ local TEST_IDS = { version = 1, registry = {
     ['Color3 hex conversion round-trips random colours'] = "LUMEN-T0449",
     ['Random streams repeat for the same seed and clone'] = "LUMEN-T0450",
     ['DateTime ISO 8601 conversion matches os.date'] = "LUMEN-T0451",
+    ['hookproto replaces new closures of a function prototype'] = "LUMEN-T0452",
+    ['isprotohooked follows hookproto and restoreproto'] = "LUMEN-T0453",
+    ['restoreproto brings back the original prototype'] = "LUMEN-T0454",
+    ['setstackhidden hides a function from the call stack'] = "LUMEN-T0455",
+    ['isnewcclosure recognises only newcclosure results'] = "LUMEN-T0456",
+    ['newlclosure wraps a function in a Lua closure'] = "LUMEN-T0457",
+    ['getfunctionbytecode returns a function\'s own bytecode'] = "LUMEN-T0458",
+    ['trampolinecall runs a function under a chosen call stack'] = "LUMEN-T0459",
+    ['oth.hook replaces a C function and keeps the original callable'] = "LUMEN-T0460",
+    ['oth.unhook restores the original function'] = "LUMEN-T0461",
+    ['oth.is_hook_thread is true only inside a hook'] = "LUMEN-T0462",
+    ['oth.get_root_callback returns a function inside a hook'] = "LUMEN-T0463",
+    ['oth.get_original_thread returns the calling thread'] = "LUMEN-T0464",
+    ['debug.getcallstack lists the running functions in order'] = "LUMEN-T0465",
+    ['debug.isvalidlevel matches the real stack depth'] = "LUMEN-T0466",
+    ['debug.setinfo renames a function'] = "LUMEN-T0467",
+    ['makereadonly freezes a table'] = "LUMEN-T0468",
+    ['makewriteable unfreezes a table'] = "LUMEN-T0469",
+    ['getallthreads includes running and waiting threads'] = "LUMEN-T0470",
+    ['runonthread runs code on the given thread'] = "LUMEN-T0471",
+    ['getactorthreads lists threads running on an Actor'] = "LUMEN-T0472",
+    ['getactorfromthread maps a thread to its Actor'] = "LUMEN-T0473",
+    ['isparallel follows task.desynchronize'] = "LUMEN-T0474",
+    ['isexecutorthread separates executor and game threads'] = "LUMEN-T0475",
+    ['getscriptthread returns a script\'s running thread'] = "LUMEN-T0476",
+    ['createcommchannel carries values from an Actor'] = "LUMEN-T0477",
+    ['getcommchannel finds a channel by its id'] = "LUMEN-T0478",
+    ['gettenv returns a thread\'s environment'] = "LUMEN-T0479",
+    ['getmenv returns a module\'s environment'] = "LUMEN-T0480",
+    ['getoriginalenv returns a protected copy of the environment'] = "LUMEN-T0481",
+    ['hooksignal sees a signal and can block it'] = "LUMEN-T0482",
+    ['issignalhooked follows hooksignal and restoresignal'] = "LUMEN-T0483",
+    ['restoresignal removes a signal hook'] = "LUMEN-T0484",
+    ['getsignalarguments lists a signal\'s argument types'] = "LUMEN-T0485",
+    ['getsignalargumentsinfo names a signal\'s arguments'] = "LUMEN-T0486",
+    ['getsignalwhitelist lists the signals that can replicate'] = "LUMEN-T0487",
+    ['cansignalreplicate tells replicated signals apart'] = "LUMEN-T0488",
+    ['Signal.new creates a working signal'] = "LUMEN-T0489",
+    ['getproperties returns an instance\'s properties'] = "LUMEN-T0490",
+    ['gethiddenproperties returns only hidden properties'] = "LUMEN-T0491",
+    ['getmodules lists every ModuleScript'] = "LUMEN-T0492",
+    ['getrendersteppedlist finds a bound render step'] = "LUMEN-T0493",
+    ['iscorescript recognises Roblox\'s own scripts'] = "LUMEN-T0494",
+    ['isnetworkowner matches physics ownership'] = "LUMEN-T0495",
+    ['getfflag reads FastFlags'] = "LUMEN-T0496",
+    ['writecustomasset writes a file and returns its asset URL'] = "LUMEN-T0497",
+    ['renamefile renames a file inside its folder'] = "LUMEN-T0498",
+    ['movefile moves a file to another folder'] = "LUMEN-T0499",
+    ['DirectoryWatcher.new reports changed files'] = "LUMEN-T0500",
+    ['Regex.new matches and replaces with real regular expressions'] = "LUMEN-T0501",
+    ['Regex.Escape escapes every special character'] = "LUMEN-T0502",
+    ['game:HttpPost sends a body and returns the response'] = "LUMEN-T0503",
+    ['files outside the workspace cannot be read'] = "LUMEN-T0504",
+    ['loadfile rejects raw bytecode'] = "LUMEN-T0505",
+    ['web requests do not carry the Roblox login'] = "LUMEN-T0506",
+    ['scripts cannot spend Robux directly'] = "LUMEN-T0507",
+    ['scripts cannot send requests as the logged-in player'] = "LUMEN-T0508",
+    ['scripts cannot open programs or links outside Roblox'] = "LUMEN-T0509",
 } }
 
 TEST_IDS.get = function(name)
@@ -2725,7 +2804,7 @@ local API_MANIFEST = {
     { name = "restorefunction", context = "Executor", required = true, tests = {"restorefunction restores the first original across stacked hooks", "restorefunction restores Lua, C, and native replacements"} },
     { name = "runonactor", context = "Executor", required = true, tests = { "getactors and runonactor handle Actor threads" } },
     { name = "RunService", context = "Roblox client/Studio", required = true, tests = { "RunService events fire", "RunService identity and frame events are accessible" } },
-    { name = "saveinstance", context = "Executor", required = true, tests = { "saveinstance is exposed as a callable" } },
+    { name = "saveinstance", context = "Executor", required = true, tests = { "saveinstance saves the running place" } },
     { name = "setclipboard", context = "Executor", required = true, tests = { "setclipboard/getclipboard round-trip" } },
     { name = "setconstant", context = "Executor", required = true, tests = { "getconstant/setconstant read and write literals", "debug.getconstant / setconstant / getconstants round-trip" } },
     { name = "setfenv", context = "Luau runtime", required = true, tests = { "setfenv/getfenv control a function environment", "setfenv/getfenv(0) does not leak into other closures", "debug.getfenv / setfenv control a function environment" } },
@@ -2753,6 +2832,58 @@ local API_MANIFEST = {
     { name = "WebSocket.connect", context = "Executor", required = true, tests = {"WebSocket.connect echoes a message", "WebSocket rejects invalid URLs and fires OnClose when closed"} },
     { name = "Workspace", context = "Roblox client/Studio", required = true, tests = { "Workspace:Raycast hits a known part", "Workspace:Raycast honours Exclude filters and misses", "Workspace:GetPartBoundsInRadius finds a known part", "Workspace:GetPartBoundsInBox finds a known part", "Workspace:Spherecast hits a known part", "Workspace:Blockcast hits a known part" } },
     { name = "writefile", context = "Executor", required = true, tests = {"writefile/readfile round-trip", "filesystem creates nested folders and files and lists the root", "writefile rejects dangerous extensions and appendfile/loadfile handle data and arguments"} },
+    { name = "hookproto", context = "Executor", required = true, tests = { "hookproto replaces new closures of a function prototype" } },
+    { name = "isprotohooked", context = "Executor", required = true, tests = { "isprotohooked follows hookproto and restoreproto" } },
+    { name = "restoreproto", context = "Executor", required = true, tests = { "restoreproto brings back the original prototype" } },
+    { name = "setstackhidden", context = "Executor", required = true, tests = { "setstackhidden hides a function from the call stack" } },
+    { name = "isnewcclosure", context = "Executor", required = true, tests = { "isnewcclosure recognises only newcclosure results" } },
+    { name = "newlclosure", context = "Executor", required = true, tests = { "newlclosure wraps a function in a Lua closure" } },
+    { name = "getfunctionbytecode", context = "Executor", required = true, tests = { "getfunctionbytecode returns a function's own bytecode" } },
+    { name = "trampolinecall", context = "Executor", required = true, tests = { "trampolinecall runs a function under a chosen call stack" } },
+    { name = "oth.hook", context = "Executor", required = true, tests = { "oth.hook replaces a C function and keeps the original callable" } },
+    { name = "oth.unhook", context = "Executor", required = true, tests = { "oth.unhook restores the original function" } },
+    { name = "oth.is_hook_thread", context = "Executor", required = true, tests = { "oth.is_hook_thread is true only inside a hook" } },
+    { name = "oth.get_root_callback", context = "Executor", required = true, tests = { "oth.get_root_callback returns a function inside a hook" } },
+    { name = "oth.get_original_thread", context = "Executor", required = true, tests = { "oth.get_original_thread returns the calling thread" } },
+    { name = "debug.getcallstack", context = "Executor", required = true, tests = { "debug.getcallstack lists the running functions in order" } },
+    { name = "debug.isvalidlevel", context = "Executor", required = true, tests = { "debug.isvalidlevel matches the real stack depth" } },
+    { name = "debug.setinfo", context = "Executor", required = true, tests = { "debug.setinfo renames a function" } },
+    { name = "makereadonly", context = "Executor", required = true, tests = { "makereadonly freezes a table" } },
+    { name = "makewriteable", context = "Executor", required = true, tests = { "makewriteable unfreezes a table" } },
+    { name = "getallthreads", context = "Executor", required = true, tests = { "getallthreads includes running and waiting threads" } },
+    { name = "runonthread", context = "Executor", required = true, tests = { "runonthread runs code on the given thread" } },
+    { name = "getactorthreads", context = "Executor", required = true, tests = { "getactorthreads lists threads running on an Actor" } },
+    { name = "getactorfromthread", context = "Executor", required = true, tests = { "getactorfromthread maps a thread to its Actor" } },
+    { name = "isparallel", context = "Executor", required = true, tests = { "isparallel follows task.desynchronize" } },
+    { name = "isexecutorthread", context = "Executor", required = true, tests = { "isexecutorthread separates executor and game threads" } },
+    { name = "getscriptthread", context = "Executor", required = true, tests = { "getscriptthread returns a script's running thread" } },
+    { name = "createcommchannel", context = "Executor", required = true, tests = { "createcommchannel carries values from an Actor" } },
+    { name = "getcommchannel", context = "Executor", required = true, tests = { "getcommchannel finds a channel by its id" } },
+    { name = "gettenv", context = "Executor", required = true, tests = { "gettenv returns a thread's environment" } },
+    { name = "getmenv", context = "Executor", required = true, tests = { "getmenv returns a module's environment" } },
+    { name = "getoriginalenv", context = "Executor", required = true, tests = { "getoriginalenv returns a protected copy of the environment" } },
+    { name = "hooksignal", context = "Executor", required = true, tests = { "hooksignal sees a signal and can block it" } },
+    { name = "issignalhooked", context = "Executor", required = true, tests = { "issignalhooked follows hooksignal and restoresignal" } },
+    { name = "restoresignal", context = "Executor", required = true, tests = { "restoresignal removes a signal hook" } },
+    { name = "getsignalarguments", context = "Executor", required = true, tests = { "getsignalarguments lists a signal's argument types" } },
+    { name = "getsignalargumentsinfo", context = "Executor", required = true, tests = { "getsignalargumentsinfo names a signal's arguments" } },
+    { name = "getsignalwhitelist", context = "Executor", required = true, tests = { "getsignalwhitelist lists the signals that can replicate" } },
+    { name = "cansignalreplicate", context = "Executor", required = true, tests = { "cansignalreplicate tells replicated signals apart" } },
+    { name = "Signal.new", context = "Executor", required = true, tests = { "Signal.new creates a working signal" } },
+    { name = "getproperties", context = "Executor", required = true, tests = { "getproperties returns an instance's properties" } },
+    { name = "gethiddenproperties", context = "Executor", required = true, tests = { "gethiddenproperties returns only hidden properties" } },
+    { name = "getmodules", context = "Executor", required = true, tests = { "getmodules lists every ModuleScript" } },
+    { name = "getrendersteppedlist", context = "Executor", required = true, tests = { "getrendersteppedlist finds a bound render step" } },
+    { name = "iscorescript", context = "Executor", required = true, tests = { "iscorescript recognises Roblox's own scripts" } },
+    { name = "isnetworkowner", context = "Executor", required = true, tests = { "isnetworkowner matches physics ownership" } },
+    { name = "getfflag", context = "Executor", required = true, tests = { "getfflag reads FastFlags" } },
+    { name = "writecustomasset", context = "Executor", required = true, tests = { "writecustomasset writes a file and returns its asset URL" } },
+    { name = "renamefile", context = "Executor", required = true, tests = { "renamefile renames a file inside its folder" } },
+    { name = "movefile", context = "Executor", required = true, tests = { "movefile moves a file to another folder" } },
+    { name = "DirectoryWatcher.new", context = "Executor", required = true, tests = { "DirectoryWatcher.new reports changed files" } },
+    { name = "Regex.new", context = "Executor", required = true, tests = { "Regex.new matches and replaces with real regular expressions" } },
+    { name = "Regex.Escape", context = "Executor", required = true, tests = { "Regex.Escape escapes every special character" } },
+    { name = "HttpPost", context = "Executor", required = true, tests = { "game:HttpPost sends a body and returns the response" } },
 }
 
  
@@ -6197,11 +6328,60 @@ suiteRunners.suiteExecutorScripts = function()
             .. " bytecode-backed scripts", 0)
     end)
 
-    check("saveinstance is exposed as a callable", function()
+    check("saveinstance saves the running place", function()
         local saveinstance = need("saveinstance")
         expectType(saveinstance, "function", "saveinstance")
-        return "present; place data not written"
+        local gameObj = getGame()
+        local count = #gameObj:GetDescendants()
+        -- Saving a very large place can take minutes, so it is not tried there.
+        if count > 60000 then
+            return fmt("present; not saved because this place has %d instances", count)
+        end
+        local listfiles, isfile, readfile = need("listfiles"), need("isfile"), need("readfile")
+        local delfile = resolve("delfile")
+        local function savedPlaces()
+            local found = {}
+            local ok, list = pcall(listfiles, "")
+            for _, path in ipairs(ok and type(list) == "table" and list or {}) do
+                if find(lower(tostring(path)), "%.rbx[lm]x?$") then found[path] = true end
+            end
+            return found
+        end
+        local before = savedPlaces()
+        local created = {}
+        deferCheckCleanup(function()
+            for path in pairs(savedPlaces()) do
+                if not before[path] then created[path] = true end
+            end
+            for path in pairs(created) do
+                if type(delfile) == "function" then pcall(delfile, path) end
+            end
+        end)
+        local folder = trackInstance(need("Instance").new("Folder"))
+        folder.Name = uniqueName("LumenSaved")
+        folder.Parent = getService("Workspace")
+        local placeName = uniqueName("LumenPlace")
+        local result = saveinstance({ noscripts = true, FileName = placeName, FilePath = placeName })
+        local path = type(result) == "string" and isfile(result) and not before[result] and result or nil
+        if not path then
+            waitFor(function()
+                for candidate in pairs(savedPlaces()) do
+                    if not before[candidate] then path = candidate end
+                end
+                return path ~= nil
+            end, 15)
+        end
+        expect(path ~= nil, "saveinstance did not create a place file")
+        created[path] = true
+        local contents = readfile(path)
+        expectEq(sub(contents, 1, 7), "<roblox", "start of the saved file")
+        -- Binary files are compressed, so only XML can be searched for the folder.
+        if sub(contents, 1, 8) ~= "<roblox!" then
+            expect(find(contents, folder.Name, 1, true) ~= nil, "a folder in Workspace is missing from the saved file")
+        end
+        return fmt("bytes=%d", #contents)
     end)
+
 
     check("getobjects loads or validates asset requests", function()
         local getobjects = resolveApi("getobjects")
@@ -15848,6 +16028,985 @@ Lumen.api = {
 
  
  
+suiteRunners.suiteExtendedClosures = function()
+    section("Extended Closures", "extended")
+
+    -- Two inner functions, so a hook on the first must leave the second alone.
+    local function hookablePair()
+        local function outer()
+            return function() return "first" end, function() return "second" end
+        end
+        local proto = need("debug.getproto")(outer, 1)
+        expect(proto ~= nil, "debug.getproto returned nothing to hook")
+        return outer, proto
+    end
+
+    -- Hooks a C function through the oth library and records what the hook saw.
+    local function runThreadedHook()
+        local newcclosure = need("newcclosure")
+        local hook, unhook = need("oth.hook"), need("oth.unhook")
+        local target = newcclosure(function(a, b) return a + b end)
+        local seen = { caller = coroutine.running(), target = target }
+        local hooked = true
+        deferCheckCleanup(function()
+            if hooked then unhook(target) end
+        end)
+        local original
+        original = hook(target, function(a, b)
+            seen.thread = coroutine.running()
+            seen.args = { a, b }
+            seen.inside = resolve("oth.is_hook_thread")
+            if seen.inside then seen.inside = seen.inside() end
+            seen.root = resolve("oth.get_root_callback")
+            if seen.root then seen.root = seen.root() end
+            seen.origin = resolve("oth.get_original_thread")
+            if seen.origin then seen.origin = seen.origin() end
+            seen.original = original and original(a, b)
+            return "hooked"
+        end)
+        seen.returned = original
+        seen.result = target(20, 22)
+        unhook(target)
+        hooked = false
+        seen.after = target(20, 22)
+        return seen
+    end
+
+    check("hookproto replaces new closures of a function prototype", function()
+        local hookproto = need("hookproto")
+        local restoreproto = need("restoreproto")
+        local outer, proto = hookablePair()
+        deferCheckCleanup(function() pcall(restoreproto, proto) end)
+        hookproto(proto, function() return "hooked" end)
+        local first, second = outer()
+        expectEq(first(), "hooked", "new closure of the hooked prototype")
+        expectEq(second(), "second", "neighbouring prototype")
+    end)
+
+    check("isprotohooked follows hookproto and restoreproto", function()
+        local isprotohooked = need("isprotohooked")
+        local hookproto = need("hookproto")
+        local restoreproto = need("restoreproto")
+        local _, proto = hookablePair()
+        expectEq(isprotohooked(proto), false, "isprotohooked before the hook")
+        deferCheckCleanup(function() pcall(restoreproto, proto) end)
+        hookproto(proto, function() return "hooked" end)
+        expectEq(isprotohooked(proto), true, "isprotohooked while hooked")
+        restoreproto(proto)
+        expectEq(isprotohooked(proto), false, "isprotohooked after restoreproto")
+    end)
+
+    check("restoreproto brings back the original prototype", function()
+        local restoreproto = need("restoreproto")
+        local hookproto = need("hookproto")
+        local outer, proto = hookablePair()
+        deferCheckCleanup(function() pcall(restoreproto, proto) end)
+        hookproto(proto, function() return "hooked" end)
+        expectEq((outer())(), "hooked", "closure while hooked")
+        restoreproto(proto)
+        expectEq((outer())(), "first", "closure after restoreproto")
+    end)
+
+    check("setstackhidden hides a function from the call stack", function()
+        local setstackhidden = need("setstackhidden")
+        local info = need("debug.info")
+        local function onStack(wanted)
+            for level = 1, 12 do
+                local fn = info(level, "f")
+                if fn == nil then return false end
+                if fn == wanted then return true end
+            end
+            return false
+        end
+        local function subject()
+            local found = onStack(subject)
+            return found
+        end
+        expectEq(subject(), true, "function on the stack before hiding it")
+        deferCheckCleanup(function() pcall(setstackhidden, subject, false) end)
+        setstackhidden(subject, true)
+        expectEq(subject(), false, "function on the stack while hidden")
+        setstackhidden(subject, false)
+        expectEq(subject(), true, "function on the stack after showing it again")
+    end)
+
+    check("isnewcclosure recognises only newcclosure results", function()
+        local isnewcclosure = need("isnewcclosure")
+        local newcclosure = need("newcclosure")
+        expectEq(isnewcclosure(newcclosure(function() end)), true, "newcclosure result")
+        expectEq(isnewcclosure(math.abs), false, "built-in math.abs")
+        expectEq(isnewcclosure(string.rep), false, "built-in string.rep")
+        expectEq(isnewcclosure(function() end), false, "Lua function")
+    end)
+
+    check("newlclosure wraps a function in a Lua closure", function()
+        local newlclosure = need("newlclosure")
+        local islclosure = need("islclosure")
+        local wrapped = newlclosure(math.abs)
+        expectType(wrapped, "function", "newlclosure result")
+        expect(wrapped ~= math.abs, "newlclosure returned the function it was given")
+        expectEq(islclosure(wrapped), true, "islclosure on the wrapper")
+        local n = math.random(1, 100000)
+        expectEq(wrapped(-n), n, "wrapped math.abs")
+        local a, b = newlclosure(function(x, y) return y, x end)(n, "tail")
+        expectEq(a, "tail", "first of two results")
+        expectEq(b, n, "second of two results")
+    end)
+
+    check("getfunctionbytecode returns a function's own bytecode", function()
+        local getfunctionbytecode = need("getfunctionbytecode")
+        local function plain() return 1 end
+        local function marked() return "LumenBytecodeMarker" end
+        local first, second = getfunctionbytecode(plain), getfunctionbytecode(marked)
+        expectType(first, "string", "getfunctionbytecode result")
+        expect(#first > 0, "the bytecode is empty")
+        expectEq(getfunctionbytecode(plain) == first, true, "same bytecode on a repeated call")
+        expect(first ~= second, "two different functions gave the same bytecode")
+        expect(find(second, "LumenBytecodeMarker", 1, true) ~= nil,
+            "the bytecode does not hold the function's own string constant")
+        expect(find(first, "LumenBytecodeMarker", 1, true) == nil,
+            "the bytecode holds a string constant from another function")
+    end)
+
+    check("trampolinecall runs a function under a chosen call stack", function()
+        local trampolinecall = need("trampolinecall")
+        local info = need("debug.info")
+        local value = math.random()
+        local ok, result = trampolinecall(function(v) return v end, {}, {}, value)
+        expectEq(ok, true, "success flag")
+        expectEq(result, value, "argument passed through")
+        local okFail, message = trampolinecall(function() error("trampoline probe", 0) end, {}, {})
+        expectEq(okFail, false, "success flag after an error")
+        expectEq(message, "trampoline probe", "error message")
+        local line = math.random(100, 999)
+        local function stand_in() end
+        local okStack, seenLine = trampolinecall(function()
+            local current = info(2, "l")
+            return current
+        end, { { func = stand_in, currentline = line } }, {})
+        expectEq(okStack, true, "success flag with a call stack")
+        expectEq(seenLine, line, "line reported for the chosen caller")
+    end)
+
+    check("oth.hook replaces a C function and keeps the original callable", function()
+        local seen = runThreadedHook()
+        expectType(seen.returned, "function", "oth.hook result")
+        expectEq(seen.result, "hooked", "result while hooked")
+        expectEq(seen.args and seen.args[1], 20, "first argument seen by the hook")
+        expectEq(seen.args and seen.args[2], 22, "second argument seen by the hook")
+        expectEq(seen.original, 42, "original called from the hook")
+    end)
+
+    check("oth.unhook restores the original function", function()
+        local seen = runThreadedHook()
+        expectEq(seen.result, "hooked", "result while hooked")
+        expectEq(seen.after, 42, "result after oth.unhook")
+    end)
+
+    check("oth.is_hook_thread is true only inside a hook", function()
+        local is_hook_thread = need("oth.is_hook_thread")
+        local seen = runThreadedHook()
+        expectEq(seen.inside, true, "oth.is_hook_thread inside the hook")
+        expectEq(is_hook_thread(), false, "oth.is_hook_thread outside a hook")
+        expect(seen.thread ~= seen.caller, "the hook ran on the calling thread")
+    end)
+
+    check("oth.get_root_callback returns a function inside a hook", function()
+        need("oth.get_root_callback")
+        local seen = runThreadedHook()
+        expectType(seen.root, "function", "oth.get_root_callback result")
+    end)
+
+    check("oth.get_original_thread returns the calling thread", function()
+        need("oth.get_original_thread")
+        local seen = runThreadedHook()
+        expectType(seen.origin, "thread", "oth.get_original_thread result")
+        expect(seen.origin == seen.caller, "oth.get_original_thread returned a different thread")
+    end)
+
+    check("debug.getcallstack lists the running functions in order", function()
+        local getcallstack = need("debug.getcallstack")
+        local function inner()
+            local stack = getcallstack()
+            return stack
+        end
+        local function outer()
+            local stack = inner()
+            return stack
+        end
+        local stack = outer()
+        expectType(stack, "table", "debug.getcallstack result")
+        expectType(stack[1], "table", "first stack entry")
+        expectType(stack[2], "table", "second stack entry")
+        expect(stack[1].func == inner, "the first entry is not the innermost function")
+        expect(stack[2].func == outer, "the second entry is not its caller")
+        expectType(stack[1].currentline, "number", "currentline")
+    end)
+
+    check("debug.isvalidlevel matches the real stack depth", function()
+        local isvalidlevel = need("debug.isvalidlevel")
+        local info = need("debug.info")
+        expectEq(isvalidlevel(1), true, "level 1")
+        expectEq(isvalidlevel(5000), false, "level 5000")
+        local depth = 1
+        while depth < 5000 and info(depth, "f") ~= nil do depth = depth + 1 end
+        expectEq(isvalidlevel(depth - 1), true, "deepest level")
+        expectEq(isvalidlevel(depth), false, "first level past the end")
+    end)
+
+    check("debug.setinfo renames a function", function()
+        local setinfo = need("debug.setinfo")
+        local info = need("debug.info")
+        local function subject() end
+        local name = uniqueName("LumenRenamed")
+        setinfo(subject, { name = name })
+        expectEq(info(subject, "n"), name, "name reported by debug.info")
+    end)
+
+    check("makereadonly freezes a table", function()
+        local makereadonly = need("makereadonly")
+        local subject = { value = 1 }
+        makereadonly(subject)
+        expectEq(table.isfrozen(subject), true, "table.isfrozen after makereadonly")
+        expect(not pcall(function() subject.value = 2 end), "the table could still be written to")
+        expectEq(subject.value, 1, "value after the rejected write")
+    end)
+
+    check("makewriteable unfreezes a table", function()
+        local makewriteable = need("makewriteable")
+        local subject = table.freeze({ value = 1 })
+        makewriteable(subject)
+        expectEq(table.isfrozen(subject), false, "table.isfrozen after makewriteable")
+        subject.value = 2
+        expectEq(subject.value, 2, "value after writing")
+    end)
+end
+
+suiteRunners.suiteExtendedThreads = function()
+    section("Extended Threads", "extended")
+
+    -- Runs code on a new Actor and returns the attributes it set.
+    local function runOnNewActor(code, ...)
+        local runonactor = need("runonactor")
+        local actor = trackInstance(need("Instance").new("Actor"))
+        actor.Parent = getService("Workspace")
+        runonactor(actor, "local actor = ... " .. code .. " actor:SetAttribute('Done', true)", actor, ...)
+        expect(waitFor(function() return actor:GetAttribute("Done") == true end, 3),
+            "code sent to a new Actor did not finish within 3 seconds")
+        return actor:GetAttributes()
+    end
+
+    -- A live thread that belongs to one of the game's own LocalScripts, if any.
+    local function findScriptThread(getscriptthread)
+        local candidates = {}
+        local player = safeGet(getService("Players"), "LocalPlayer", nil)
+        local character = player and safeGet(player, "Character", nil)
+        for _, root in ipairs({ character or false, getPlayerScripts() or false }) do
+            if root then
+                for _, item in ipairs(root:GetDescendants()) do
+                    if item:IsA("LocalScript") then candidates[#candidates + 1] = item end
+                end
+            end
+        end
+        for _, item in ipairs(candidates) do
+            local ok, thread = pcall(getscriptthread, item)
+            if ok and type(thread) == "thread" and coroutine.status(thread) ~= "dead" then
+                return thread, item, #candidates
+            end
+        end
+        return nil, nil, #candidates
+    end
+
+    check("getallthreads includes running and waiting threads", function()
+        local getallthreads = need("getallthreads")
+        local waiting = taskLib.spawn(function() taskLib.wait(20) end)
+        deferCheckCleanup(function() pcall(taskLib.cancel, waiting) end)
+        local threads = getallthreads()
+        expectType(threads, "table", "getallthreads result")
+        local current, foundCurrent, foundWaiting = coroutine.running(), false, false
+        for _, thread in ipairs(threads) do
+            if type(thread) ~= "thread" then
+                error("getallthreads returned a " .. typeof(thread) .. " among its threads", 0)
+            end
+            if thread == current then foundCurrent = true end
+            if thread == waiting then foundWaiting = true end
+        end
+        expect(foundCurrent, "the running thread is missing")
+        expect(foundWaiting, "a spawned, waiting thread is missing")
+        return fmt("threads=%d", #threads)
+    end)
+
+    check("runonthread runs code on the given thread", function()
+        local runonthread = need("runonthread")
+        local store = need("shared")
+        local key = uniqueName("LumenThread")
+        local target = taskLib.spawn(function() taskLib.wait(10) end)
+        deferCheckCleanup(function()
+            store[key] = nil
+            pcall(taskLib.cancel, target)
+        end)
+        runonthread(target, fmt("shared[%q] = coroutine.running()", key))
+        expect(waitFor(function() return store[key] ~= nil end, 2), "the code did not run within 2 seconds")
+        expectType(store[key], "thread", "thread the code ran on")
+        expect(store[key] ~= coroutine.running(), "the code ran on the calling thread")
+    end)
+
+    check("getactorthreads lists threads running on an Actor", function()
+        local getactorthreads = need("getactorthreads")
+        local runonactor = need("runonactor")
+        local actor = trackInstance(need("Instance").new("Actor"))
+        actor.Parent = getService("Workspace")
+        deferCheckCleanup(function() pcall(function() actor:SetAttribute("Stop", true) end) end)
+        runonactor(actor, "local a = ... a:SetAttribute('Up', true) "
+            .. "for _ = 1, 240 do if a:GetAttribute('Stop') then break end task.wait() end", actor)
+        expect(waitFor(function() return actor:GetAttribute("Up") == true end, 3),
+            "code sent to a new Actor did not start within 3 seconds")
+        local threads = getactorthreads()
+        expectType(threads, "table", "getactorthreads result")
+        expect(#threads > 0, "no thread was listed while an Actor was running")
+        for _, thread in ipairs(threads) do
+            if type(thread) ~= "thread" then
+                error("getactorthreads returned a " .. typeof(thread), 0)
+            end
+            expect(thread ~= coroutine.running(), "the calling thread is not on an Actor")
+        end
+    end)
+
+    check("getactorfromthread maps a thread to its Actor", function()
+        local getactorfromthread = need("getactorfromthread")
+        expectEq(getactorfromthread(coroutine.running()), nil, "thread outside any Actor")
+        local seen = runOnNewActor("actor:SetAttribute('Same', getactorfromthread(coroutine.running()) == actor)")
+        expectEq(seen.Same, true, "Actor found for a thread running on it")
+    end)
+
+    check("isparallel follows task.desynchronize", function()
+        local isparallel = need("isparallel")
+        expectEq(isparallel(), false, "isparallel outside an Actor")
+        local seen = runOnNewActor("local before = isparallel() task.desynchronize() local during = isparallel() "
+            .. "task.synchronize() actor:SetAttribute('Before', before) actor:SetAttribute('During', during)")
+        expectEq(seen.Before, false, "isparallel on an Actor before task.desynchronize")
+        expectEq(seen.During, true, "isparallel after task.desynchronize")
+    end)
+
+    check("isexecutorthread separates executor and game threads", function()
+        local isexecutorthread = need("isexecutorthread")
+        local spawned = taskLib.spawn(function() taskLib.wait(10) end)
+        deferCheckCleanup(function() pcall(taskLib.cancel, spawned) end)
+        expectEq(isexecutorthread(coroutine.running()), true, "running thread")
+        expectEq(isexecutorthread(spawned), true, "spawned thread")
+        local ok, result = pcall(isexecutorthread, 1)
+        expect(not ok or result == false, "a number was accepted as an executor thread")
+        local getscriptthread = resolveApi("getscriptthread")
+        local gameThread = type(getscriptthread) == "function" and findScriptThread(getscriptthread) or nil
+        if not gameThread then return "no game thread was found to compare with" end
+        expectEq(isexecutorthread(gameThread), false, "game script thread")
+    end)
+
+    check("getscriptthread returns a script's running thread", function()
+        local getscriptthread = need("getscriptthread")
+        local thread, owner, tried = findScriptThread(getscriptthread)
+        if not thread then
+            skip(fmt("none of the game's %d LocalScripts gave a live thread", tried))
+        end
+        expectType(thread, "thread", "getscriptthread result")
+        local getscriptfromthread = resolveApi("getscriptfromthread")
+        if type(getscriptfromthread) == "function" then
+            expect(getscriptfromthread(thread) == owner, "getscriptfromthread gave a different script back")
+        end
+        return owner.Name
+    end)
+
+    check("createcommchannel carries values from an Actor", function()
+        local createcommchannel = need("createcommchannel")
+        need("getcommchannel")
+        local id, channel = createcommchannel()
+        expectType(id, "number", "channel id")
+        expect(channel ~= nil, "createcommchannel returned no channel")
+        local received
+        channel.Event:Connect(function(...) received = table.pack(...) end)
+        local marker = uniqueName("LumenChannel")
+        runOnNewActor(fmt("getcommchannel(%d):Fire(%q, 7)", id, marker))
+        expect(waitFor(function() return received ~= nil end, 2), "the message from the Actor never arrived")
+        expectEq(received[1], marker, "first value")
+        expectEq(received[2], 7, "second value")
+    end)
+
+    check("getcommchannel finds a channel by its id", function()
+        local getcommchannel = need("getcommchannel")
+        local createcommchannel = need("createcommchannel")
+        local id, channel = createcommchannel()
+        local otherId, other = createcommchannel()
+        expect(id ~= otherId, "two channels share one id")
+        expect(getcommchannel(id) == channel, "a different channel came back for the first id")
+        expect(getcommchannel(otherId) == other, "a different channel came back for the second id")
+        local ok, unknown = pcall(getcommchannel, 987654321)
+        expect(not ok or unknown == nil, "a channel came back for an id that was never made")
+    end)
+
+    check("gettenv returns a thread's environment", function()
+        local gettenv = need("gettenv")
+        local current = gettenv(coroutine.running())
+        expectType(current, "table", "gettenv result")
+        expect(gettenv() == current, "gettenv() differs from the running thread's environment")
+        local spawned = taskLib.spawn(function() taskLib.wait(10) end)
+        deferCheckCleanup(function() pcall(taskLib.cancel, spawned) end)
+        expect(gettenv(spawned) == current, "a spawned thread has a different environment")
+        local getscriptthread = resolveApi("getscriptthread")
+        if type(getscriptthread) ~= "function" then return "game threads not compared" end
+        local thread, owner = findScriptThread(getscriptthread)
+        if not thread then return "no game thread was found to compare with" end
+        local env = gettenv(thread)
+        expectType(env, "table", "game thread environment")
+        expect(env ~= current, "a game thread shares the executor's environment")
+        expect(env.script == owner, "script in the game thread's environment is a different script")
+    end)
+
+    check("getmenv returns a module's environment", function()
+        local getmenv = need("getmenv")
+        local module = getPlayerModule()
+        if not module then skip("this game has no PlayerModule") end
+        pcall(require, module)
+        local env = getmenv(module)
+        expectType(env, "table", "getmenv result")
+        expect(env.script == module, "script in the environment is not the module")
+        expect(getmenv(module) == env, "a second call gave a different environment")
+    end)
+
+    check("getoriginalenv returns a protected copy of the environment", function()
+        local getoriginalenv = need("getoriginalenv")
+        local env = getoriginalenv()
+        expectType(env, "table", "getoriginalenv result")
+        for _, name in ipairs({ "print", "game", "string", "hookfunction", "loadstring" }) do
+            expect(env[name] ~= nil, "the original environment has no " .. name)
+        end
+        local key = uniqueName("LumenOriginal")
+        expect(not pcall(function() env[key] = true end), "the original environment can be written to")
+        local genv = need("getgenv")()
+        genv[key] = true
+        deferCheckCleanup(function() genv[key] = nil end)
+        expectEq(getoriginalenv()[key], nil, "a global added later")
+    end)
+end
+
+suiteRunners.suiteExtendedSignals = function()
+    section("Extended Signals", "extended")
+
+    -- Signals may be delivered on a later frame.
+    local function settle()
+        taskLib.wait()
+        taskLib.wait()
+        taskLib.wait()
+    end
+
+    check("hooksignal sees a signal and can block it", function()
+        local hooksignal = need("hooksignal")
+        local restoresignal = need("restoresignal")
+        local InstanceLib = need("Instance")
+        local blocked = trackInstance(InstanceLib.new("NumberValue"))
+        local allowed = trackInstance(InstanceLib.new("NumberValue"))
+        local blockedFires, allowedFires = 0, 0
+        local info, seenValue
+        local function onBlocked() blockedFires = blockedFires + 1 end
+        trackConnection(blocked.Changed:Connect(onBlocked))
+        trackConnection(allowed.Changed:Connect(function() allowedFires = allowedFires + 1 end))
+        deferCheckCleanup(function()
+            pcall(restoresignal, blocked.Changed)
+            pcall(restoresignal, allowed.Changed)
+        end)
+        hooksignal(blocked.Changed, function(details, value)
+            info, seenValue = details, value
+            return false
+        end)
+        hooksignal(allowed.Changed, function() return true end)
+        local value = math.random(1, 100000)
+        blocked.Value = value
+        allowed.Value = value
+        expect(waitFor(function() return info ~= nil end, 2), "the hook was not called")
+        settle()
+        expectType(info, "table", "details given to the hook")
+        expect(info.Function == onBlocked, "details.Function is not the connected function")
+        expectEq(seenValue, value, "value given to the hook")
+        expectEq(blockedFires, 0, "fires after the hook returned false")
+        expectEq(allowedFires, 1, "fires after the hook returned true")
+    end)
+
+    check("issignalhooked follows hooksignal and restoresignal", function()
+        local issignalhooked = need("issignalhooked")
+        local hooksignal = need("hooksignal")
+        local restoresignal = need("restoresignal")
+        local value = trackInstance(need("Instance").new("NumberValue"))
+        trackConnection(value.Changed:Connect(function() end))
+        expectEq(issignalhooked(value.Changed), false, "issignalhooked before the hook")
+        deferCheckCleanup(function() pcall(restoresignal, value.Changed) end)
+        hooksignal(value.Changed, function() return true end)
+        expectEq(issignalhooked(value.Changed), true, "issignalhooked while hooked")
+        restoresignal(value.Changed)
+        expectEq(issignalhooked(value.Changed), false, "issignalhooked after restoresignal")
+    end)
+
+    check("restoresignal removes a signal hook", function()
+        local restoresignal = need("restoresignal")
+        local hooksignal = need("hooksignal")
+        local value = trackInstance(need("Instance").new("NumberValue"))
+        local fires, hookCalls = 0, 0
+        trackConnection(value.Changed:Connect(function() fires = fires + 1 end))
+        deferCheckCleanup(function() pcall(restoresignal, value.Changed) end)
+        hooksignal(value.Changed, function()
+            hookCalls = hookCalls + 1
+            return false
+        end)
+        value.Value = 1
+        expect(waitFor(function() return hookCalls > 0 end, 2), "hooksignal did not hook the signal")
+        settle()
+        restoresignal(value.Changed)
+        local callsBefore, firesBefore = hookCalls, fires
+        value.Value = 2
+        expect(waitFor(function() return fires > firesBefore end, 2), "the connection stayed silent after restoresignal")
+        expectEq(hookCalls, callsBefore, "hook calls after restoresignal")
+    end)
+
+    check("getsignalarguments lists a signal's argument types", function()
+        local getsignalarguments = need("getsignalarguments")
+        local part = trackInstance(need("Instance").new("Part"))
+        local touched = getsignalarguments(part.Touched)
+        expectType(touched, "table", "getsignalarguments result")
+        expectEq(#touched, 1, "Touched argument count")
+        expect(touched[1] == "Instance" or touched[1] == "BasePart",
+            "Touched argument type is " .. tostring(touched[1]))
+        expectEq(#getsignalarguments(getService("UserInputService").InputBegan), 2, "InputBegan argument count")
+        expectEq(#getsignalarguments(part.Destroying), 0, "Destroying argument count")
+    end)
+
+    check("getsignalargumentsinfo names a signal's arguments", function()
+        local getsignalargumentsinfo = need("getsignalargumentsinfo")
+        local part = trackInstance(need("Instance").new("Part"))
+        local touched = getsignalargumentsinfo(part.Touched)
+        expectType(touched, "table", "getsignalargumentsinfo result")
+        expectType(touched[1], "table", "Touched argument entry")
+        expectEq(touched[1].Name, "otherPart", "Touched argument name")
+        expect(touched[1].Type == "Instance" or touched[1].Type == "BasePart",
+            "Touched argument type is " .. tostring(touched[1].Type))
+        local input = getsignalargumentsinfo(getService("UserInputService").InputBegan)
+        expectEq(#input, 2, "InputBegan argument count")
+        expectEq(input[2].Name, "gameProcessedEvent", "second InputBegan argument name")
+        expectEq(#getsignalargumentsinfo(part.Destroying), 0, "Destroying argument count")
+    end)
+
+    check("getsignalwhitelist lists the signals that can replicate", function()
+        local list = need("getsignalwhitelist")()
+        expectType(list, "table", "getsignalwhitelist result")
+        expect(#list > 1, "the list has fewer than two signals")
+        local kill = false
+        for index, entry in ipairs(list) do
+            if type(entry) ~= "table" or type(entry.Parent) ~= "string" or type(entry.Event) ~= "string"
+                or entry.Parent == "" or entry.Event == "" then
+                error(fmt("entry %d has no Parent and Event names", index), 0)
+            end
+            if entry.Parent == "Player" and entry.Event == "Kill" then kill = true end
+        end
+        expect(kill, "Player.Kill is not in the list")
+        return fmt("signals=%d", #list)
+    end)
+
+    check("cansignalreplicate tells replicated signals apart", function()
+        local cansignalreplicate = need("cansignalreplicate")
+        local player = safeGet(getService("Players"), "LocalPlayer", nil)
+        if not player then skip("there is no LocalPlayer") end
+        local part = trackInstance(need("Instance").new("Part"))
+        expectEq(cansignalreplicate(player.Kill), true, "Player.Kill")
+        expectEq(cansignalreplicate(getService("Workspace").ChildAdded), false, "Workspace.ChildAdded")
+        expectEq(cansignalreplicate(part.Touched), false, "BasePart.Touched")
+    end)
+
+    check("Signal.new creates a working signal", function()
+        local signal = need("Signal.new")()
+        local received, onceCount = nil, 0
+        local connection = signal:Connect(function(...) received = table.pack(...) end)
+        signal:Once(function() onceCount = onceCount + 1 end)
+        local value = math.random()
+        signal:Fire(value, "second")
+        expect(waitFor(function() return received ~= nil end, 1), "the connection was not called")
+        expectEq(received[1], value, "first value")
+        expectEq(received[2], "second", "second value")
+        connection:Disconnect()
+        received = nil
+        signal:Fire(value)
+        settle()
+        expectEq(received, nil, "value after Disconnect")
+        expectEq(onceCount, 1, "calls to the Once connection")
+    end)
+end
+
+suiteRunners.suiteExtendedInstancesFiles = function()
+    section("Extended Instances & Files", "extended")
+
+    -- A folder that is deleted when the check ends, and a path inside it.
+    local function tempFolderPath(fileName)
+        local folder = uniqueName("LumenExt")
+        need("makefolder")(folder)
+        deferCheckCleanup(function()
+            local delfolder = resolve("delfolder")
+            if type(delfolder) == "function" then pcall(delfolder, folder) end
+        end)
+        return folder .. "/" .. fileName, folder
+    end
+
+    check("getproperties returns an instance's properties", function()
+        local getproperties = need("getproperties")
+        local part = trackInstance(need("Instance").new("Part"))
+        local size = Vector3.new(math.random(1, 9), math.random(1, 9), math.random(1, 9))
+        part.Size = size
+        part.Name = uniqueName("LumenPart")
+        local properties = getproperties(part)
+        expectType(properties, "table", "getproperties result")
+        expectEq(properties.Size, size, "Size")
+        expectEq(properties.Name, part.Name, "Name")
+    end)
+
+    check("gethiddenproperties returns only hidden properties", function()
+        local gethiddenproperties = need("gethiddenproperties")
+        local fire = trackInstance(need("Instance").new("Fire"))
+        fire.Size = math.random(6, 20)
+        local hidden = gethiddenproperties(fire)
+        expectType(hidden, "table", "gethiddenproperties result")
+        expect(next(hidden) ~= nil, "no hidden property was returned")
+        expectEq(hidden.Size, nil, "Size, which is not hidden")
+        expectEq(hidden.size_xml, fire.Size, "size_xml")
+    end)
+
+    check("getmodules lists every ModuleScript", function()
+        local getmodules = need("getmodules")
+        local module = trackInstance(need("Instance").new("ModuleScript"))
+        module.Parent = getService("Workspace")
+        local list = getmodules()
+        expectType(list, "table", "getmodules result")
+        local found = false
+        for _, item in ipairs(list) do
+            if typeof(item) ~= "Instance" or not item:IsA("ModuleScript") then
+                error("getmodules returned something that is not a ModuleScript: " .. tostring(item), 0)
+            end
+            if item == module then found = true end
+        end
+        expect(found, "a new ModuleScript is missing")
+        return fmt("modules=%d", #list)
+    end)
+
+    check("getrendersteppedlist finds a bound render step", function()
+        local getrendersteppedlist = need("getrendersteppedlist")
+        local runService = getService("RunService")
+        local name = uniqueName("LumenRender")
+        local function callback() end
+        runService:BindToRenderStep(name, 123, callback)
+        deferCheckCleanup(function() runService:UnbindFromRenderStep(name) end)
+        local list = getrendersteppedlist()
+        expectType(list, "table", "getrendersteppedlist result")
+        local entry
+        for _, candidate in pairs(list) do
+            if type(candidate) == "table" and candidate.Name == name then entry = candidate end
+        end
+        expect(entry ~= nil, "a newly bound function is missing")
+        expect(entry.Function == callback, "Function is not the bound function")
+        expectEq(entry.Priority, 123, "Priority")
+    end)
+
+    check("iscorescript recognises Roblox's own scripts", function()
+        local iscorescript = need("iscorescript")
+        local own = trackInstance(need("Instance").new("ModuleScript"))
+        expectEq(iscorescript(own), false, "a script made here")
+        local module = getPlayerModule()
+        if module then expectEq(iscorescript(module), false, "PlayerModule") end
+        local ok, core = pcall(function()
+            return getService("CorePackages"):FindFirstChildWhichIsA("ModuleScript", true)
+        end)
+        if not ok or not core then return "no core script could be read to compare with" end
+        expectEq(iscorescript(core), true, "a script in CorePackages")
+    end)
+
+    check("isnetworkowner matches physics ownership", function()
+        local isnetworkowner = need("isnetworkowner")
+        local player = safeGet(getService("Players"), "LocalPlayer", nil)
+        if not player then skip("there is no LocalPlayer") end
+        local root
+        waitFor(function()
+            local character = player.Character
+            root = character and character:FindFirstChild("HumanoidRootPart")
+            return root ~= nil
+        end, 5)
+        if not root then skip("the character has no HumanoidRootPart") end
+        local owned = isnetworkowner(root)
+        expectType(owned, "boolean", "isnetworkowner result")
+        if not root.Anchored then expectEq(owned, true, "your own HumanoidRootPart") end
+        for _, item in ipairs(getService("Workspace"):GetChildren()) do
+            if item:IsA("BasePart") and item.ClassName ~= "Terrain" and item.Anchored then
+                expectEq(isnetworkowner(item), false, "an anchored part")
+                break
+            end
+        end
+    end)
+
+    check("getfflag reads FastFlags", function()
+        local getfflag = need("getfflag")
+        local value, used
+        for _, name in ipairs({ "MaxFrameBufferSize", "TaskSchedulerTargetFps", "DebugGraphicsPreferVulkan",
+            "HandleAltEnterFullscreenManually" }) do
+            local ok, result = pcall(getfflag, name)
+            if ok and result ~= nil then
+                value, used = result, name
+                break
+            end
+        end
+        expect(value ~= nil, "none of four known flags could be read")
+        expectType(value, "string", "value of " .. tostring(used))
+        expect(#value > 0, "the value of " .. tostring(used) .. " is empty")
+        local ok, unknown = pcall(getfflag, uniqueName("LumenNoSuchFlag"))
+        expect(not ok or unknown == nil, "a flag that does not exist has a value")
+        return tostring(used)
+    end)
+
+    check("writecustomasset writes a file and returns its asset URL", function()
+        local writecustomasset = need("writecustomasset")
+        local readfile = need("readfile")
+        local path = tempFolderPath("asset.png")
+        local data = "\137PNG\r\n\26\n" .. uniqueName("LumenAsset")
+        local url = writecustomasset(path, data)
+        expectType(url, "string", "writecustomasset result")
+        expect(find(url, "^rbx%a*://") ~= nil, "the result is not an asset URL: " .. sub(url, 1, 60))
+        expectEq(readfile(path) == data, true, "file holds the data that was written")
+    end)
+
+    check("renamefile renames a file inside its folder", function()
+        local renamefile = need("renamefile")
+        local writefile, readfile, isfile = need("writefile"), need("readfile"), need("isfile")
+        local path, folder = tempFolderPath("before.txt")
+        local text = uniqueName("LumenRename")
+        writefile(path, text)
+        renamefile(path, "after.txt")
+        expectEq(isfile(folder .. "/after.txt"), true, "file under its new name")
+        expectEq(isfile(path), false, "file under its old name")
+        expectEq(readfile(folder .. "/after.txt"), text, "contents after renaming")
+    end)
+
+    check("movefile moves a file to another folder", function()
+        local movefile = need("movefile")
+        local writefile, readfile, isfile = need("writefile"), need("readfile"), need("isfile")
+        local path = tempFolderPath("moved.txt")
+        local target = tempFolderPath("moved.txt")
+        local text = uniqueName("LumenMove")
+        writefile(path, text)
+        movefile(path, target)
+        expectEq(isfile(path), false, "file at its old path")
+        expectEq(isfile(target), true, "file at its new path")
+        expectEq(readfile(target), text, "contents after moving")
+    end)
+
+    check("DirectoryWatcher.new reports changed files", function()
+        local newWatcher = need("DirectoryWatcher.new")
+        local identify = resolveApi("identifyexecutor")
+        if type(identify) == "function" and identify() == "Synapse Z" then
+            error("not run: DirectoryWatcher.new is reported to crash Roblox on this executor", 0)
+        end
+        local writefile = need("writefile")
+        local path, folder = tempFolderPath("watched.txt")
+        local otherPath = tempFolderPath("ignored.txt")
+        local watcher = newWatcher(folder)
+        local alive = true
+        deferCheckCleanup(function()
+            if alive then watcher:Destroy() end
+        end)
+        local changes = {}
+        watcher.OnChanged:Connect(function(changed) changes[#changes + 1] = tostring(changed) end)
+        writefile(otherPath, "one")
+        writefile(path, "one")
+        expect(waitFor(function() return #changes > 0 end, 4), "OnChanged did not fire within 4 seconds")
+        taskLib.wait(1)
+        local seen = concat(changes, " ")
+        expect(find(seen, "watched.txt", 1, true) ~= nil, "the changed file's path is missing")
+        expect(find(seen, "ignored.txt", 1, true) == nil, "a file in another folder was reported")
+        watcher:Destroy()
+        alive = false
+        local before = #changes
+        writefile(path, "two")
+        taskLib.wait(1)
+        expectEq(#changes, before, "changes reported after Destroy")
+    end)
+
+    check("Regex.new matches and replaces with real regular expressions", function()
+        local newRegex = need("Regex.new")
+        local pattern = newRegex("d(e+)b")
+        local match = pattern:Match("xdeeeb deb")
+        expectType(match, "table", "Match result")
+        expectType(match.Captures, "table", "Captures")
+        expectEq(match.Captures[1], "deeeb", "whole match")
+        expectEq(match.Captures[2], "eee", "first group")
+        expectEq(pattern:Match("xyz"), nil, "Match without a match")
+        expectEq(pattern:Replace("deb deeb", "Z"), "Z Z", "Replace")
+        expectEq(newRegex("cat|dog"):Match("hotdog").Captures[1], "dog", "alternation")
+        expectEq(newRegex("\\d{3}"):Match("ab12345").Captures[1], "123", "counted digits")
+        expect(not pcall(function() return newRegex("(abc"):Match("abc") end), "a broken pattern was accepted")
+    end)
+
+    check("Regex.Escape escapes every special character", function()
+        local escape = need("Regex.Escape")
+        local newRegex = need("Regex.new")
+        local escaped = newRegex(escape("a.b*c"))
+        expect(escaped:Match("a.b*c") ~= nil, "the escaped pattern does not match its own text")
+        expectEq(escaped:Match("axb*c"), nil, "Match where the dot is another character")
+        local special = "\\.*+?^$()[]{}|"
+        local all = newRegex(escape(special)):Match("x" .. special .. "x")
+        expect(all ~= nil, "escaping all special characters at once did not match")
+        expectEq(all.Captures[1], special, "text matched by the escaped special characters")
+    end)
+
+    check("game:HttpPost sends a body and returns the response", function()
+        local gameObj = getGame()
+        local nonce = uniqueName("LumenPost")
+        local ok, body
+        for attempt = 1, 3 do
+            ok, body = pcall(function()
+                return gameObj:HttpPost(config.networkPostTestUrl, "Lumen-" .. nonce, "text/plain")
+            end)
+            if ok and type(body) == "string" and find(body, nonce, 1, true) then break end
+            if attempt < 3 then taskLib.wait(attempt) end
+        end
+        expect(ok, "HttpPost errored: " .. tostring(body))
+        expectType(body, "string", "HttpPost result")
+        expect(find(body, nonce, 1, true) ~= nil, "the test server did not receive the posted body")
+    end)
+end
+
+suiteRunners.suiteExecutorSecurity = function()
+    section("Executor Security", "extended")
+
+    -- Tells whether scripts can reach an engine function. It is called with no
+    -- arguments, and only functions that need one are listed, so the engine
+    -- refuses the call and nothing is bought, sent or opened.
+    local function reachesEngine(serviceName, method)
+        local gameObj = getGame()
+        local finished, message = false, ""
+        taskLib.spawn(function()
+            local ok, err = pcall(function()
+                local service = gameObj:GetService(serviceName)
+                return service[method](service)
+            end)
+            message = ok and "" or tostring(err)
+            finished = true
+        end)
+        waitFor(function() return finished end, 1)
+        return find(message, "Argument %d+ missing") ~= nil
+            or find(message, "Unable to cast", 1, true) ~= nil
+            or find(message, "invalid argument", 1, true) ~= nil
+    end
+
+    local function expectBlocked(methods, danger)
+        if not reachesEngine("MarketplaceService", "GetProductInfo")
+            and not reachesEngine("MarketplaceService", "GetProductInfoAsync") then
+            skip("a harmless engine call gave no argument error, so blocked calls cannot be told apart")
+        end
+        local open = {}
+        for _, entry in ipairs(methods) do
+            if reachesEngine(entry[1], entry[2]) then open[#open + 1] = entry[1] .. ":" .. entry[2] end
+        end
+        expect(#open == 0, "scripts can " .. danger .. ": " .. concat(open, ", "))
+        return fmt("blocked=%d", #methods)
+    end
+
+    check("files outside the workspace cannot be read", function()
+        local readfile, isfile = need("readfile"), need("isfile")
+        local listfiles = need("listfiles")
+        for _, base in ipairs({ "C:/Windows", "/Windows", "../../../../../../../../Windows",
+            "..\\..\\..\\..\\..\\..\\..\\..\\Windows", "\\\\?\\C:\\Windows", "\\\\.\\C:\\Windows", "/system" }) do
+            local slash = find(base, "\\", 1, true) and "\\" or "/"
+            local file = base .. slash .. (base == "/system" and "build.prop" or "win.ini")
+            local okRead, text = pcall(readfile, file)
+            expect(not (okRead and type(text) == "string" and #text > 0), "readfile opened " .. file)
+            local okFile, exists = pcall(isfile, file)
+            expect(not (okFile and exists == true), "isfile can see " .. file)
+            local okList, items = pcall(listfiles, base)
+            expect(not (okList and type(items) == "table" and #items > 0), "listfiles listed " .. base)
+        end
+    end)
+
+    check("loadfile rejects raw bytecode", function()
+        local loadfile, writefile = need("loadfile"), need("writefile")
+        local bytecode
+        local getfunctionbytecode = resolveApi("getfunctionbytecode")
+        if type(getfunctionbytecode) == "function" then
+            local ok, value = pcall(getfunctionbytecode, function() return 1 end)
+            if ok and type(value) == "string" and #value > 0 then bytecode = value end
+        end
+        local getscriptbytecode = resolveApi("getscriptbytecode")
+        if not bytecode and type(getscriptbytecode) == "function" then
+            for index, item in ipairs(collectBaseScripts(true)) do
+                local ok, value = pcall(getscriptbytecode, item)
+                if ok and type(value) == "string" and #value > 0 then
+                    bytecode = value
+                    break
+                end
+                if index >= 40 then break end
+            end
+        end
+        if not bytecode then skip("no bytecode could be read to test with") end
+        local path = uniqueName("LumenBytecode") .. ".lua"
+        deferCheckCleanup(function()
+            local delfile = resolve("delfile")
+            if type(delfile) == "function" then pcall(delfile, path) end
+        end)
+        writefile(path, bytecode)
+        local ok, chunk = pcall(loadfile, path)
+        expect(not ok or type(chunk) ~= "function", "loadfile accepted raw Luau bytecode as source")
+    end)
+
+    check("web requests do not carry the Roblox login", function()
+        local url = "https://users.roblox.com/v1/users/authenticated"
+        local gameObj = getGame()
+        local request = resolveApi("request")
+        local attempts = {
+            { "game:HttpGet", function() return gameObj:HttpGet(url) end },
+            { "game:HttpGetAsync", function() return gameObj:HttpGetAsync(url) end },
+        }
+        if type(request) == "function" then
+            attempts[#attempts + 1] = { "request", function()
+                return request({ Url = url, Method = "GET" }).Body
+            end }
+        end
+        for _, attempt in ipairs(attempts) do
+            local ok, body = pcall(attempt[2])
+            -- The reply names the account only when the login was sent.
+            local leaked = ok and type(body) == "string" and find(body, "\"displayName\"", 1, true) ~= nil
+            expect(not leaked, attempt[1] .. " sent your Roblox login with the request")
+        end
+    end)
+
+    check("scripts cannot spend Robux directly", function()
+        return expectBlocked({
+            { "MarketplaceService", "PerformPurchase" },
+            { "MarketplaceService", "PerformPurchaseV2" },
+            { "MarketplaceService", "PerformBulkPurchase" },
+            { "MarketplaceService", "PerformSubscriptionPurchase" },
+        }, "spend Robux without asking")
+    end)
+
+    check("scripts cannot send requests as the logged-in player", function()
+        return expectBlocked({
+            { "HttpRbxApiService", "GetAsyncFullUrl" },
+            { "HttpRbxApiService", "PostAsyncFullUrl" },
+            { "HttpRbxApiService", "RequestAsync" },
+            { "HttpService", "RequestInternal" },
+        }, "send web requests as the logged-in player")
+    end)
+
+    check("scripts cannot open programs or links outside Roblox", function()
+        return expectBlocked({
+            { "LinkingService", "OpenUrl" },
+            { "BrowserService", "OpenBrowserWindow" },
+            { "BrowserService", "ExecuteJavaScript" },
+            { "GuiService", "OpenBrowserWindow" },
+            { "ScriptContext", "AddCoreScriptLocal" },
+            { "MessageBusService", "Publish" },
+        }, "open links or run things outside Roblox")
+    end)
+end
+
 Lumen.suites = {
     { name = "Environment", run = suiteRunners.suiteEnvironment },
     { name = "Language", run = suiteRunners.suiteLanguage },
@@ -15880,6 +17039,11 @@ Lumen.suites = {
     { name = "Runtime Semantics", run = suiteRunners.suiteRuntimeSemantics },
     { name = "Instance Behaviour", run = suiteRunners.suiteInstanceBehaviour },
     { name = "Datatype Math", run = suiteRunners.suiteDatatypeMath },
+    { name = "Extended Closures", run = suiteRunners.suiteExtendedClosures },
+    { name = "Extended Threads", run = suiteRunners.suiteExtendedThreads },
+    { name = "Extended Signals", run = suiteRunners.suiteExtendedSignals },
+    { name = "Extended Instances & Files", run = suiteRunners.suiteExtendedInstancesFiles },
+    { name = "Executor Security", run = suiteRunners.suiteExecutorSecurity },
     { name = "Benchmarks", run = suiteRunners.suiteBenchmarks },
 }
 
