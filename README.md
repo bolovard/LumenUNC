@@ -1,5 +1,7 @@
 # Lumen v1.12.6
 
+> **Note:** This script is currently outdated, and developers are actively working on an update.
+
 Executor and environment logger ENV benchmark
 
 **File:** `Lumen_v1_12_6-Source.lua`
