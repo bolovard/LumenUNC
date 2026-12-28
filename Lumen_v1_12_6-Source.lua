@@ -2170,6 +2170,8 @@ local function runSuite(name, fn)
 end
 
 local Reporting = {}
+-- Declared here so the report and upload code above the scan can reach it.
+local SpoofScan
 
 function Reporting.readEnvironment()
     local env = {}
@@ -4094,7 +4096,7 @@ end
 -- runtime gives one, the chunk and line of the fake. Strong findings are lies that
 -- a genuine environment never tells. Supporting findings are failed tampering
 -- checks: two on the same side also count. Hints are listed but never count.
-local SpoofScan = {}
+SpoofScan = {}
 SpoofScan.LOGGER = "environment logger"
 SpoofScan.EXECUTOR = "executor"
 SpoofScan.MAX_FINDINGS = 40
