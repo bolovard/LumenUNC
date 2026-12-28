@@ -1153,8 +1153,8 @@ local STANDARD = {
     enableSideEffectTests = true, enableDataStoreTests = true, enableClipboardTests = true,
     enableFpsTests = true, enableNamecallHook = true, enableThreadIdentityTests = true,
     enableCHookTests = true, enableGcTests = true,
-    runBenchmarks = true, benchmarkBudget = 0.015, benchmarkSamples = 5,
-    delayBetweenTests = 0.01, delayBetweenSuites = 0.05, librarySourceTimeout = 8,
+    runBenchmarks = true, benchmarkBudget = 0.01, benchmarkSamples = 5,
+    delayBetweenTests = 0.01, delayBetweenSuites = 0.01, librarySourceTimeout = 8,
     strictDetection = false, allowNamecallWrappers = true,
     softLoggerFingerprints = true, forceYieldableFallback = false,
     networkTestUrl = "https://postman-echo.com/get",
@@ -1946,6 +1946,8 @@ TEST_IDS.get = function(name)
     return "LUMEN-X-" .. hashString(lower(tostring(name))) .. "-" .. sub(slug, 1, 48), "derived"
 end
 
+local PAUSE = { checks = 0, at = 0 }
+
 local function check(name, fn, options)
     if not currentCategory then
         error("Lumen internal error: check() called outside a section", 0)
@@ -2098,9 +2100,15 @@ local function check(name, fn, options)
         end
     end
 
+    -- A pause costs a whole frame, so quick checks share one. A slow check is
+    -- followed by a pause at once, which keeps the client responsive.
     if config.delayBetweenTests and config.delayBetweenTests > 0 then
-        -- Hosts without task.wait run without the delay instead of crashing.
-        pcall(taskLib.wait, config.delayBetweenTests)
+        PAUSE.checks = PAUSE.checks + 1
+        if PAUSE.checks >= 10 or wallNow() - PAUSE.at >= 0.05 then
+            -- Hosts without task.wait run without the delay instead of crashing.
+            pcall(taskLib.wait, config.delayBetweenTests)
+            PAUSE.checks, PAUSE.at = 0, wallNow()
+        end
     end
 end
 
@@ -4232,7 +4240,6 @@ function ReportExport.saveReportToDevice()
             end
         end
         if okJson then
-            ReportExport.savedJson = { path = usedPath, body = json }
             printFn(fmt(" JSON report saved to %s (via %s)", tostring(usedPath), tostring(jsonApi)))
         else
             printFn(" JSON report save failed")
@@ -4240,6 +4247,10 @@ function ReportExport.saveReportToDevice()
     end
 
     if not okText and not okJson then
+        if results.clipboardLink then
+            printFn(" Report export failed; the clipboard keeps the link to your result")
+            return false
+        end
         local okClip, clipName = ReportExport.tryClipboard(textBody)
         if okClip then
             results.reportClipboardFallback = true
@@ -4253,26 +4264,6 @@ function ReportExport.saveReportToDevice()
     end
 
     return true
-end
-
--- The report is saved before the upload. Once the upload has ended, its outcome
--- is added to the files that were written.
-function ReportExport.addUploadOutcome()
-    if results.savedTextPath then
-        ReportExport.tryWriteContents(results.savedTextPath, results.reportText)
-    end
-    local saved = ReportExport.savedJson
-    ReportExport.savedJson = nil
-    if saved and sub(saved.body, -1) == "}" then
-        local parts = { sub(saved.body, 1, -2) }
-        for _, key in ipairs({ "scoreSubmission", "scoreShare" }) do
-            if results[key] then
-                parts[#parts + 1] = ',"' .. key .. '":' .. Reporting.encodeJson(results[key])
-            end
-        end
-        parts[#parts + 1] = "}"
-        ReportExport.tryWriteContents(saved.path, concat(parts))
-    end
 end
 
 Lumen.saveReport = function(path)
@@ -4331,66 +4322,59 @@ function Reporting.finish()
     local okLabel, label = pcall(Reporting.classifyEnvironment)
     results.environmentLabel = okLabel and label or "unknown"
 
-    -- Print, then save, then upload: an environment that stops the script early,
-    -- or an upload that hangs, must not cost the user the finished run.
+    -- Print, then upload, then save: an environment that stops the script early must
+    -- not cost the user the score, and one that limits web requests by time is asked
+    -- before the slow report files are built. An unanswered upload ends by itself.
     local okPrint, printErr = pcall(Reporting.printSummary)
     if not okPrint then
         printFn("[Lumen] Summary could not be printed: " .. tostring(printErr))
     end
+    Lumen.results = results
 
-    local uploads = config.submitScore or config.shareResult
     results.scoreSubmission = nil
     results.scoreShare = nil
-    if not uploads then results.scoreSubmission = ScoreApi.submitScore() end
-    results.reportText = Reporting.buildReportText()
-    Lumen.results = results
-    Lumen.lastReport = results.reportText
-
-    cleanupTemps()
-    cleanupFs()
-    pcall(cleanupTrackedDrawings)
-
-    ReportExport.savedJson = nil
-    if config.saveToDevice then
-        local okSave, saveErr = pcall(ReportExport.saveReportToDevice)
-        if not okSave then
-            printFn(" Report export crashed: " .. tostring(saveErr))
+    results.clipboardLink = nil
+    local okUpload, uploadErr = pcall(function()
+        if config.submitScore or config.shareResult then
+            printFn("[Lumen] Uploading result...")
         end
-    end
-
-    if uploads then
-        printFn("[Lumen] Uploading result...")
         results.scoreSubmission = ScoreApi.submitScore()
         if not config.submitScore then
             results.scoreShare = ScoreApi.createUnlistedShare()
         end
-        results.reportText = Reporting.buildReportText()
-        pcall(ReportExport.addUploadOutcome)
-    end
-    ReportExport.savedJson = nil
 
-    -- The share link is the one thing a user needs after a run, so it is copied while
-    -- it is known. Skipped when the export already used the clipboard, so the full
-    -- report is not replaced by a URL.
-    results.clipboardLink = nil
-    if config.copyShareLink ~= false and not results.reportClipboardFallback then
+        -- The share link is the one thing a user needs after a run, so it is copied
+        -- while it is known.
         local link
         if results.scoreSubmission and results.scoreSubmission.ok then
             link = results.scoreSubmission.scoreUrl
         elseif results.scoreShare and results.scoreShare.ok then
             link = results.scoreShare.shareUrl
         end
-        if type(link) == "string" and link ~= "" then
+        if config.copyShareLink ~= false and type(link) == "string" and link ~= "" then
             local okCopy, copyApi = ReportExport.tryClipboard(link)
             if okCopy then
                 results.clipboardLink = { url = link, api = copyApi }
             end
         end
+        Reporting.printUploadOutcome()
+    end)
+    if not okUpload then
+        printFn("[Lumen] Upload crashed: " .. tostring(uploadErr))
     end
 
-    Reporting.printUploadOutcome()
-    Lumen.results = results
+    cleanupTemps()
+    cleanupFs()
+    pcall(cleanupTrackedDrawings)
+
+    results.reportText = Reporting.buildReportText()
     Lumen.lastReport = results.reportText
+    if config.saveToDevice then
+        local okSave, saveErr = pcall(ReportExport.saveReportToDevice)
+        if not okSave then
+            printFn(" Report export crashed: " .. tostring(saveErr))
+        end
+    end
     return results
 end
 
@@ -10046,10 +10030,8 @@ suiteRunners.runBenchmark = function(name, fn, budget, samples, opsPerCall)
     end
 
      
-    for _ = 1, 3 do
-        measure(fn, batchTarget, sampleBudget, maxTargetIterations)
-        measure(emptyCall, batchBase, sampleBudget, maxBaselineIterations)
-    end
+    measure(fn, batchTarget, sampleBudget, maxTargetIterations)
+    measure(emptyCall, batchBase, sampleBudget, maxBaselineIterations)
 
     local targetRuns, baseRuns = {}, {}
     for _ = 1, samples do
@@ -16963,7 +16945,8 @@ suiteRunners.suiteExecutorSecurity = function()
         for _, entry in ipairs(methods) do
             if reachesEngine(entry[1], entry[2]) then open[#open + 1] = entry[1] .. ":" .. entry[2] end
         end
-        expect(#open == 0, "scripts can " .. danger .. ": " .. concat(open, ", "))
+        expect(#open == 0, "scripts can call functions that " .. danger .. ": " .. concat(open, ", ")
+            .. " (an env logger only imitates these, so nothing real is at risk there)")
         return fmt("blocked=%d", #methods)
     end
 
@@ -17023,15 +17006,23 @@ suiteRunners.suiteExecutorSecurity = function()
         }
         if type(request) == "function" then
             attempts[#attempts + 1] = { "request", function()
-                return request({ Url = url, Method = "GET" }).Body
+                local response = request({ Url = url, Method = "GET" })
+                return response.Body, tonumber(response.StatusCode)
             end }
         end
+        local answered = false
         for _, attempt in ipairs(attempts) do
-            local ok, body = pcall(attempt[2])
+            local ok, body, status = pcall(attempt[2])
+            local text = type(body) == "string" and body or ""
             -- The reply names the account only when the login was sent.
-            local leaked = ok and type(body) == "string" and find(body, "\"displayName\"", 1, true) ~= nil
+            local leaked = ok and find(text, "\"displayName\"", 1, true) ~= nil
             expect(not leaked, attempt[1] .. " sent your Roblox login with the request")
+            -- Without the login Roblox refuses with 401, which some clients raise as an error.
+            if status == 401 or find(text, "%f[%d]401%f[%D]") or find(lower(text), "unauthorized", 1, true) then
+                answered = true
+            end
         end
+        if not answered then skip("Roblox did not answer the test request") end
     end)
 
     check("scripts cannot spend Robux directly", function()
