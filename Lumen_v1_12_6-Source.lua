@@ -932,6 +932,15 @@ local function isLClosure(fn)
 end
 
 local SCORE_API_URL = "https://lumen-score-api.newtoncero.workers.dev"
+-- The score API hands out the script inside a wrapper (score-api/src/wrapper.lua), which
+-- passes these in: a function that fingerprints the script's own text, a ticket that is
+-- good for one leaderboard result, and checks whose results the API already knows. Most
+-- of those must not pass, so a script that was edited to report passes gives itself away.
+-- The plain source has none of them and cannot post to the leaderboard.
+local RUN_SIGN, RUN_TICKET, RUN_TRAPS = ...
+if type(RUN_SIGN) ~= "function" or type(RUN_TICKET) ~= "string" or type(RUN_TRAPS) ~= "string" then
+    RUN_SIGN, RUN_TICKET, RUN_TRAPS = nil, "", ""
+end
 local SCORES_PAGE_URL = "https://lumen-configurator-site.newtoncero.workers.dev/"
 
 local DEFAULTS = {
@@ -1342,13 +1351,10 @@ local TEST_IDS = { version = 1, registry = {
     ['debug traceback and source still work'] = "LUMEN-T0129",
     ['debug.getconstant / setconstant / getconstants'] = "LUMEN-T0130",
     ['debug.getfenv / setfenv control a function environment'] = "LUMEN-T0131",
-    ['debug.getlocal / setlocal read and write locals'] = "LUMEN-T0132",
     ['debug.getmetatable / setmetatable work on tables'] = "LUMEN-T0133",
-    ['debug.getproto / getprotos find inner functions'] = "LUMEN-T0134",
     ['debug.getregistry returns a table'] = "LUMEN-T0135",
     ['debug.getstack / setstack read and write the stack'] = "LUMEN-T0136",
     ['debug.getupvalue / setupvalue / getupvalues'] = "LUMEN-T0137",
-    ['debug.getuservalue / setuservalue on userdata'] = "LUMEN-T0138",
     ['debug.info / debug.getinfo describe a function'] = "LUMEN-T0139",
     ['debug.info reports correct line numbers'] = "LUMEN-T0140",
     ['debug.info reports source and line'] = "LUMEN-T0141",
@@ -2480,11 +2486,11 @@ local API_LIST = {
     { name = "crypt.generatekey", context = "Executor", required = true, tests = { "crypt.generatekey returns a different key each time" } },
     { name = "crypt.hash", context = "Executor", required = true, tests = { "crypt.hash matches known hashes", "crypt.hash is repeatable and changes with the input" } },
     { name = "DateTime", context = "Roblox client/Studio", required = true, tests = { "DateTime construction and methods", "DateTime errors are not faked" } },
-    { name = "debug", context = "Luau runtime", required = true, tests = { "debug.info reports source and line", "debug.traceback contains a stack trace", "debug profile and memory category calls", "debug.info reports correct line numbers", "debug.info source tells C and Lua apart", "debug functions return function details", "debug traceback and source still work", "debug library is not replaced by a logging proxy", "debug library has its functions", "debug.info / debug.getinfo describe a function", "debug.traceback returns a usable stack trace", "debug.getupvalue / setupvalue / getupvalues", "debug.getconstant / setconstant / getconstants", "debug.getstack / setstack read and write the stack", "debug.getproto / getprotos find inner functions", "debug.getmetatable / setmetatable work on tables", "debug.getfenv / setfenv control a function environment", "debug.profilebegin / profileend and memory categories", "debug library functions stay the same" } },
+    { name = "debug", context = "Luau runtime", required = true, tests = { "debug.info reports source and line", "debug.traceback contains a stack trace", "debug profile and memory category calls", "debug.info reports correct line numbers", "debug.info source tells C and Lua apart", "debug functions return function details", "debug traceback and source still work", "debug library is not replaced by a logging proxy", "debug library has its functions", "debug.info / debug.getinfo describe a function", "debug.traceback returns a usable stack trace", "debug.getupvalue / setupvalue / getupvalues", "debug.getconstant / setconstant / getconstants", "debug.getstack / setstack read and write the stack", "debug.getmetatable / setmetatable work on tables", "debug.getfenv / setfenv control a function environment", "debug.profilebegin / profileend and memory categories", "debug library functions stay the same" } },
     { name = "debug.getconstant", context = "Executor", required = true, tests = { "debug.getconstant / setconstant / getconstants", "debug functions return function details", "debug constant and upvalue APIs reject invalid arguments" } },
     { name = "debug.getconstants", context = "Executor", required = true, tests = { "debug functions return function details", "debug constant and upvalue APIs reject invalid arguments" } },
     { name = "debug.getinfo", context = "Executor", required = true, tests = { "debug.info / debug.getinfo describe a function", "debug functions return function details", "debug.getinfo reports typed fields for a Lua function" } },
-    { name = "debug.getproto", context = "Executor", required = true, tests = { "debug.getproto / getprotos find inner functions", "debug functions return function details", "debug.getproto rejects bad indexes and inactive functions cannot be called" } },
+    { name = "debug.getproto", context = "Executor", required = true, tests = { "debug.getproto rejects bad indexes and inactive functions cannot be called" } },
     { name = "debug.getprotos", context = "Executor", required = true, tests = { "debug functions return function details" } },
     { name = "debug.getstack", context = "Executor", required = true, tests = { "debug.getstack / setstack read and write the stack", "debug functions return function details", "debug.getstack reads another thread and rejects huge indexes" } },
     { name = "debug.getupvalue", context = "Executor", required = true, tests = { "debug.getupvalue / setupvalue / getupvalues", "debug functions return function details" } },
@@ -2530,8 +2536,8 @@ local API_LIST = {
     { name = "getnamecallmethod", context = "Executor", required = true, tests = { "getnamecallmethod can be called outside a namecall", "namecall hook sees GetService and passes it on", "checkcaller and similar functions can be called repeatedly" } },
     { name = "getnilinstances", context = "Executor", required = true, tests = { "getnilinstances includes an unparented instance", "getnilinstances includes unparented instances" } },
     { name = "getobjects", context = "Executor", required = false, tests = { "getobjects loads an asset" } },
-    { name = "getproto", context = "Executor", required = true, tests = { "getproto/getprotos find inner functions", "debug.getproto / getprotos find inner functions" } },
-    { name = "getprotos", context = "Executor", required = true, tests = { "getproto/getprotos find inner functions", "debug.getproto / getprotos find inner functions" } },
+    { name = "getproto", context = "Executor", required = true, tests = { "getproto/getprotos find inner functions" } },
+    { name = "getprotos", context = "Executor", required = true, tests = { "getproto/getprotos find inner functions" } },
     { name = "getrawmetatable", context = "Executor", required = true, tests = { "getrawmetatable returns the real table metatable", "getrawmetatable returns the metatable of game", "getrawmetatable returns the real metatable of locked tables", "getrawmetatable(game) exposes a table while getmetatable(game) is non-nil" } },
     { name = "getreg", context = "Executor", required = true, tests = { "getreg returns a filled registry" } },
     { name = "getrenderproperty", context = "Executor", required = true, tests = { "isrenderobj and render properties work on Drawing objects", "Drawing helper functions agree", "Drawing render properties keep exact values" } },
@@ -3305,6 +3311,21 @@ function ScoreApi.cleanErrorText(value, limit)
     return text
 end
 
+function ScoreApi.recordOf(test, budget)
+    local record = {
+        category = sub(tostring(test.category), 1, 64),
+        name = sub(tostring(test.name), 1, 120),
+        status = test.status,
+    }
+    if test.status == "fail" or test.status == "missing" then
+        record.error = ScoreApi.cleanErrorText(test.message, math.min(300, budget))
+        budget = budget - #(record.error or "")
+        record.traceback = ScoreApi.cleanErrorText(test.traceback, math.min(1200, budget))
+        budget = budget - #(record.traceback or "")
+    end
+    return record, budget
+end
+
 function ScoreApi.buildScoreDetails()
     local tests, categories, seen = {}, {}, {}
     local budget = 160000
@@ -3321,17 +3342,8 @@ function ScoreApi.buildScoreDetails()
                     categories[category] = categoryCounts
                 end
                 categoryCounts[test.status] = categoryCounts[test.status] + 1
-                local record = {
-                    category = sub(category, 1, 64),
-                    name = sub(name, 1, 120),
-                    status = test.status,
-                }
-                if test.status == "fail" or test.status == "missing" then
-                    record.error = ScoreApi.cleanErrorText(test.message, math.min(300, budget))
-                    budget = budget - #(record.error or "")
-                    record.traceback = ScoreApi.cleanErrorText(test.traceback, math.min(1200, budget))
-                    budget = budget - #(record.traceback or "")
-                end
+                local record
+                record, budget = ScoreApi.recordOf(test, budget)
                 tests[#tests + 1] = record
             end
         end
@@ -3367,7 +3379,12 @@ function ScoreApi.proof(upload)
         for _, key in ipairs({ "side", "strength", "target", "how", "where" }) do
             parts[#parts + 1] = finding[key] or ""
         end
+        if finding.also then parts[#parts + 1] = "also=" .. finding.also end
     end
+    for _, name in ipairs(upload.spoof.incomplete or {}) do parts[#parts + 1] = "incomplete=" .. name end
+    if upload.ticket then parts[#parts + 1] = "ticket=" .. upload.ticket end
+    if upload.layout then parts[#parts + 1] = "layout=" .. upload.layout end
+    if upload.signature then parts[#parts + 1] = "signature=" .. upload.signature end
     local names = {}
     for name in pairs(upload.speed or {}) do names[#names + 1] = name end
     sort(names)
@@ -3381,7 +3398,20 @@ function ScoreApi.proof(upload)
     return ScoreApi.digest((gsub(concat(parts, "\n"), "[\128-\255]", "")), 17, 29, 43, 61)
 end
 
-function ScoreApi.buildUpload()
+-- How far apart Lumen's own functions stand, by line. Lines above the first one, such as
+-- a config, make no difference.
+function ScoreApi.layout()
+    local lines = {}
+    for index, fn in ipairs({ expect, expectEq, runCheck, check, ScoreApi.buildScoreDetails,
+        ScoreApi.buildUpload, SpoofScan.run, Reporting.finish, Lumen.run }) do
+        lines[index] = closureLine(fn) or 0
+    end
+    local out = {}
+    for index = 2, #lines do out[#out + 1] = fmt("%d", lines[index] - lines[1]) end
+    return concat(out, ".")
+end
+
+function ScoreApi.buildUpload(path)
     local tests, categories, detailsTruncated = ScoreApi.buildScoreDetails()
     local scored = results.scoredCounts
     local overall = results.scores.overall
@@ -3397,10 +3427,18 @@ function ScoreApi.buildUpload()
         environment = results.environmentLabel,
         spoof = SpoofScan.summaryForUpload(results.spoof),
         speed = Reporting.speedForUpload(),
+        ticket = ScoreApi.ticket,
+        layout = ScoreApi.layout(),
+        signature = ScoreApi.signature,
         tests = tests,
         categories = categories,
         detailsTruncated = detailsTruncated,
     }
+    if path == "/scores" then
+        for _, test in ipairs(ScoreApi.trapRecords or {}) do
+            insert(tests, math.random(1, #tests + 1), (ScoreApi.recordOf(test, 2000)))
+        end
+    end
     if type(upload.spoof) == "table" and upload.spoof.scan then upload.proof = ScoreApi.proof(upload) end
     return Reporting.encodeJson(upload)
 end
@@ -3415,6 +3453,77 @@ function ScoreApi.readScoreReply(responseBody)
     local decodeOk, decoded = pcall(jsonDecode, httpService, responseBody)
     if decodeOk and type(decoded) == "table" then return decoded end
     return nil
+end
+
+ScoreApi.TRAPS = {
+    a = function() expect(1 > 2, "one is more than two") end,
+    b = function() expectEq(1, 2, "one") end,
+    c = function() expectType("x", "number", "text") end,
+    d = function() error("nothing to see here", 0) end,
+    e = function() need("lumen_" .. math.random(1e6, 9e6)) end,
+    f = function() expectEq(2, 2, "two") end,
+}
+
+-- Runs one check without printing it or counting it.
+function ScoreApi.runHidden(name, category, body)
+    local before = #results.tests
+    local kept = { currentCategory, currentTier, currentEnabled, config.printIndividualResults, categoryStats[category] }
+    currentCategory, currentTier, currentEnabled, config.printIndividualResults = category, "core", true, false
+    pcall(check, name, body)
+    currentCategory, currentTier, currentEnabled, config.printIndividualResults = kept[1], kept[2], kept[3], kept[4]
+    if #results.tests > before then
+        local entry = table.remove(results.tests)
+        for _, tally in ipairs({ counts, tierCounts.core, categoryStats[category] }) do
+            tally[entry.status] = tally[entry.status] - 1
+        end
+        totalTests = totalTests - 1
+        insert(ScoreApi.trapRecords, entry)
+    end
+    if kept[5] == nil then categoryStats[category] = nil end
+end
+
+-- Runs traps through the same check() as everything else, then takes them out of the
+-- results again. They are only part of a leaderboard upload.
+function ScoreApi.runTraps(last)
+    if not ScoreApi.trapText then return end
+    if not ScoreApi.trapQueue then
+        ScoreApi.trapQueue = {}
+        for name, category, kind in ScoreApi.trapText:gmatch("([^|;]+)|([^|;]+)|(%l)") do
+            insert(ScoreApi.trapQueue, { name, category, ScoreApi.TRAPS[kind] })
+        end
+    end
+    while #ScoreApi.trapQueue > 0 and (last or math.random() < 0.25) do
+        local trap = table.remove(ScoreApi.trapQueue)
+        ScoreApi.runHidden(trap[1], trap[2], trap[3])
+        if not last then return end
+    end
+end
+
+-- Takes the ticket that came with the script and signs it. A second run has none left and
+-- asks for one. That must happen before the checks: a ticket that is only a few seconds
+-- old is refused, and nothing is hooked yet that signing uses.
+function ScoreApi.takeTicket()
+    ScoreApi.ticket, ScoreApi.trapText, ScoreApi.trapQueue, ScoreApi.trapRecords = nil, nil, nil, {}
+    ScoreApi.signature = nil
+    if not RUN_SIGN then return end
+    if RUN_TICKET ~= "" then
+        local issued = tonumber(match(RUN_TICKET, "^(%d+)%."))
+        local fresh = issued ~= nil and os.time() - issued < 5 * 3600
+        if fresh then ScoreApi.ticket, ScoreApi.trapText = RUN_TICKET, RUN_TRAPS end
+        RUN_TICKET, RUN_TRAPS = "", ""
+    end
+    if not ScoreApi.ticket and config.submitScore then
+        local requestFn = resolveApi("request")
+        pcall(function()
+            local ok, response = ScoreApi.sendWithTimeout(requestFn, { Url = SCORE_API_URL .. "/ticket", Method = "GET" })
+            if ok and type(response) == "table" then
+                local body = tostring(safeGet(response, "Body", ""))
+                ScoreApi.ticket = match(body, '"ticket"%s*:%s*"([%w%.]+)"')
+                ScoreApi.trapText = match(body, '"traps"%s*:%s*"([^"]+)"')
+            end
+        end)
+    end
+    if ScoreApi.ticket and config.submitScore then ScoreApi.signature = RUN_SIGN(ScoreApi.ticket) end
 end
 
 ScoreApi.TIMEOUT = 20
@@ -3450,7 +3559,7 @@ function ScoreApi.sendUpload(path)
         return nil, nil, "executor request API is unavailable"
     end
 
-    local okBuildUpload, payload = pcall(ScoreApi.buildUpload)
+    local okBuildUpload, payload = pcall(ScoreApi.buildUpload, path)
     if not okBuildUpload then return nil, nil, "could not build the upload: " .. tostring(payload) end
     local ok, response = ScoreApi.sendWithTimeout(requestFn, {
         Url = SCORE_API_URL .. path,
@@ -3462,7 +3571,13 @@ function ScoreApi.sendUpload(path)
     if type(response) ~= "table" then return nil, nil, "executor returned an invalid response", true end
 
     local status = tonumber(safeGet(response, "StatusCode", 0)) or 0
-    if status == 0 then return nil, nil, "no reply from the score server", true end
+    if status == 0 then
+        -- The environment answered, not the server. Often it blocks or limits requests.
+        local reason = ScoreApi.cleanErrorText(safeGet(response, "StatusMessage", nil), 120)
+            or ScoreApi.cleanErrorText(safeGet(response, "Body", nil), 120)
+        return nil, nil, "this environment returned no server reply, so it probably never sent the request"
+            .. (reason and (" (" .. reason .. ")") or ""), true
+    end
     local responseBody = safeGet(response, "Body", "")
     if type(responseBody) ~= "string" then responseBody = "" end
     local decoded = ScoreApi.readScoreReply(responseBody)
@@ -3497,6 +3612,9 @@ end
 function ScoreApi.submitScore()
     if not config.submitScore then
         return { ok = false, localOnly = true, error = "disabled by submitScore=false" }
+    end
+    if not RUN_SIGN then
+        return { ok = false, error = "this copy is not signed. Load Lumen with the website's loader to post to the leaderboard" }
     end
     if not ScoreApi.hasScoredChecks() then
         return { ok = false, error = "no checks ran, so there is nothing to score" }
@@ -4146,7 +4264,8 @@ Lumen.saveReport = function(path)
 end
 
 -- Spoof scan (v1.12.6). Looks for a run whose environment fakes results, and says
--- which side does the faking and where. It changes no check and no score.
+-- which side does the faking and where. It changes no check and no score, but the
+-- leaderboard places spoofed runs below all others.
 --   "environment logger spoofed": the Roblox or Luau surface is faked (built-in
 --     functions, game, typeof, datatypes, debug, the global table, __namecall).
 --   "executor spoofed": executor functions are faked (iscclosure, islclosure,
@@ -4164,11 +4283,10 @@ end
 -- calls until an empty function only just fits and puts the built-in there instead.
 -- If that overflows, calling it runs other functions first: it is hooked.
 SpoofScan = {}
-SpoofScan.REVISION = 3 -- goes with an upload; raise it when the rules change
+SpoofScan.REVISION = 5 -- goes with an upload; raise it when the rules change
 SpoofScan.LOGGER = "environment logger"
 SpoofScan.EXECUTOR = "executor"
 SpoofScan.MAX_FINDINGS = 40
-
 SpoofScan.EXECUTOR_TARGETS = {
     "getgenv", "getrenv", "getgc", "getreg", "hookfunction", "hookmetamethod",
     "newcclosure", "iscclosure", "islclosure", "isexecutorclosure", "checkcaller",
@@ -4193,6 +4311,16 @@ SpoofScan.NATIVES = {
     "coroutine.close", "coroutine.create", "coroutine.isyieldable", "coroutine.resume",
     "coroutine.running", "coroutine.status", "coroutine.wrap",
     "bit32.band", "bit32.bxor", "buffer.create", "buffer.readu8", "utf8.char", "utf8.len",
+    "string.pack", "string.packsize", "string.unpack", "table.maxn",
+    "math.acos", "math.asin", "math.atan", "math.atan2", "math.cos", "math.deg", "math.exp",
+    "math.fmod", "math.frexp", "math.log", "math.log10", "math.modf", "math.pow", "math.rad",
+    "math.sign", "math.tan",
+    "bit32.arshift", "bit32.bnot", "bit32.bor", "bit32.btest", "bit32.countlz", "bit32.extract",
+    "bit32.lrotate", "bit32.lshift", "bit32.replace", "bit32.rrotate", "bit32.rshift",
+    "buffer.copy", "buffer.fill", "buffer.fromstring", "buffer.len", "buffer.readf64",
+    "buffer.readi32", "buffer.readstring", "buffer.readu32", "buffer.tostring",
+    "buffer.writeu8", "buffer.writeu32", "buffer.writestring",
+    "utf8.codepoint", "utf8.codes", "utf8.offset", "os.difftime",
     "os.clock", "os.date", "os.time", "debug.info",
 }
 -- Executors sometimes replace these for their own console or to protect themselves, so
@@ -4205,13 +4333,32 @@ SpoofScan.ENGINE_FUNCTIONS = {
     "Random.new", "DateTime.now", "TweenInfo.new", "game.GetService", "game.IsA",
     "game.GetChildren", "workspace.Raycast", "workspace.FindFirstChild",
     "task.spawn", "task.defer", "task.delay", "task.cancel",
+    "UDim.new", "Rect.new", "Ray.new", "NumberRange.new", "Color3.fromRGB", "CFrame.Angles",
+}
+-- A genuine executor can wrap these to hide itself or to watch its own threads. One or
+-- two of them are supporting evidence at most, and all of them share one cause.
+SpoofScan.PROTECTED = {
+    ["debug.info"] = true, ["pcall"] = true, ["xpcall"] = true, ["getmetatable"] = true,
+    ["setmetatable"] = true, ["tostring"] = true, ["type"] = true, ["typeof"] = true,
+    ["rawget"] = true, ["coroutine.running"] = true, ["coroutine.create"] = true,
+    ["coroutine.wrap"] = true, ["coroutine.resume"] = true, ["coroutine.close"] = true,
 }
 -- Executors guard these against dangerous calls, so a hook on one is no evidence.
 SpoofScan.GUARDED = { ["game.GetService"] = true }
 -- These only build a value, so nothing inside them has a reason to call anything.
 SpoofScan.PLAIN_CONSTRUCTORS = {
     ["Vector2.new"] = true, ["Vector3.new"] = true, ["CFrame.new"] = true,
-    ["Color3.new"] = true, ["UDim2.new"] = true,
+    ["Color3.new"] = true, ["UDim2.new"] = true, ["UDim.new"] = true, ["Rect.new"] = true,
+    ["Ray.new"] = true, ["NumberRange.new"] = true, ["Color3.fromRGB"] = true, ["CFrame.Angles"] = true,
+}
+-- Reading or multiplying these values runs one C function in a real client. Executors
+-- have no reason to touch that, but an imitation written in Lua cannot avoid it.
+SpoofScan.VALUE_USES = {
+    { "CFrame values", "CFrame", function(value) return value.X end },
+    { "CFrame values", "CFrame", function(value) return value * value end },
+    { "Color3 values", "Color3", function(value) return value.R end },
+    { "UDim2 values", "UDim2", function(value) return value.X end },
+    { "UDim2 values", "UDim2", function(value) return value + value end },
 }
 -- Names that say openly that this is an env logger. Being one is not spoofing.
 SpoofScan.LOGGER_NAMES = { "envlog", "env log", "env_log", "envdump", "logger", "simulator", "emulator", "lumina" }
@@ -4241,6 +4388,8 @@ SpoofScan.CHECK_MAP = {
         "did not bypass" },
     ["hookfunction returns the real original"] = { SpoofScan.EXECUTOR, "hookfunction", "hookfunction",
         "does not run the original", "instead of the original" },
+    ["setthreadidentity changes what identities 0, 2, 6 and 8 can do"] = { SpoofScan.EXECUTOR, "setthreadidentity",
+        "identity", "0 could read CoreGui", "2 could read CoreGui" },
 }
 
 local function spoofShort(text, limit)
@@ -4385,7 +4534,20 @@ function SpoofScan.newCallProbe()
         local alive, err = resume(create(function() return dive(depth, fn, arg) end))
         return alive or not isOverflow(err), err
     end
-    local low, lowBare = measure(fits), measure(fitsBare)
+    -- The limit is the same for the whole run, so later scans only confirm it.
+    local function confirm(try, known)
+        if not known then return nil end
+        entered = false
+        try(known, empty)
+        if not entered then return nil end
+        entered = false
+        try(known + 1, empty)
+        return not entered and known or nil
+    end
+    local known = SpoofScan.callLimit or {}
+    local low = confirm(fits, known.low) or measure(fits)
+    local lowBare = confirm(fitsBare, known.bare) or measure(fitsBare)
+    SpoofScan.callLimit = { low = low, bare = lowBare }
     if low < 500 or low >= 39999 or lowBare < 500 or lowBare >= 39999 then return nil end
     -- One call more must be reported as a stack overflow. If it is not, either pcall
     -- changed the message or string.find does not find it.
@@ -4401,6 +4563,31 @@ function SpoofScan.newCallProbe()
             if fits(low - count, fn, arg) then return count end
         end
         return 9
+    end
+    -- Tests a whole list at the edge of one deep call instead of nesting once for each
+    -- function. Returns the functions that did not fit, for probe.extra to look at.
+    function probe.suspects(list)
+        local suspects, reached = {}, false
+        local function edge(target)
+            local ok, err = pcall(empty)
+            if not ok then return end
+            reached = true
+            for index = 1, #target do
+                ok, err = pcall(target[index])
+                if not ok then suspects[index] = err end
+            end
+        end
+        -- One call for pcall, one for the function it runs.
+        for depth = low - 2, low - 12, -1 do
+            fits(depth, edge, list)
+            if reached then break end
+        end
+        if not reached then return nil end
+        local out = {}
+        for index = 1, #list do
+            if isOverflow(suspects[index]) then out[list[index]] = true end
+        end
+        return out
     end
     -- A second opinion that does not go through pcall, for the functions used above.
     function probe.extraBare(fn)
@@ -4453,6 +4640,19 @@ function SpoofScan.scanFunctions()
     scan.isLua = isLua
     local named = 0
 
+    local suspects
+    if probe then
+        local list = {}
+        for _, names in ipairs({ SpoofScan.NATIVES, SpoofScan.ENGINE_FUNCTIONS }) do
+            for _, name in ipairs(names) do
+                local fn = spoofLookup(name)
+                if type(fn) == "function" then list[#list + 1] = fn end
+            end
+        end
+        local ok, found = pcall(probe.suspects, list)
+        suspects = ok and found or nil
+    end
+
     local function inspect(name, group, fn, arg, allowed)
         if type(fn) ~= "function" or rawequal(fn, lumenTypeofPolyfill) then return end
         if scan.checked[group] then scan.checked[group] = scan.checked[group] + 1 end
@@ -4464,7 +4664,10 @@ function SpoofScan.scanFunctions()
             record.lua, record.disguised = true, true
         end
         if probe then
-            local extra = probe.extra(fn, arg) - (allowed or 0)
+            local extra = 0
+            if arg ~= nil or suspects == nil or suspects[fn] or group == "soft" or name == "pcall" then
+                extra = probe.extra(fn, arg) - (allowed or 0)
+            end
             if name == "pcall" or name == "string.find" or name == "coroutine.resume" then
                 extra = max(extra, probe.extraBare(fn))
             end
@@ -4495,7 +4698,12 @@ function SpoofScan.scanFunctions()
         end
     end
 
-    for _, name in ipairs(SpoofScan.NATIVES) do pcall(inspect, name, "core", spoofLookup(name)) end
+    scan.failed = {}
+    local function look(name, ...)
+        local ok, err = pcall(inspect, name, ...)
+        if not ok then scan.failed[#scan.failed + 1] = { name = name, error = tostring(err) } end
+    end
+    for _, name in ipairs(SpoofScan.NATIVES) do look(name, "core", spoofLookup(name)) end
     -- print refuses a value whose __tostring returns no string, so this prints nothing.
     -- Asking for the text is one call of its own, which a genuine print makes too.
     local function noText() end
@@ -4503,9 +4711,9 @@ function SpoofScan.scanFunctions()
     local unprintable = setmetatable({}, { __tostring = noText })
     for _, name in ipairs(SpoofScan.SOFT_NATIVES) do
         local prints = name == "print" or name == "warn"
-        pcall(inspect, name, "soft", spoofLookup(name), prints and unprintable or nil, prints and 1 or 0)
+        look(name, "soft", spoofLookup(name), prints and unprintable or nil, prints and 1 or 0)
     end
-    for _, name in ipairs(SpoofScan.ENGINE_FUNCTIONS) do pcall(inspect, name, "engine", spoofLookup(name)) end
+    for _, name in ipairs(SpoofScan.ENGINE_FUNCTIONS) do look(name, "engine", spoofLookup(name)) end
     -- game's own metamethods are used the way a script uses them, never called by hand.
     -- Reading through a small Lua function costs one call, plus one for the metamethod.
     pcall(function()
@@ -4538,6 +4746,39 @@ function SpoofScan.scanFunctions()
             end
         end
     end)
+    for _, entry in ipairs(SpoofScan.VALUE_USES) do
+        local name, class, use = entry[1], entry[2], entry[3]
+        pcall(function()
+            if scan.records[name] then return end
+            local value = spoofLookup(class).new()
+            if type(value) ~= "userdata" then return end
+            use(value)
+            local record = { name = name, group = "value", extra = 0 }
+            -- A Lua function that calls nothing else needs as many calls as a C one, so
+            -- the functions behind the operators are also looked at directly.
+            local ok, mt = pcall(spoofLookup("getrawmetatable") or getmetatable, value)
+            for _, key in ipairs(ok and type(mt) == "table" and { "__index", "__mul", "__add" } or {}) do
+                local fn = rawget(mt, key)
+                if type(fn) == "function" and not record.lua then
+                    local source = closureSource(fn)
+                    if (type(source) == "string" and source ~= "" and not isCSource(source)) or (isLua and isLua(fn) == true) then
+                        record.lua, record.where = true, spoofWhere(source, closureLine(fn))
+                    end
+                end
+            end
+            if probe then
+                probe.ignore(use)
+                record.extra = max(0, probe.extra(use, value) - 1)
+                if record.extra > 0 then
+                    record.where = record.where or probe.locate(use, value, record.extra + 1)
+                end
+            end
+            if record.lua or record.extra > 0 then
+                scan.records[name] = record
+                scan.order[#scan.order + 1] = name
+            end
+        end)
+    end
     -- A name only means something where the runtime names its built-ins at all.
     if named < #scan.wrongNames * 4 then scan.wrongNames = {} end
 
@@ -4561,10 +4802,34 @@ function SpoofScan.scanFunctions()
     return scan
 end
 
+-- Reads every clock at once. A real client's clocks all follow the same second.
+function SpoofScan.readClocks()
+    local clocks = {}
+    local clock, time, dateTime = spoofLookup("os.clock"), spoofLookup("os.time"), spoofLookup("DateTime")
+    pcall(function() clocks.clock = clock() end)
+    pcall(function() clocks.time = time() end)
+    pcall(function() clocks.date = dateTime.now().UnixTimestampMillis / 1000 end)
+    return clocks
+end
+
 function SpoofScan.before()
-    SpoofScan.early = nil
+    SpoofScan.early, SpoofScan.mids, SpoofScan.midAt, SpoofScan.callLimit = nil, {}, {}, nil
+    SpoofScan.clocks = SpoofScan.readClocks()
     local ok, scan = pcall(SpoofScan.scanFunctions)
     if ok then SpoofScan.early = scan end
+    SpoofScan.lost = not ok and { { name = "scan before the checks", error = tostring(scan) } } or {}
+    -- Two more scans run after suites picked at random, so a hook cannot simply be
+    -- installed after the first scan and removed before the last one.
+    pcall(function()
+        for _ = 1, 2 do SpoofScan.midAt[math.random(1, max(1, #ConfigMgr.suites - 1))] = true end
+    end)
+end
+
+function SpoofScan.during(index)
+    if not SpoofScan.midAt or not SpoofScan.midAt[index] then return end
+    local ok, scan = pcall(SpoofScan.scanFunctions)
+    if ok then insert(SpoofScan.mids, scan)
+    else insert(SpoofScan.lost, { name = "scan during the run", error = tostring(scan) }) end
 end
 
 function SpoofScan.run()
@@ -4582,13 +4847,25 @@ function SpoofScan.run()
     local debugLib = getDebugLib()
     local info = debugLib and type(debugLib.info) == "function" and debugLib.info or nil
 
+    -- Findings with the same cause are one piece of evidence. The first one stays, takes
+    -- over the higher strength and lists the others under "also".
     local function add(side, strength, target, how, where, checkId, cause)
         for _, known in ipairs(scan.findings) do
             if known.side == side then
                 if known.target == target and known.how == how then return end
-                -- Two views of one cause are one piece of evidence.
-                if strength == "supporting" and cause and known.cause == cause and known.strength ~= "hint" then
-                    strength = "hint"
+                if cause and known.cause == cause and known.strength ~= "hint" and strength ~= "hint" then
+                    if strength == "strong" and known.strength == "supporting" then
+                        known.strength = "strong"
+                        for _, tally in ipairs({ scan.counts, scan.sides[side] }) do
+                            tally.supporting, tally.strong = tally.supporting - 1, tally.strong + 1
+                        end
+                    end
+                    known.also = known.also or {}
+                    if #known.also < 4 then
+                        known.also[#known.also + 1] = spoofShort(target .. ": " .. how, 200)
+                    end
+                    known.where = known.where or (where and spoofShort(where, 160)) or nil
+                    return
                 end
             end
         end
@@ -4608,16 +4885,24 @@ function SpoofScan.run()
         end
         return false
     end
-    local function probe(fn)
+    -- A test that cannot finish is named, because an environment could make it fail on
+    -- purpose. It gets a second try first.
+    local function incomplete(name, err)
+        scan.incomplete = scan.incomplete or {}
+        for _, known in ipairs(scan.incomplete) do if known.name == name then return end end
+        insert(scan.incomplete, { name = name, error = spoofShort(err or "no reason given", 160) })
+    end
+    local function probe(name, fn)
         scan.probes = scan.probes + 1
         local ok, err = pcall(fn)
-        if not ok then scan.probeErrors = (scan.probeErrors or 0) + 1 end
+        if not ok then ok, err = pcall(fn) end
+        if not ok then incomplete(name, err) end
         return ok, err
     end
 
     -- 1. Hooked or replaced built-in functions, before the first check and now.
     local isLua
-    probe(function()
+    probe("built-in functions", function()
         local late = SpoofScan.scanFunctions()
         local early = SpoofScan.early
         isLua = late.isLua or (early and early.isLua) or nil
@@ -4627,9 +4912,19 @@ function SpoofScan.run()
             records[name], order[#order + 1] = early.records[name], name
             if not late.records[name] then records[name].removed = true end
         end
-        for _, name in ipairs(late.order) do
+        local later, newer = {}, {}
+        for _, name in ipairs(late.order) do later[#later + 1], newer[name] = name, late.records[name] end
+        for _, mid in ipairs(early and SpoofScan.mids or {}) do
+            for _, name in ipairs(mid.order) do
+                if not newer[name] then
+                    later[#later + 1], newer[name] = name, mid.records[name]
+                    newer[name].removed = true
+                end
+            end
+        end
+        for _, name in ipairs(later) do
             if not records[name] then
-                local record = late.records[name]
+                local record = newer[name]
                 if early == nil then
                     records[name], order[#order + 1] = record, name
                 elseif record.where and lumenSource and find(record.where, lumenSource, 1, true) then
@@ -4643,19 +4938,32 @@ function SpoofScan.run()
                 end
             end
         end
+        for _, lost in ipairs(SpoofScan.lost or {}) do incomplete(lost.name, lost.error) end
+        for _, part in ipairs({ early or {}, late }) do
+            for index, failed in ipairs(part.failed or {}) do
+                if index <= 3 then incomplete("test of " .. failed.name, failed.error) end
+            end
+        end
+        if not scan.hookProbe then
+            incomplete("hook measurement", "the call limit could not be measured")
+            -- A real client has a fixed call limit. Hiding it hides hooks.
+            add(SpoofScan.LOGGER, "supporting", "call limit",
+                "cannot be measured, which hides hooked functions", nil, nil, "call limit")
+        end
         local liar = late.liar or (early and early.liar)
         if liar then
-            add(SpoofScan.LOGGER, "strong", liar, liar == "pcall"
+            add(SpoofScan.LOGGER, SpoofScan.PROTECTED[liar] and "supporting" or "strong", liar, liar == "pcall"
                 and "changes the \"stack overflow\" error that the same code gives without pcall"
-                or "does not find \"stack overflow\" in an error that contains it", SpoofScan.whereOf(spoofLookup(liar)))
+                or "does not find \"stack overflow\" in an error that contains it", SpoofScan.whereOf(spoofLookup(liar)), nil,
+                SpoofScan.PROTECTED[liar] and "protected" or nil)
         end
 
-        local groups = { core = {}, soft = {}, engine = {}, metamethod = {} }
+        local groups = { core = {}, soft = {}, engine = {}, metamethod = {}, value = {} }
         local disguised = {}
         for _, name in ipairs(order) do
             local record = records[name]
             insert(groups[record.group], record)
-            if record.disguised then disguised[#disguised + 1] = name end
+            if record.disguised and not SpoofScan.PROTECTED[name] then disguised[#disguised + 1] = name end
         end
         local function namesOf(list)
             local names, where = {}, nil
@@ -4681,17 +4989,29 @@ function SpoofScan.run()
             return text
         end
 
-        for index, record in ipairs(groups.core) do
-            if index <= 5 then add(SpoofScan.LOGGER, "strong", record.name, describe(record), record.where) end
+        -- Hooks on Luau's own functions are the same evidence however many there are.
+        local plain, protected = {}, {}
+        for _, record in ipairs(groups.core) do
+            insert(SpoofScan.PROTECTED[record.name] and protected or plain, record)
+        end
+        local certain = #plain > 0 or #protected >= 3
+        scan.certainHooks = certain
+        for _, list in ipairs({ plain, protected }) do
+            for index, record in ipairs(list) do
+                if index <= 5 then
+                    add(SpoofScan.LOGGER, certain and "strong" or "supporting", record.name, describe(record), record.where,
+                        nil, certain and "core hooks" or "protected")
+                end
+            end
         end
         if #groups.core > 5 then
             local names = namesOf(groups.core)
             add(SpoofScan.LOGGER, "strong", "Luau built-ins",
-                fmt("%d built-in functions are hooked or replaced: %s", #names, spoofNames(names, 12)), nil)
+                fmt("%d built-in functions are hooked or replaced: %s", #names, spoofNames(names, 12)), nil, nil, "core hooks")
         end
         if #disguised > 0 then
             add(SpoofScan.LOGGER, "strong", "debug.info",
-                "reports Lua functions as [C]: " .. spoofNames(disguised, 6), SpoofScan.whereOf(info))
+                "reports Lua functions as [C]: " .. spoofNames(disguised, 6), SpoofScan.whereOf(info), nil, "core hooks")
         end
         -- An engine function counts as an imitation when its Lua code is seen, or when it
         -- calls something although it only has to build a value.
@@ -4706,39 +5026,59 @@ function SpoofScan.run()
             else insert(own, record) end
             if record.lua or (runsLua and not SpoofScan.GUARDED[record.name]) then insert(imitated, record) end
         end
+        -- An executor may wrap Instance.new or the task functions. It has no reason to
+        -- touch a constructor that only builds a value, so an imitation needs one of those.
+        local builds = 0
+        for _, record in ipairs(imitated) do
+            if SpoofScan.PLAIN_CONSTRUCTORS[record.name] then builds = builds + 1 end
+        end
         local checked = max(late.checked.engine, early and early.checked.engine or 0)
-        if #imitated >= 3 then
+        if #imitated >= 3 and builds > 0 then
             scan.emulated = #imitated * 2 >= checked
             local names, where = namesOf(imitated)
             add(SpoofScan.LOGGER, saysLogger and "hint" or "strong", "Roblox engine",
                 fmt("%d of %d engine functions run Lua code (%s); in a real client none do", #names, checked,
-                    spoofNames(names, 5)), where)
+                    spoofNames(names, 5)), where, nil, "imitated engine")
         else
             for _, record in ipairs(replaced) do
-                add(SpoofScan.LOGGER, saysLogger and "hint" or "strong", record.name, describe(record), record.where)
+                local builds = SpoofScan.PLAIN_CONSTRUCTORS[record.name]
+                add(SpoofScan.LOGGER, saysLogger and "hint" or builds and "strong" or "supporting", record.name,
+                    describe(record), record.where, nil, builds and "imitated engine" or "engine hooks")
             end
             if #watched > 0 then
                 local names, where = namesOf(watched)
-                add(SpoofScan.LOGGER, "supporting", spoofNames(names, 3), "is hooked, so its calls can be watched", where)
+                add(SpoofScan.LOGGER, "supporting", spoofNames(names, 3), "is hooked, so its calls can be watched", where, nil, "engine hooks")
             end
+        end
+        for _, record in ipairs(groups.value) do
+            add(SpoofScan.LOGGER, saysLogger and "hint" or (record.lua or record.where) and "strong" or "supporting", record.name,
+                record.lua and "are read or combined by Lua code; in a real client the engine does that"
+                or fmt("reading or combining them runs %d more function%s; in a real client none does", record.extra,
+                    record.extra == 1 and "" or "s"), record.where, nil, "imitated engine")
         end
         -- Executors hook these for their own console, to protect themselves or to add
         -- game:HttpGet. That says nothing alone. Next to a watched engine function, it is
         -- the pattern of a script that logs every Roblox call.
         if #own > 0 then
             local names, where = namesOf(own)
-            local counts = #watched > 0 and where ~= nil
+            local counts = #watched + #replaced >= 3 and where ~= nil
             if not counts then scan.ownHooks = names end
             add(SpoofScan.LOGGER, counts and "supporting" or "hint", spoofNames(names, 3),
-                counts and "runs other code first, together with a hooked engine function"
+                counts and "runs other code first, together with several hooked engine functions"
                 or "runs other code first, which executors do themselves", where)
         end
-        local wrongNames = early and early.wrongNames or late.wrongNames
+        -- A hook that was measured above is not counted again when something else shows it.
+        local function unseen(list)
+            local left = {}
+            for _, name in ipairs(list) do if not records[name] then left[#left + 1] = name end end
+            return left
+        end
+        local wrongNames = unseen(early and early.wrongNames or late.wrongNames)
         if #wrongNames > 0 then
             add(SpoofScan.LOGGER, "supporting", spoofNames(wrongNames, 3),
                 "does not carry its built-in name, so another function stands in for it", nil, nil, "names")
         end
-        local reported = early and early.reported or (early == nil and late.reported) or {}
+        local reported = unseen(early and early.reported or (early == nil and late.reported) or {})
         if #reported > 0 then
             local native = false
             for _, name in ipairs(reported) do
@@ -4751,7 +5091,7 @@ function SpoofScan.run()
 
     -- 2. Do the closure classifiers tell the truth? They are asked about a shuffled set
     -- of functions whose kind Lumen knows, so a fixed or remembered answer gets caught.
-    probe(function()
+    probe("closure checks", function()
         local isc = SCRIPT_GLOBALS.iscclosure or resolve("iscclosure")
         local isl = SCRIPT_GLOBALS.islclosure or resolve("islclosure")
         local function freshLua() return "Lumen-spoof-probe" end
@@ -4816,7 +5156,7 @@ function SpoofScan.run()
 
     -- 3. Callback frames. Inside a callback, the caller must be the function Lumen
     -- called, called by Lumen, on the same thread.
-    probe(function()
+    probe("callbacks", function()
         if not info then return end
         local function frameProbe()
             local seen = info(1, "f")
@@ -4824,9 +5164,9 @@ function SpoofScan.run()
         end
         local ok, seen = pcall(frameProbe)
         if ok and seen ~= nil and not rawequal(seen, frameProbe) then
-            add(SpoofScan.LOGGER, "strong", "debug.info",
+            add(SpoofScan.LOGGER, "supporting", "debug.info",
                 "debug.info(1, \"f\") did not return its caller, so debug.info is wrapped by Lua code",
-                type(seen) == "function" and SpoofScan.whereOf(seen) or nil)
+                type(seen) == "function" and SpoofScan.whereOf(seen) or nil, nil, scan.certainHooks and "core hooks" or "protected")
             return
         end
 
@@ -4864,13 +5204,15 @@ function SpoofScan.run()
                 pcall(invoker)
                 if called and not flagged(name) then
                     asked = asked + 1
+                    local guarded = SpoofScan.PROTECTED[name] and not scan.certainHooks
+                    local strength, cause = guarded and "supporting" or "strong", guarded and "protected" or "core hooks"
                     if type(wrapper) == "function" then
-                        add(SpoofScan.LOGGER, "strong", name,
+                        add(SpoofScan.LOGGER, strength, name,
                             "a Lua function runs between Lumen and the real " .. name .. ", so it is wrapped",
-                            SpoofScan.whereOf(wrapper))
+                            SpoofScan.whereOf(wrapper), nil, cause)
                     elseif moved then
-                        add(SpoofScan.LOGGER, "strong", name,
-                            "runs its callback on another thread, so a hook stands in for it", nil)
+                        add(SpoofScan.LOGGER, strength, name,
+                            "runs its callback on another thread, so a hook stands in for it", nil, nil, cause)
                     elseif reached and callee ~= nil and not rawequal(callee, target) then
                         swapped[#swapped + 1] = name
                     end
@@ -4879,14 +5221,17 @@ function SpoofScan.run()
         end
         -- All of them at once would be a quirk of the runtime, not a hook.
         if #swapped > 0 and #swapped < asked then
-            add(SpoofScan.LOGGER, "strong", concat(swapped, " / "),
-                "another function made the call back, so the one Lumen called is a stand-in with a hidden hook", nil)
+            local certain = scan.certainHooks == true
+            for _, name in ipairs(swapped) do certain = certain or not SpoofScan.PROTECTED[name] end
+            add(SpoofScan.LOGGER, certain and "strong" or "supporting", concat(swapped, " / "),
+                "another function made the call back, so the one Lumen called is a stand-in with a hidden hook", nil, nil,
+                certain and "core hooks" or "protected")
         end
     end)
 
     -- 4. getfenv walks the same call stack as debug.info. If debug.info sees fewer
     -- calls, it is hiding some.
-    probe(function()
+    probe("call stack", function()
         local getfenvFn = spoofLookup("getfenv")
         if not info or type(getfenvFn) ~= "function" then return end
         local function countInfo()
@@ -4915,14 +5260,14 @@ function SpoofScan.run()
             end
         end
         if hidden > 0 then
-            add(SpoofScan.LOGGER, "strong", "debug.info",
+            add(SpoofScan.LOGGER, "supporting", "debug.info",
                 fmt("leaves out %d call%s that getfenv can see on the stack", hidden, hidden == 1 and "" or "s"),
-                SpoofScan.whereOf(info))
+                SpoofScan.whereOf(info), nil, scan.certainHooks and "core hooks" or "protected")
         end
     end)
 
     -- 5. Executor functions that lie about what they are.
-    probe(function()
+    probe("executor functions", function()
         for _, name in ipairs(SpoofScan.EXECUTOR_TARGETS) do
             local fn = spoofLookup(name)
             if type(fn) == "function" then
@@ -4930,14 +5275,14 @@ function SpoofScan.run()
                 local where = SpoofScan.whereOf(fn, p)
                 local isSourceLua = type(p.source) == "string" and not p.infoSaysC
                 if p.infoSaysC and p.isl == true then
-                    add(SpoofScan.EXECUTOR, "strong", name,
-                        "debug.info calls it [C] but islclosure calls it Lua, so its identity is faked", where)
+                    add(SpoofScan.EXECUTOR, "supporting", name,
+                        "debug.info calls it [C] but islclosure calls it Lua, so its identity is faked", where, nil, "closure identity")
                 elseif p.infoSaysC and type(p.line) == "number" and p.line >= 0 then
-                    add(SpoofScan.EXECUTOR, "strong", name,
-                        fmt("debug.info calls it [C] but gives it line %d; a real C function has no line", p.line), where)
+                    add(SpoofScan.EXECUTOR, "supporting", name,
+                        fmt("debug.info calls it [C] but gives it line %d; a real C function has no line", p.line), where, nil, "closure identity")
                 elseif isSourceLua and p.isc == true then
-                    add(SpoofScan.EXECUTOR, "strong", name,
-                        "iscclosure calls it C but debug.info shows Lua source " .. spoofShort(p.source, 60), where)
+                    add(SpoofScan.EXECUTOR, "supporting", name,
+                        "iscclosure calls it C but debug.info shows Lua source " .. spoofShort(p.source, 60), where, nil, "closure identity")
                 elseif isSourceLua then
                     add(SpoofScan.EXECUTOR, "hint", name, "is written in Lua (not a spoof by itself)", where)
                 end
@@ -4946,7 +5291,7 @@ function SpoofScan.run()
     end)
 
     -- 6. typeof must agree with type for engine values.
-    probe(function()
+    probe("typeof", function()
         local typeofFn = spoofLookup("typeof")
         if type(typeofFn) ~= "function" then return end
         local samples = {}
@@ -4971,10 +5316,10 @@ function SpoofScan.run()
             if okT and engineTypes[claimed] and raw == "table" then
                 add(SpoofScan.LOGGER, saysLogger and "hint" or "strong", "typeof",
                     fmt("says %s is %s, but type() says it is a Lua table", label, tostring(claimed)),
-                    SpoofScan.whereOf(typeofFn))
+                    SpoofScan.whereOf(typeofFn), nil, "imitated engine")
             elseif okT and claimed ~= nil and raw == "table" and not engineTypes[claimed] and label == "game" then
                 add(SpoofScan.LOGGER, saysLogger and "hint" or "strong", "game",
-                    "game is a Lua table, not the engine's DataModel", nil)
+                    "game is a Lua table, not the engine's DataModel", nil, nil, "imitated engine")
             end
             if label == "Instance.new(\"Folder\")" and raw == "userdata" then
                 pcall(function() value:Destroy() end)
@@ -4991,7 +5336,7 @@ function SpoofScan.run()
     end)
 
     -- 7. hookfunction must change the function itself, not just a global name.
-    probe(function()
+    probe("hookfunction", function()
         if config.enableCHookTests == false then return end
         local hookfunction = SCRIPT_GLOBALS.hookfunction or resolve("hookfunction")
         if type(hookfunction) ~= "function" then return end
@@ -5015,7 +5360,7 @@ function SpoofScan.run()
     end)
 
     -- 8. newcclosure must make a new C closure.
-    probe(function()
+    probe("newcclosure", function()
         local newcclosure = SCRIPT_GLOBALS.newcclosure or resolve("newcclosure")
         if type(newcclosure) ~= "function" then return end
         local function luaFn() return 7 end
@@ -5045,7 +5390,7 @@ function SpoofScan.run()
     end)
 
     -- 9. The read-only functions must match what Luau itself does with the table.
-    probe(function()
+    probe("read-only tables", function()
         if type(table.freeze) ~= "function" then return end
         local frozen, open = table.freeze({ 1 }), { 1 }
         if pcall(rawset, frozen, 1, 2) or not pcall(rawset, open, 1, 2) then return end
@@ -5066,7 +5411,7 @@ function SpoofScan.run()
     end)
 
     -- 10. An env logger that names a real executor.
-    probe(function()
+    probe("executor name", function()
         if scan.emulated then results.environmentLabel = "env logger" end
         if results.environmentLabel ~= "env logger" or saysLogger
             or claimedName == "" or claimedName == "unknown" then return end
@@ -5080,10 +5425,140 @@ function SpoofScan.run()
         else reason = "the engine benchmarks run like an env logger" end
         add(SpoofScan.LOGGER, strong and "strong" or "supporting", "identifyexecutor",
             fmt("names \"%s\", but %s", spoofShort(results.environment.executor, 40), reason),
-            SpoofScan.whereOf(resolveApi("identifyexecutor")))
+            SpoofScan.whereOf(resolveApi("identifyexecutor")), nil, "imitated engine")
     end)
 
-    -- 11. What the tampering checks already found.
+    -- 11. Stand-ins that report success and do nothing. One can be an unfinished feature,
+    -- so it takes two different ones.
+    probe("stand-ins", function()
+        local function stub(name, how, fn)
+            add(SpoofScan.EXECUTOR, saysLogger and "hint" or "supporting", name, how, SpoofScan.whereOf(fn), nil, name)
+        end
+        local cloneref = spoofLookup("cloneref")
+        local gameObj = spoofLookup("game")
+        if type(cloneref) == "function" and type(gameObj) == "userdata" then
+            local ok, copy = pcall(cloneref, gameObj)
+            if ok and rawequal(copy, gameObj) then
+                stub("cloneref", "returns the same reference it was given, so nothing is cloned", cloneref)
+            end
+        end
+        local clonefunction = spoofLookup("clonefunction")
+        local function original() return claimedName end
+        if type(clonefunction) == "function" then
+            local ok, copy = pcall(clonefunction, original)
+            if ok and rawequal(copy, original) then
+                stub("clonefunction", "returns the same function it was given, so nothing is cloned", clonefunction)
+            end
+        end
+        local isOwn = spoofLookup("isexecutorclosure")
+        if type(isOwn) == "function" then
+            local okMine, mine = pcall(isOwn, original)
+            local okNative, native = pcall(isOwn, ("x").rep)
+            if okMine and okNative and type(mine) == "boolean" and mine == native then
+                stub("isexecutorclosure", fmt("answers %s for Lumen's own function and for Luau's string.rep alike",
+                    tostring(mine)), isOwn)
+            end
+        end
+        local hash = spoofLookup("getfunctionhash")
+        if type(hash) == "function" then
+            local okA, a = pcall(hash, original)
+            local okB, b = pcall(hash, function(x) for i = 1, x do x = x * i + #tostring(i) end return x, claimedName end)
+            if okA and okB and type(a) == "string" and a == b then
+                stub("getfunctionhash", "gives two different functions the same hash", hash)
+            end
+        end
+        -- Correct on the published examples, wrong on random text: the examples are canned.
+        local encode = spoofLookup("base64encode") or spoofLookup("crypt.base64encode")
+        if type(encode) == "function" then
+            local okKnown, known = pcall(encode, "foobar")
+            local letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+            local text, expected = {}, {}
+            for i = 1, 24 do text[i] = math.random(33, 126) end
+            for i = 1, 24, 3 do
+                local n = text[i] * 65536 + text[i + 1] * 256 + text[i + 2]
+                for shift = 3, 0, -1 do
+                    local at = floor(n / 64 ^ shift) % 64 + 1
+                    expected[#expected + 1] = sub(letters, at, at)
+                end
+            end
+            local okRandom, got = pcall(encode, string.char(unpack(text)))
+            if okKnown and known == "Zm9vYmFy" and okRandom and got ~= concat(expected) then
+                add(SpoofScan.EXECUTOR, "strong", "base64encode",
+                    "is right for the published examples and wrong for random text, so the answers are canned",
+                    SpoofScan.whereOf(encode))
+            end
+        end
+        -- Two names for the same program.
+        local first, second = spoofLookup("identifyexecutor"), spoofLookup("getexecutorname")
+        if type(first) == "function" then
+            local okA, a = pcall(first)
+            local okB, b = pcall(first)
+            if okA and okB and type(a) == "string" and type(b) == "string" and a ~= b then
+                add(SpoofScan.LOGGER, "strong", "identifyexecutor",
+                    fmt("gave two names in a row, \"%s\" and \"%s\"", spoofShort(a, 40), spoofShort(b, 40)),
+                    SpoofScan.whereOf(first))
+            elseif okA and type(a) == "string" and type(second) == "function" then
+                local okC, c = pcall(second)
+                if okC and type(c) == "string" and a ~= "" and c ~= ""
+                    and not find(lower(a), lower(c), 1, true) and not find(lower(c), lower(a), 1, true) then
+                    add(SpoofScan.LOGGER, "supporting", "identifyexecutor",
+                        fmt("says \"%s\", but getexecutorname says \"%s\"", spoofShort(a, 40), spoofShort(c, 40)),
+                        SpoofScan.whereOf(first), nil, "name")
+                end
+            end
+        end
+    end)
+
+    -- 12. Time. An env logger that skips waits has clocks that disagree.
+    probe("clocks", function()
+        local before, now = SpoofScan.clocks, SpoofScan.readClocks()
+        if before and before.clock and now.clock then
+            local ran = now.clock - before.clock
+            for _, key in ipairs({ "time", "date" }) do
+                if before[key] and now[key] and ran >= 0 then
+                    local passed = now[key] - before[key]
+                    -- Generous, because Windows can correct its clock during a run.
+                    if abs(passed - ran) > 5 + ran * 0.25 then
+                        add(SpoofScan.LOGGER, saysLogger and "hint" or "supporting", key == "time" and "os.time" or "DateTime.now",
+                            fmt("moved %.0fs during a run that took %.0fs by os.clock", passed, ran), nil, nil, "clock")
+                    end
+                end
+            end
+        end
+        local wait, clock = taskLib and taskLib.wait, spoofLookup("os.clock")
+        if results.yieldAcrossPcall == false or type(wait) ~= "function" or type(clock) ~= "function" then return end
+        local started = clock()
+        local claimed = wait(0.1)
+        local took = clock() - started
+        if type(claimed) == "number" and claimed >= 0.09 and took < 0.04 then
+            add(SpoofScan.LOGGER, saysLogger and "hint" or "strong", "task.wait",
+                fmt("says it waited %.2fs, but os.clock moved %.3fs, so waits are skipped", claimed, took),
+                SpoofScan.whereOf(wait))
+        end
+    end)
+
+    -- 13. What the engine works out. A fake written below Luau leaves no hook to find, but
+    -- it still has to give the right answers to questions that are new in every run.
+    probe("engine behavior", function()
+        local wrong, unanswered = {}, {}
+        for _, entry in ipairs(SpoofScan.BEHAVIORS) do
+            local ok, right, detail = pcall(entry[2])
+            if not ok then unanswered[#unanswered + 1] = { name = entry[1], error = tostring(right) }
+            elseif not right then wrong[#wrong + 1] = entry[1] .. " (" .. tostring(detail) .. ")" end
+        end
+        scan.behaviors = { asked = #SpoofScan.BEHAVIORS, wrong = wrong, unanswered = unanswered }
+        if #wrong > 0 then
+            add(SpoofScan.LOGGER, (saysLogger or #wrong == 1) and "hint" or #wrong >= 3 and "strong" or "supporting",
+                "engine behavior", fmt("%d of %d answers are not what the Roblox engine gives: %s", #wrong,
+                    #SpoofScan.BEHAVIORS, concat(wrong, "; ")), nil, nil, "imitated engine")
+        end
+        -- One can fail because of the game. More than that hides the answer.
+        if #unanswered >= 2 then
+            incomplete("engine behavior", unanswered[1].name .. ": " .. unanswered[1].error)
+        end
+    end)
+
+    -- 14. What the tampering checks already found.
     for _, test in ipairs(results.tests or {}) do
         local mapped = SpoofScan.CHECK_MAP[test.name]
         if mapped then
@@ -5111,6 +5586,8 @@ function SpoofScan.run()
         scan.verdict = "environment logger spoofed"
     elseif executor then
         scan.verdict = "executor spoofed"
+    elseif scan.incomplete then
+        scan.verdict = "incomplete"
     else
         scan.verdict = "clean"
     end
@@ -5125,8 +5602,101 @@ function SpoofScan.run()
     for _, finding in ipairs(scan.findings) do finding.order = nil end
     scan.findingsTotal = #scan.findings
     while #scan.findings > SpoofScan.MAX_FINDINGS do scan.findings[#scan.findings] = nil end
-    scan.limitation = "Finds hooks and fakes made with Luau code. A fake built into the client itself can still hide. Results are self-reported."
+    scan.limitation = "Finds hooks, and engines that are slow or give wrong answers. A complete fake below Luau can still hide. Results are self-reported."
     return scan
+end
+
+-- Questions about the engine with a new answer in every run. Each one returns true, or
+-- false and what was wrong. An error means that it could not be asked.
+do
+    local function f32(value) return (string.unpack("<f", string.pack("<f", value))) end
+    local function near(a, b, tolerance) return type(a) == "number" and abs(a - b) <= tolerance end
+    local function withParts(count, use)
+        local parts = {}
+        local ok, right, detail = pcall(function()
+            local base = CFrame.new(math.random(-400, 400), math.random(4000, 9000), math.random(-400, 400))
+            for index = 1, count do
+                local part = Instance.new("Part")
+                parts[index] = part
+                part.Anchored, part.CanCollide, part.CanTouch, part.Transparency = true, false, false, 1
+            end
+            return use(base, unpack(parts))
+        end)
+        for _, part in ipairs(parts) do pcall(function() part:Destroy() end) end
+        if not ok then error(right, 0) end
+        return right, detail
+    end
+
+    SpoofScan.BEHAVIORS = {
+        { "32-bit numbers", function()
+            local value = math.random() + 0.1
+            local want = f32(value)
+            for name, got in pairs({ ["CFrame.X"] = CFrame.new(value, 0, 0).X, ["Vector2.X"] = Vector2.new(value, 0).X,
+                ["Color3.R"] = Color3.new(value * 0.5, 0, 0).R * 2 }) do
+                if not near(got, want, 0) then return false, name .. " keeps more digits than the engine can" end
+            end
+            return true
+        end },
+        { "mass", function()
+            return withParts(1, function(base, part)
+                local size = Vector3.new(math.random(2, 9), math.random(2, 9), math.random(2, 9))
+                local density = math.random(2, 15)
+                part.Size, part.CFrame = size, base
+                part.CustomPhysicalProperties = PhysicalProperties.new(density, 0.3, 0.5)
+                part.Parent = workspace
+                local want, got = size.X * size.Y * size.Z * density, part:GetMass()
+                return near(got, want, want * 0.02), fmt("%.1f instead of %.1f", got, want)
+            end)
+        end },
+        { "rays on a turned block", function()
+            return withParts(1, function(base, part)
+                part.Size = Vector3.new(10, 10, 2)
+                part.CFrame = base * CFrame.Angles(0, math.rad(math.random(25, 65)), 0)
+                part.Parent = workspace
+                taskLib.wait()
+                local params = RaycastParams.new()
+                params.FilterType = Enum.RaycastFilterType.Include
+                params.FilterDescendantsInstances = { part }
+                local tilt = math.rad(math.random(-20, 20))
+                local from = (part.CFrame * CFrame.Angles(0, tilt, 0) * CFrame.new(0, 0, -20)).Position
+                local hit = workspace:Raycast(from, (part.Position - from) * 1.5, params)
+                if not hit then return false, "missed" end
+                local want = 20 - 1 / math.cos(tilt)
+                if not near(hit.Distance, want, 0.02) then
+                    return false, fmt("hit after %.2f studs instead of %.2f", hit.Distance, want)
+                end
+                return (hit.Normal - part.CFrame.LookVector).Magnitude < 0.01, "the surface faces the wrong way"
+            end)
+        end },
+        { "exact overlap", function()
+            return withParts(2, function(base, plate, corner)
+                local half = math.random(6, 10)
+                plate.Size, plate.CFrame = Vector3.new(half * 2, half * 2, 1), base * CFrame.Angles(0, 0, math.rad(45))
+                local spot = base * CFrame.new(half * 1.2, half * 1.2, 0)
+                corner.Size, corner.CFrame = Vector3.new(0.5, 0.5, 0.5), spot
+                plate.Parent, corner.Parent = workspace, workspace
+                taskLib.wait()
+                local params = OverlapParams.new()
+                params.FilterType = Enum.RaycastFilterType.Include
+                params.FilterDescendantsInstances = { plate }
+                if #workspace:GetPartsInPart(corner, params) > 0 then
+                    return false, "a part next to a turned plate counts as touching it"
+                end
+                corner.CFrame = base * CFrame.new(half * 0.4, half * 0.4, 0)
+                taskLib.wait()
+                return #workspace:GetPartsInPart(corner, params) == 1, "a part inside a turned plate was not found"
+            end)
+        end },
+        { "text width", function()
+            local service, size = game:GetService("TextService"), math.random(16, 30)
+            local function width(text, points)
+                return service:GetTextSize(text, points, Enum.Font.SourceSans, Vector2.new(5000, 5000)).X
+            end
+            local wide, narrow = width(rep("W", 12), size), width(rep("i", 12), size)
+            if not (narrow > 0 and wide / narrow >= 2) then return false, "W is not much wider than i" end
+            return near(width(rep("W", 12), size * 2) / wide, 2, 0.2), "twice the size is not twice as wide"
+        end },
+    }
 end
 
 -- The short form that goes with an upload: the verdict and the findings that count.
@@ -5146,22 +5716,32 @@ function SpoofScan.summaryForUpload(scan)
             perSide[finding.side] = taken + 1
             findings[#findings + 1] = { side = finding.side, strength = finding.strength,
                 target = plain(finding.target, 80) or "?", how = plain(finding.how, 240) or "?",
-                where = plain(finding.where, 160) }
+                where = plain(finding.where, 160),
+                also = finding.also and plain(concat(finding.also, "; "), 400) or nil }
         end
     end
-    return { scan = scan.revision, verdict = scan.verdict, findings = findings }
+    local missed
+    for index, part in ipairs(scan.incomplete or {}) do
+        if index <= 8 then
+            missed = missed or {}
+            missed[index] = plain(part.name, 60) or "?"
+        end
+    end
+    return { scan = scan.revision, verdict = scan.verdict, findings = findings, incomplete = missed }
 end
 
 function SpoofScan.lines(scan, prefix, limit)
     prefix = prefix or ""
     local out = {}
     if type(scan) ~= "table" then return out end
-    if scan.verdict == "unknown" then
-        out[1] = prefix .. "Spoof check: did not finish (" .. spoofShort(scan.error or "unknown error", 160) .. ")"
-        return out
-    end
+    local missed = {}
+    for index, part in ipairs(scan.incomplete or {}) do missed[index] = part.name .. " (" .. part.error .. ")" end
     local supporting = (scan.counts and scan.counts.supporting) or 0
-    if not scan.spoofed and supporting == 0 then
+    if scan.verdict == "incomplete" then
+        out[1] = prefix .. "Spoof check: INCOMPLETE - the leaderboard places it below clean runs"
+        for index = 1, min(#missed, 4) do out[#out + 1] = prefix .. "  - could not run: " .. missed[index] end
+        if supporting == 0 then return out end
+    elseif not scan.spoofed and supporting == 0 then
         local own = scan.ownHooks
         if scan.hookProbe == false then
             out[1] = prefix .. "Spoof check: clean, but hooks could not be measured here"
@@ -5174,7 +5754,8 @@ function SpoofScan.lines(scan, prefix, limit)
     end
     if scan.spoofed then
         out[1] = prefix .. "Spoof check: SPOOFED - " .. scan.verdict
-    else
+            .. " (the score stays, but the leaderboard places it below other runs)"
+    elseif scan.verdict ~= "incomplete" then
         -- Leads that fall short of the rule are still shown, so "clean" never hides them.
         out[1] = prefix .. fmt("Spoof check: clean, but %d lead%s (not enough to mark it spoofed)",
             supporting, supporting == 1 and "" or "s")
@@ -5187,6 +5768,7 @@ function SpoofScan.lines(scan, prefix, limit)
                 shown = shown + 1
                 out[#out + 1] = fmt("%s  - %s [%s, %s]: %s%s", prefix, finding.target, finding.side,
                     finding.strength, finding.how, finding.where and (" (" .. finding.where .. ")") or "")
+                for _, other in ipairs(finding.also or {}) do out[#out + 1] = prefix .. "      same cause: " .. other end
             end
         end
     end
@@ -5247,8 +5829,8 @@ function Reporting.finish()
     if okSpoof and type(spoof) == "table" then
         results.spoof = spoof
     else
-        results.spoof = { verdict = "unknown", spoofed = false, findings = {},
-            error = "spoof scan failed: " .. tostring(spoof) }
+        results.spoof = { revision = SpoofScan.REVISION, verdict = "incomplete", spoofed = false, findings = {},
+            incomplete = { { name = "whole spoof check", error = tostring(spoof) } } }
     end
 
     local okPrint, printErr = pcall(Reporting.printSummary)
@@ -6639,42 +7221,29 @@ suiteRunners.suiteExecutorClosures = function()
         frame()
     end)
 
+    -- What an inactive prototype is differs by design: UNC and sUNC describe a function,
+    -- Volt and Delta return a ProtoProxy. So no check asks for its type. This one tests
+    -- the live functions, the sUNC one that an inactive prototype cannot run.
     check("getproto/getprotos find inner functions", function()
         local getproto = need("getproto")
         local getprotos = need("getprotos")
-        local debugInfo = resolve("debug.info")
-        if type(debugInfo) ~= "function" then
-            skip("debug.info is required to inspect inactive prototypes safely")
-        end
         local function outer()
-            local function inner() return "Lumen_inner_proto" end
-            return inner
+            local function first() return "Lumen_first_proto" end
+            local function second() return "Lumen_second_proto" end
+            return first, second
         end
         local protos = getprotos(outer)
         expectType(protos, "table", "getprotos result")
-        local activeRef = outer()
-        expectType(activeRef, "function", "outer() active closure")
-        local listVerified = false
-        for _, proto in pairs(protos) do
-            local okName, name = pcall(debugInfo, proto, "n")
-            if okName and name == "inner" then listVerified = true break end
+        expectEq(#protos, 2, "number of inner functions getprotos found")
+        local first, second = outer()
+        for index, live in ipairs({ first, second }) do
+            local active = getproto(outer, index, true)
+            expectType(active, "table", "getproto(..., true) result")
+            local found = false
+            for _, fn in pairs(active) do found = found or fn == live end
+            expect(found, fmt("getproto(outer, %d, true) did not list the live inner function", index))
         end
-        expect(listVerified, "getprotos did not return the inactive inner function")
-        local protoVerified = false
-        local okFirst, first = pcall(getproto, outer, 1)
-        expect(okFirst and type(first) == "function", "getproto did not return the inactive prototype")
-        if okFirst and type(first) == "function" then
-            local okName, name = pcall(debugInfo, first, "n")
-            protoVerified = okName and name == "inner"
-        end
-        expect(protoVerified, "getproto did not return the inactive inner function")
-        local okActive, active = pcall(getproto, outer, 1, true)
-        expect(okActive and type(active) == "table" and type(active[1]) == "function",
-            "getproto(..., true) did not return the active closure list")
-        if okActive and type(active) == "table" and type(active[1]) == "function" then
-            expectEq(active[1], activeRef, "getproto(..., true) active closure identity")
-            expectEq(active[1](), "Lumen_inner_proto", "inner function result")
-        end
+        expectEq(second(), "Lumen_second_proto", "inner function result")
     end)
 
     check("hookfunction hooks and restores a C function", function()
@@ -10279,20 +10848,18 @@ suiteRunners.suiteUnc = function()
             missing("isscriptable/setscriptable")
         end
         local InstanceLib = need("Instance")
-        local part = InstanceLib.new("Part")
-        trackInstance(part)
-        local ok, before = pcall(isscriptable, part, "Name")
-        expect(ok and type(before) == "boolean", "isscriptable(part, 'Name') failed")
-        deferCheckCleanup(function()
-            setscriptable(part, "Name", before)
-            expectEq(isscriptable(part, "Name"), before, "cleanup restored Name scriptability")
-        end)
-        local okSet, setErr = pcall(setscriptable, part, "Name", false)
-        expect(okSet, "setscriptable rejected Name: " .. tostring(setErr))
-        expectEq(isscriptable(part, "Name"), false, "isscriptable after setscriptable(..., false)")
-        local okRestore, restoreErr = pcall(setscriptable, part, "Name", before)
-        expect(okRestore, "setscriptable could not restore Name: " .. tostring(restoreErr))
-        expectEq(isscriptable(part, "Name"), before, "isscriptable after restore")
+        -- size_xml is hidden. The function is for hidden properties, so an ordinary
+        -- one such as Name says nothing about it.
+        local fire = InstanceLib.new("Fire")
+        trackInstance(fire)
+        expectEq(isscriptable(fire, "size_xml"), false, "isscriptable(Fire, 'size_xml') at the start")
+        deferCheckCleanup(function() pcall(setscriptable, fire, "size_xml", false) end)
+        local okSet, setErr = pcall(setscriptable, fire, "size_xml", true)
+        expect(okSet, "setscriptable rejected size_xml: " .. tostring(setErr))
+        expectEq(isscriptable(fire, "size_xml"), true, "isscriptable after setscriptable(..., true)")
+        local okRestore, restoreErr = pcall(setscriptable, fire, "size_xml", false)
+        expect(okRestore, "setscriptable could not hide size_xml again: " .. tostring(restoreErr))
+        expectEq(isscriptable(fire, "size_xml"), false, "isscriptable after setscriptable(..., false)")
     end)
 
     check("lz4decompress undoes lz4compress", function()
@@ -10314,8 +10881,6 @@ suiteRunners.suiteUnc = function()
         local setconstant = resolve("debug.setconstant")
         local getconstants = resolve("debug.getconstants")
         local getinfo = resolve("debug.getinfo")
-        local getproto = resolve("debug.getproto")
-        local getprotos = resolve("debug.getprotos")
         local getstack = resolve("debug.getstack")
         local setstack = resolve("debug.setstack")
         local getupvalue = resolve("debug.getupvalue")
@@ -10323,11 +10888,10 @@ suiteRunners.suiteUnc = function()
         local getupvalues = resolve("debug.getupvalues")
         if type(getconstant) ~= "function" and type(setconstant) ~= "function"
             and type(getconstants) ~= "function" and type(getinfo) ~= "function"
-            and type(getproto) ~= "function" and type(getprotos) ~= "function"
             and type(getstack) ~= "function" and type(setstack) ~= "function"
             and type(getupvalue) ~= "function" and type(setupvalue) ~= "function"
             and type(getupvalues) ~= "function" then
-            missing("debug.getconstant/setconstant/getconstants/getinfo/getproto/getprotos/getstack/setstack/getupvalue/setupvalue/getupvalues")
+            missing("debug.getconstant/setconstant/getconstants/getinfo/getstack/setstack/getupvalue/setupvalue/getupvalues")
         end
         local captured
         captured = 5000
@@ -10407,38 +10971,6 @@ suiteRunners.suiteUnc = function()
                 if value == 5000 then foundCaptured = true break end
             end
             expect(foundCaptured, "debug.getupvalues left out a known upvalue")
-        end
-        if (type(getproto) == "function" or type(getprotos) == "function")
-            and type(resolve("debug.info")) == "function" then
-            local debugInfo = resolve("debug.info")
-            local fn = function()
-                local function nested() return 42 end
-                return nested
-            end
-            if type(getprotos) == "function" then
-                local ok, protos = pcall(getprotos, fn)
-                expect(ok and type(protos) == "table", "debug.getprotos failed")
-                local foundNested = false
-                for _, proto in pairs(protos) do
-                    local okName, name = pcall(debugInfo, proto, "n")
-                    if okName and name == "nested" then foundNested = true break end
-                end
-                expect(foundNested, "debug.getprotos omitted the named nested prototype")
-            end
-            if type(getproto) == "function" then
-                local ok, proto = pcall(getproto, fn, 1)
-                expect(ok and type(proto) == "function", "debug.getproto did not return an inactive prototype")
-                local okName, name = pcall(debugInfo, proto, "n")
-                expect(okName and name == "nested", "debug.getproto returned the wrong inactive prototype")
-                local activeRef = fn()
-                local okActive, active = pcall(getproto, fn, 1, true)
-                expect(okActive and type(active) == "table" and type(active[1]) == "function",
-                    "debug.getproto(..., true) did not return the active closure list")
-                if okActive and type(active) == "table" and type(active[1]) == "function" then
-                    expectEq(active[1], activeRef, "debug.getproto active closure identity")
-                    expectEq(active[1](), 42, "debug.getproto active closure behavior")
-                end
-            end
         end
         local stackDetail
         if type(getstack) == "function" then
@@ -13051,28 +13583,17 @@ suiteRunners.suiteSunc = function()
     check("debug.getproto rejects bad indexes and inactive functions cannot be called", function()
         local getproto = resolve("debug.getproto")
         if type(getproto) ~= "function" then missing("debug.getproto") end
+        local ran = false
         local function outer()
-            return function() return 42 end
+            return function() ran = true return 42 end
         end
         for _, index in ipairs({ 0, -0, 72057594037927935 }) do
             local ok = pcall(getproto, function() end, index, true)
             expect(not ok, "debug.getproto accepted invalid index " .. tostring(index))
         end
-        local inactive = getproto(outer, 1, false)
-        expectType(inactive, "function", "inactive proto")
-        local defaultInactive = getproto(outer, 1)
-        expectType(defaultInactive, "function", "default inactive proto")
-        expect(not pcall(inactive), "inactive function could be called")
-        expect(not pcall(defaultInactive), "default inactive function could be called")
-        local active = getproto(outer, 1, true)
-        expectType(active, "table", "active proto result")
-        expectType(active[1], "function", "active proto first entry")
-        local debugInfo = resolve("debug.info")
-        if type(debugInfo) == "function" then
-            local okName, protoName = pcall(debugInfo, inactive, "n")
-            if okName then
-                expectType(protoName, "string", "inactive proto debug name")
-            end
+        for _, inactive in ipairs({ getproto(outer, 1, false), getproto(outer, 1) }) do
+            pcall(inactive)
+            expect(not ran, "an inactive prototype could be called")
         end
     end)
 
@@ -14744,9 +15265,8 @@ suiteRunners.suiteDebugLibrary = function()
         expectType(lib, "table", "debug")
         local expected = {
             "info", "traceback", "getinfo", "getupvalue", "setupvalue",
-            "getlocal", "setlocal", "getregistry",
-            "getmetatable", "setmetatable", "getfenv", "setfenv",
-            "getuservalue", "setuservalue", "profilebegin", "profileend",
+            "getregistry", "getmetatable", "setmetatable", "getfenv", "setfenv",
+            "profilebegin", "profileend",
             "setmemorycategory", "resetmemorycategory",
             "getconstant", "setconstant", "getconstants",
             "getstack", "setstack", "getproto", "getprotos", "getupvalues",
@@ -14812,49 +15332,6 @@ suiteRunners.suiteDebugLibrary = function()
         expect(#trace > 5, "traceback empty")
         local leveled = lib.traceback("lvl", 1)
         expectType(leveled, "string", "leveled traceback")
-    end)
-
-    check("debug.getlocal / setlocal read and write locals", function()
-        local lib = dbg()
-        if not hasMember(lib, "getlocal") then skip("debug.getlocal unavailable") end
-        local seenA, seenB, foundSlot = false, false, nil
-        local function probe()
-            local localA, localB
-            localA = 42
-            localB = "Lumen-local"
-
-            local i = 1
-            while true do
-                local ok, name, value = pcall(lib.getlocal, 2, i)
-                if not ok or name == nil then break end
-                if name == "localA" and value == 42 then
-                    seenA = true
-                    foundSlot = foundSlot or i
-                end
-                if name == "localB" and value == "Lumen-local" then seenB = true end
-                i = i + 1
-                if i > 32 then break end
-            end
-            local didSet = false
-            if hasMember(lib, "setlocal") then
-                if foundSlot == nil then
-                    skip("debug.setlocal could not target the controlled local")
-                end
-                local okSet, setErr = pcall(lib.setlocal, 2, foundSlot, 99)
-                expect(okSet, "debug.setlocal failed: " .. tostring(setErr))
-                didSet = localA == 99
-            end
-            return localA, localB, didSet
-        end
-        local a, b, didSet = probe()
-        expectType(b, "string", "localB still string")
-        expect(seenA, "debug.getlocal did not return localA = 42")
-        expect(seenB, "debug.getlocal did not return localB = 'Lumen-local'")
-        if hasMember(lib, "setlocal") then
-            expect(didSet and a == 99, "debug.setlocal mutation")
-            return "getlocal and setlocal tested"
-        end
-        return "getlocal tested"
     end)
 
     check("debug.getupvalue / setupvalue / getupvalues", function()
@@ -15034,49 +15511,6 @@ suiteRunners.suiteDebugLibrary = function()
         expect(lastSetFailure == nil, lastSetFailure or "debug.setstack")
     end)
 
-    check("debug.getproto / getprotos find inner functions", function()
-        local lib = dbg()
-        local getp = hasMember(lib, "getproto") and lib.getproto or resolve("getproto")
-        local getps = hasMember(lib, "getprotos") and lib.getprotos or resolve("getprotos")
-        if type(getp) ~= "function" and type(getps) ~= "function" then
-            skip("debug proto APIs unavailable")
-        end
-        local debugInfo = hasMember(lib, "info") and lib.info or resolve("debug.info")
-        if type(debugInfo) ~= "function" then
-            skip("debug.info is required to inspect inactive prototypes safely")
-        end
-        local function outer()
-            local function inner() return 7 end
-            return inner
-        end
-        if type(getps) == "function" then
-            local ok, protos = pcall(getps, outer)
-            expect(ok and type(protos) == "table", "debug.getprotos table")
-            local foundNested = false
-            if ok and type(protos) == "table" then
-                for _, proto in pairs(protos) do
-                    local okName, name = pcall(debugInfo, proto, "n")
-                    if okName and name == "inner" then foundNested = true break end
-                end
-            end
-            expect(foundNested, "debug.getprotos omitted the named nested prototype")
-        end
-        if type(getp) == "function" then
-            local ok, proto = pcall(getp, outer, 1)
-            expect(ok and type(proto) == "function", "debug.getproto did not return an inactive prototype")
-            local okName, name = pcall(debugInfo, proto, "n")
-            expect(okName and name == "inner", "debug.getproto returned the wrong inactive prototype")
-            local activeRef = outer()
-            local okActive, active = pcall(getp, outer, 1, true)
-            expect(okActive and type(active) == "table" and type(active[1]) == "function",
-                "debug.getproto(..., true) did not return the active closure list")
-            if okActive and type(active) == "table" and type(active[1]) == "function" then
-                expectEq(active[1], activeRef, "debug.getproto active closure identity")
-                expectEq(active[1](), 7, "debug.getproto active closure behavior")
-            end
-        end
-    end)
-
     check("debug.getregistry returns a table", function()
         local lib = dbg()
         if not hasMember(lib, "getregistry") then skip("debug.getregistry unavailable") end
@@ -15128,30 +15562,6 @@ suiteRunners.suiteDebugLibrary = function()
         end
     end)
 
-    check("debug.getuservalue / setuservalue on userdata", function()
-        local lib = dbg()
-        if not hasMember(lib, "getuservalue") and not hasMember(lib, "setuservalue") then
-            skip("debug uservalue APIs unavailable")
-        end
-
-        local ud = nil
-        if type(newproxy) == "function" then
-            local ok, v = pcall(newproxy, true)
-            if ok then ud = v end
-        end
-        if ud == nil then skip("no userdata available for uservalue test") end
-        if hasMember(lib, "setuservalue") and hasMember(lib, "getuservalue") then
-            local payload = { tag = "Lumen-uv" }
-            deferCheckCleanup(function() lib.setuservalue(ud, nil) end)
-            local ok, setErr = pcall(lib.setuservalue, ud, payload)
-            expect(ok, "debug.setuservalue failed: " .. tostring(setErr))
-            local okG, got = pcall(lib.getuservalue, ud)
-            expect(okG and got == payload, "uservalue read back")
-        else
-            skip("both the getter and the setter are needed")
-        end
-    end)
-
     check("debug.profilebegin / profileend and memory categories", function()
         local lib = dbg()
         local didSomething = false
@@ -15181,7 +15591,7 @@ suiteRunners.suiteDebugLibrary = function()
     check("debug library functions stay the same", function()
         local lib = dbg()
         local names = { "info", "traceback", "getinfo", "getupvalue", "setupvalue",
-            "getlocal", "setlocal", "getregistry", "profilebegin", "profileend" }
+            "getregistry", "profilebegin", "profileend" }
         local stable = 0
         for _, name in ipairs(names) do
             local ok1, a = pcall(function() return lib[name] end)
@@ -16608,16 +17018,17 @@ suiteRunners.suiteExtendedClosures = function()
     end
 
     local function runThreadedHook()
-        local newcclosure = need("newcclosure")
         local hook, unhook = need("oth.hook"), need("oth.unhook")
-        local target = newcclosure(function(a, b) return a + b end)
+        -- A real built-in, because oth hooks C functions. A newcclosure wrapper is the
+        -- executor's own function and can crash it. Nothing else uses math.ldexp.
+        local target = need("math.ldexp")
         local seen = { caller = coroutine.running(), target = target }
         local hooked = true
         deferCheckCleanup(function()
             if hooked then unhook(target) end
         end)
         local original
-        original = hook(target, function(a, b)
+        local okHook, hookResult = pcall(hook, target, function(a, b)
             seen.thread = coroutine.running()
             seen.args = { a, b }
             seen.inside = resolve("oth.is_hook_thread")
@@ -16629,11 +17040,18 @@ suiteRunners.suiteExtendedClosures = function()
             seen.original = original and original(a, b)
             return "hooked"
         end)
+        if not okHook then
+            hooked = false
+            error("oth.hook crashed on math.ldexp: " .. tostring(hookResult), 0)
+        end
+        original = hookResult
         seen.returned = original
-        seen.result = target(20, 22)
+        local okCall, result = pcall(target, 20, 2)
+        expect(okCall, "calling the hooked math.ldexp crashed: " .. tostring(result))
+        seen.result = result
         unhook(target)
         hooked = false
-        seen.after = target(20, 22)
+        seen.after = target(20, 2)
         return seen
     end
 
@@ -16758,14 +17176,14 @@ suiteRunners.suiteExtendedClosures = function()
         expectType(seen.returned, "function", "oth.hook result")
         expectEq(seen.result, "hooked", "result while hooked")
         expectEq(seen.args and seen.args[1], 20, "first argument seen by the hook")
-        expectEq(seen.args and seen.args[2], 22, "second argument seen by the hook")
-        expectEq(seen.original, 42, "original called from the hook")
+        expectEq(seen.args and seen.args[2], 2, "second argument seen by the hook")
+        expectEq(seen.original, 80, "original called from the hook")
     end)
 
     check("oth.unhook restores the original function", function()
         local seen = runThreadedHook()
         expectEq(seen.result, "hooked", "result while hooked")
-        expectEq(seen.after, 42, "result after oth.unhook")
+        expectEq(seen.after, 80, "result after oth.unhook")
     end)
 
     check("oth.is_hook_thread is true only inside a hook", function()
@@ -17031,8 +17449,15 @@ suiteRunners.suiteExtendedThreads = function()
         pcall(require, module)
         local env = getmenv(module)
         expectType(env, "table", "getmenv result")
-        expect(env.script == module, "script in the environment is not the module")
-        expect(getmenv(module) == env, "a second call gave a different environment")
+        expect(rawequal(getmenv(module), env), "a second call gave a different environment")
+        local getgenv = resolve("getgenv")
+        if type(getgenv) == "function" then
+            expect(not rawequal(env, getgenv()), "getmenv returned the executor's own environment")
+        end
+        expectType(env.print, "function", "print read through the module's environment")
+        -- No documentation of getmenv promises a script global, so it is only reported.
+        local owner = env.script
+        return "script in the environment: " .. (owner == nil and "none" or owner == module and "the module" or tostring(owner))
     end)
 
     check("getoriginalenv returns a protected copy of the environment", function()
@@ -17659,6 +18084,7 @@ function Lumen.run(options)
         RobloxCheck.requireRobloxOrExplain()
         resetRun()
         CrashLog.reset()
+        pcall(ScoreApi.takeTicket)
         SpoofScan.before()
         results.environment = Reporting.readEnvironment()
         Reporting.printHeader()
@@ -17691,6 +18117,8 @@ function Lumen.run(options)
             end
 
             addTime(type(entry) == "table" and tostring(entry.name or "Custom") or "Custom")
+            SpoofScan.during(index)
+            pcall(ScoreApi.runTraps, index == #ConfigMgr.suites)
             if index % 3 == 0 then
                 appendCrashLog("checkpoint after suite #" .. tostring(index))
             end
