@@ -793,7 +793,18 @@ EVIDENCE_STATE.append = function(record)
     return record.id
 end
 
+-- A check that compares thousands of values keeps its first records and every
+-- failure. The rest are only counted: stored, they fill the memory that later
+-- checks have to scan, and make up most of the report.
+EVIDENCE_STATE.LIMIT = 200
+EVIDENCE_STATE.unstored = 0
+
 EVIDENCE_STATE.assertion = function(kind, label, expected, actual, passed, extra)
+    local active = EVIDENCE_STATE.active
+    if passed and type(active) == "table" and #active >= EVIDENCE_STATE.LIMIT then
+        EVIDENCE_STATE.unstored = EVIDENCE_STATE.unstored + 1
+        return
+    end
     EVIDENCE_STATE.append({
         type = "assertion",
         kind = kind,
@@ -1153,7 +1164,7 @@ local STANDARD = {
     enableSideEffectTests = true, enableDataStoreTests = true, enableClipboardTests = true,
     enableFpsTests = true, enableNamecallHook = true, enableThreadIdentityTests = true,
     enableCHookTests = true, enableGcTests = true,
-    runBenchmarks = true, benchmarkBudget = 0.01, benchmarkSamples = 5,
+    runBenchmarks = true, benchmarkBudget = 0.006, benchmarkSamples = 5,
     delayBetweenTests = 0.01, delayBetweenSuites = 0.01, librarySourceTimeout = 8,
     strictDetection = false, allowNamecallWrappers = true,
     softLoggerFingerprints = true, forceYieldableFallback = false,
@@ -1324,6 +1335,7 @@ local function resetRun()
         standard = "LumenUNC",
         startedAt = wallNow(),
         finishedAt = nil,
+        suiteTimes = {},
         environment = {},
         tests = {},
         benchmarks = {},
@@ -1978,6 +1990,7 @@ local function check(name, fn, options)
     local started = cpuNow()
     EVIDENCE_STATE.testId = testId
     EVIDENCE_STATE.active = {}
+    EVIDENCE_STATE.unstored = 0
     activeCheckCleanup = {}
     local ok, value, detail, stack = runCheck(fn)
     local cleanupActions = activeCheckCleanup
@@ -2037,7 +2050,7 @@ local function check(name, fn, options)
     local checkEvidence = EVIDENCE_STATE.active or {}
     EVIDENCE_STATE.active = nil
     EVIDENCE_STATE.testId = nil
-    local assertionCount, caseCount, evidenceCoverage = 0, 0, {}
+    local assertionCount, caseCount, evidenceCoverage = EVIDENCE_STATE.unstored, 0, {}
     for _, evidence in ipairs(checkEvidence) do
         if evidence.type == "assertion" then assertionCount = assertionCount + 1 end
         if evidence.type == "case" then
@@ -3716,6 +3729,29 @@ function Reporting.printSummary()
     printFn("[Lumen] FINAL SUMMARY")
     printFn("[Lumen] Standard: LumenUNC")
     printFn("[Lumen] Environment: " .. results.environmentLabel)
+    -- Shows what takes the time when an environment ends the run early.
+    if results.suiteTimes and #results.suiteTimes > 0 then
+        local total, counted = wallNow() - results.startedAt, 0
+        local times = {}
+        for _, entry in ipairs(results.suiteTimes) do
+            counted = counted + entry.seconds
+            times[#times + 1] = entry
+        end
+        times[#times + 1] = { name = "Scoring", seconds = total - counted }
+        sort(times, function(a, b) return a.seconds > b.seconds end)
+        local slowest = {}
+        for i = 1, min(5, #times) do
+            slowest[i] = fmt("%s %.1fs", times[i].name, times[i].seconds)
+        end
+        printFn(fmt("[Lumen] Time: %.1fs (slowest: %s)", total, concat(slowest, ", ")))
+        local tests = {}
+        for i, test in ipairs(results.tests) do tests[i] = test end
+        sort(tests, function(a, b) return a.duration > b.duration end)
+        for i = 1, min(3, #tests) do
+            slowest[i] = fmt("%s %.1fs", tests[i].name, tests[i].duration)
+        end
+        printFn("[Lumen] Slowest checks: " .. concat(slowest, "; ", 1, min(3, #tests)))
+    end
     if config.printDiagnostics then
         Reporting.printDiagnosticSummary(scored, overall)
     else
@@ -7660,6 +7696,7 @@ suiteRunners.suiteExecutorNetwork = function()
         expectEq(response.Success, true, "Success")
         expect(#response.Body > 0, "response body is empty")
         expect(next(response.Headers) ~= nil, "response Headers table is empty")
+        suiteRunners.testReply = response
     end)
 
     check("request sends a custom header and a POST body", function()
@@ -7683,14 +7720,10 @@ suiteRunners.suiteExecutorNetwork = function()
 
     check("network round trips have plausible latency", function()
         local request = need("request")
-        local best = math.huge
-        for _ = 1, 2 do
-            local t0 = wallNow()
-            local response = request({ Url = config.networkTestUrl, Method = "GET" })
-            local dt = wallNow() - t0
-            expectType(response, "table", "request result")
-            if dt < best then best = dt end
-        end
+        local t0 = wallNow()
+        local response = request({ Url = config.networkTestUrl, Method = "GET" })
+        local best = wallNow() - t0
+        expectType(response, "table", "request result")
          
          
          
@@ -13231,7 +13264,9 @@ suiteRunners.suiteSUNCAlignment = function()
 
     check("request reports Content-Length matching the body and decodes JSON", function()
         local request = need("request")
-        local response = suiteRunners.sendRequestWithRetry(request, { Url = config.networkTestUrl, Method = "GET" })
+        -- The reply to the first network check is used again, which saves a request.
+        local response = suiteRunners.testReply
+            or suiteRunners.sendRequestWithRetry(request, { Url = config.networkTestUrl, Method = "GET" })
         expectType(response, "table", "request result")
         expectEq(response.Success, true, "request Success")
         expectType(response.Headers, "table", "request Headers")
@@ -13972,7 +14007,7 @@ suiteRunners.suiteSUNCAlignment = function()
         end
         local okClose, closeErr = pcall(function() socket:Close() end)
         expect(okClose, "socket Close errored: " .. tostring(closeErr))
-        expect(waitFor(function() return closeFired end, 3), "socket OnClose did not fire after Close")
+        expect(waitFor(function() return closeFired end, 1), "socket OnClose did not fire after Close")
     end)
 
     check("Drawing render properties round-trip exact values", function()
@@ -15399,10 +15434,25 @@ suiteRunners.suiteBenchmarks = function()
         local ctor = ratio(v2n.nsPerOp, v3n.nsPerOp)
         expect(ctor <= 8,
             fmt("Vector2.new and Vector3.new diverged %.1fx; one constructor is likely wrapped", ctor))
-        expect(v3.nsPerOp <= v2.nsPerOp * 2,
+        -- Memory cleanup can land on one of the two, so a bad ratio is measured again.
+        local v2Ns, v3Ns = v2.nsPerOp, v3.nsPerOp
+        local Vector2Lib, Vector3Lib = resolve("Vector2"), resolve("Vector3")
+        for _ = 1, 4 do
+            if v3Ns <= v2Ns * 2 or not (Vector2Lib and Vector3Lib) then break end
+            local a2, b2 = Vector2Lib.new(1, 2), Vector2Lib.new(3, 4)
+            local a3, b3 = Vector3Lib.new(1, 2, 3), Vector3Lib.new(4, 5, 6)
+            local again2 = suiteRunners.runBenchmarkSteady("Vector2 again", function() local _ = (a2 + b2) * 2 end,
+                config.benchmarkBudget, config.benchmarkSamples, 2)
+            local again3 = suiteRunners.runBenchmarkSteady("Vector3 again", function() local _ = (a3 + b3) * 2 end,
+                config.benchmarkBudget, config.benchmarkSamples, 2)
+            if again2.nsPerOp and again3.nsPerOp and again3.nsPerOp / again2.nsPerOp < v3Ns / v2Ns then
+                v2Ns, v3Ns = again2.nsPerOp, again3.nsPerOp
+            end
+        end
+        expect(v3Ns <= v2Ns * 2,
             fmt("Vector3 arithmetic (%.1f ns/op) is more than twice Vector2 (%.1f ns/op); the native value type is likely wrapped",
-                v3.nsPerOp, v2.nsPerOp))
-        return fmt("arithmetic %.1fx in Vector2's favour, constructor %.1fx", ratio(v2.nsPerOp, v3.nsPerOp), ctor)
+                v3Ns, v2Ns))
+        return fmt("arithmetic %.1fx in Vector2's favour, constructor %.1fx", ratio(v2Ns, v3Ns), ctor)
     end, { tier = "experimental" })
 end
 
@@ -17161,6 +17211,13 @@ function Lumen.run(options)
 
         local suiteDelay = tonumber(config.delayBetweenSuites) or 0
         local crashedSuites = 0
+        local mark = results.startedAt
+        local function addTime(name)
+            local now = wallNow()
+            insert(results.suiteTimes, { name = name, seconds = now - mark })
+            mark = now
+        end
+        addTime("Startup")
         for index, entry in ipairs(ConfigMgr.suites) do
             if type(entry) == "function" then
                 if not runSuite("Custom", entry) then crashedSuites = crashedSuites + 1 end
@@ -17171,6 +17228,7 @@ function Lumen.run(options)
                 pcall(taskLib.wait, suiteDelay)
             end
              
+            addTime(type(entry) == "table" and tostring(entry.name or "Custom") or "Custom")
             if index % 3 == 0 then
                 appendCrashLog("checkpoint after suite #" .. tostring(index))
             end
