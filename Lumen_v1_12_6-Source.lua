@@ -3724,6 +3724,10 @@ function Reporting.printSummary()
         printFn(fmt("[Lumen] Full audit gate: %s",
             overall.fullAuditEligible and "ELIGIBLE" or "NOT MET"))
     end
+    printFn("----------------------------------------")
+end
+
+function Reporting.printUploadOutcome()
     if results.scoreSubmission then
         if results.scoreSubmission.localOnly then
             printFn("[Lumen] Leaderboard posting: disabled")
@@ -4327,8 +4331,13 @@ function Reporting.finish()
     local okLabel, label = pcall(Reporting.classifyEnvironment)
     results.environmentLabel = okLabel and label or "unknown"
 
-    -- Save and clean up first: an upload that hangs or fails must not cost the
-    -- user the finished run.
+    -- Print, then save, then upload: an environment that stops the script early,
+    -- or an upload that hangs, must not cost the user the finished run.
+    local okPrint, printErr = pcall(Reporting.printSummary)
+    if not okPrint then
+        printFn("[Lumen] Summary could not be printed: " .. tostring(printErr))
+    end
+
     local uploads = config.submitScore or config.shareResult
     results.scoreSubmission = nil
     results.scoreShare = nil
@@ -4379,7 +4388,7 @@ function Reporting.finish()
         end
     end
 
-    Reporting.printSummary()
+    Reporting.printUploadOutcome()
     Lumen.results = results
     Lumen.lastReport = results.reportText
     return results
@@ -7892,43 +7901,87 @@ suiteRunners.suiteUILibrarySources = function()
     end
 
  
-    local function fetchSource(url)
-        local timeout = config.librarySourceTimeout
-        if type(timeout) ~= "number" then timeout = config.librarySourceTimeout end
-
+    local function transportsFor(url)
         local gameObj = resolve("game")
-        local attempts = {}
+        local transports = {}
         if type(safeGet(gameObj, "HttpGet", nil)) == "function" then
-            attempts[#attempts + 1] = { "game:HttpGet", function() return gameObj:HttpGet(url) end }
+            transports[#transports + 1] = { "game:HttpGet", function() return gameObj:HttpGet(url) end }
         end
         local requestFn = resolveApi("request")
         if type(requestFn) == "function" then
-            attempts[#attempts + 1] = { "request", function()
+            transports[#transports + 1] = { "request", function()
                 local response = requestFn({ Url = url, Method = "GET" })
-                expectType(response, "table", "request result")
+                if type(response) ~= "table" then
+                    error("request returned " .. type(response), 0)
+                end
                 local status = tonumber(safeGet(response, "StatusCode", 0)) or 0
-                expect(status >= 200 and status < 300, fmt("HTTP %d", status))
+                if status < 200 or status >= 300 then error(fmt("HTTP %d", status), 0) end
                 return response.Body
             end }
         end
-        if #attempts == 0 then missing("game:HttpGet/request") end
+        return transports
+    end
 
-        -- Two rounds, because one dropped request says nothing about the client.
-        -- A timeout ends it, so that a dead connection cannot stall the run.
-        local problems = {}
-        for _ = 1, 2 do
-            local timedOut
-            for _, attempt in ipairs(attempts) do
-                local ok, value
-                ok, value, timedOut = runSourceRequest(timeout, attempt[2])
-                if ok then return value, attempt[1] end
-                problems[#problems + 1] = attempt[1] .. ": " .. describe(value)
-                if timedOut then break end
-            end
-            if timedOut then break end
-            if type(taskLib.wait) == "function" then taskLib.wait(1) end
+    -- Four downloads run at a time in the background, so the suite takes about as
+    -- long as the slowest few. Each check waits for its own library only.
+    local PARALLEL_DOWNLOADS = 4
+    local MAX_FAILED_RETRIES = 2
+    local timeout = config.librarySourceTimeout
+    local jobs, nextJob, workers, failedRetries = {}, 1, 0, 0
+    for _, entry in ipairs(LIBRARY_SOURCES) do jobs[entry.url] = {} end
+
+    local function download(job, url)
+        job.claimed = true
+        local transport = transportsFor(url)[1]
+        if transport then
+            job.transport = transport[1]
+            job.ok, job.value = runSourceRequest(timeout, transport[2])
         end
-        error(fmt("request for %s failed: %s", url, concat(problems, "; ")), 0)
+        job.done = true
+    end
+
+    local function downloadInBackground()
+        while true do
+            taskLib.wait()
+            local entry = LIBRARY_SOURCES[nextJob]
+            if not entry then return end
+            nextJob = nextJob + 1
+            local job = jobs[entry.url]
+            if not job.claimed then download(job, entry.url) end
+        end
+    end
+
+    local function fetchSource(url)
+        local transports = transportsFor(url)
+        if #transports == 0 then missing("game:HttpGet/request") end
+
+        local job = jobs[url]
+        if workers > 0 then waitFor(function() return job.done end, timeout + 2) end
+        if not job.claimed then
+            workers = 0
+            download(job, url)
+        end
+        if job.ok then return job.value, job.transport end
+        local problems = tostring(job.transport) .. ": "
+            .. (job.done and describe(job.value) or "no response")
+
+        -- One dropped request says nothing about the client, so a failed download is
+        -- tried once more. Two failed retries in a row mean that the connection is down
+        -- or the environment allows no more downloads, and asking again only wastes both.
+        if failedRetries < MAX_FAILED_RETRIES then
+            taskLib.wait(1)
+            local transport = transports[2] or transports[1]
+            local ok, value = runSourceRequest(timeout, transport[2])
+            if ok then
+                failedRetries = 0
+                return value, transport[1]
+            end
+            failedRetries = failedRetries + 1
+            problems = problems .. "; " .. transport[1] .. ": " .. describe(value)
+        else
+            problems = problems .. "; not retried because the last retries failed too"
+        end
+        error(fmt("request for %s failed: %s", url, problems), 0)
     end
 
  
@@ -7948,6 +8001,10 @@ suiteRunners.suiteUILibrarySources = function()
     end
 
         section("UI Library Sources", "experimental")
+
+        for _ = 1, PARALLEL_DOWNLOADS do
+            if pcall(taskLib.spawn, downloadInBackground) then workers = workers + 1 end
+        end
 
         for _, entry in ipairs(LIBRARY_SOURCES) do
             check(entry.name .. " source is retrievable", function()
