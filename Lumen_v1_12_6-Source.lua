@@ -12,7 +12,6 @@ Lumen.name = "Lumen"
 Lumen.version = "1.12.6"
 Lumen.build = "2026-12-25"
 
--- Lumen's own stand-in when typeof is missing; the spoof scan does not count it.
 local lumenTypeofPolyfill
 if type(typeof) ~= "function" then
     typeof = function(value)
@@ -932,11 +931,6 @@ local function isLClosure(fn)
 end
 
 local SCORE_API_URL = "https://lumen-score-api.newtoncero.workers.dev"
--- The score API hands out the script inside a wrapper (score-api/src/wrapper.lua), which
--- passes these in: a function that fingerprints the script's own text, a ticket that is
--- good for one leaderboard result, and checks whose results the API already knows. Most
--- of those must not pass, so a script that was edited to report passes gives itself away.
--- The plain source has none of them and cannot post to the leaderboard.
 local RUN_SIGN, RUN_TICKET, RUN_TRAPS = ...
 if type(RUN_SIGN) ~= "function" or type(RUN_TICKET) ~= "string" or type(RUN_TRAPS) ~= "string" then
     RUN_SIGN, RUN_TICKET, RUN_TRAPS = nil, "", ""
@@ -2176,7 +2170,6 @@ local function runSuite(name, fn)
 end
 
 local Reporting = {}
--- Declared here so the report, upload and scan code can reach them.
 local SpoofScan
 local ScoreApi
 
@@ -2312,9 +2305,6 @@ Reporting.ENGINE_COST_LIMITS = {
 
 Reporting.BUILTIN_COSTS = { "string.format", "math.sqrt/sin/cos", "table.insert/remove" }
 
--- Compares what engine calls cost with what Luau's own functions cost on the same PC.
--- Returns nil when too little was measured. The score API works out the same numbers
--- from the costs in an upload (speedOf in score-api/src/index.js). Change both together.
 function Reporting.engineSpeed()
     local cost = {}
     for _, bench in ipairs(results.benchmarks) do
@@ -2341,7 +2331,6 @@ function Reporting.engineSpeed()
     return speed
 end
 
--- The costs that go with an upload, as whole hundredths of a nanosecond.
 function Reporting.speedForUpload()
     local wanted, out = {}, {}
     for _, key in ipairs(Reporting.BUILTIN_COSTS) do wanted[key] = true end
@@ -3356,7 +3345,6 @@ function ScoreApi.buildScoreDetails()
     return tests, categories, detailsTruncated
 end
 
--- A plain Lua checksum, so no function of the executor takes part in it.
 function ScoreApi.digest(text, a, b, c, d)
     for i = 1, #text do
         local value = byte(text, i)
@@ -3368,10 +3356,6 @@ function ScoreApi.digest(text, a, b, c, d)
     return fmt("%08x%08x%08x%08x", a, b, c, d)
 end
 
--- Covers everything that decides the score and the labels, so a request function that
--- edits the upload on its way out is noticed. The score API works it out again
--- (uploadProof in score-api/src/index.js). Change both together. It stops edits in
--- transit, not somebody who rewrites this script.
 function ScoreApi.proof(upload)
     local parts = { "lumen-proof-2", upload.executor, upload.version, tostring(upload.score),
         upload.environment, tostring(upload.spoof.scan), upload.spoof.verdict }
@@ -3394,12 +3378,9 @@ function ScoreApi.proof(upload)
         parts[#parts + 1] = test.name
         parts[#parts + 1] = test.status
     end
-    -- Only ASCII counts, because odd bytes in an executor name do not survive JSON.
     return ScoreApi.digest((gsub(concat(parts, "\n"), "[\128-\255]", "")), 17, 29, 43, 61)
 end
 
--- How far apart Lumen's own functions stand, by line. Lines above the first one, such as
--- a config, make no difference.
 function ScoreApi.layout()
     local lines = {}
     for index, fn in ipairs({ expect, expectEq, runCheck, check, ScoreApi.buildScoreDetails,
@@ -3464,7 +3445,6 @@ ScoreApi.TRAPS = {
     f = function() expectEq(2, 2, "two") end,
 }
 
--- Runs one check without printing it or counting it.
 function ScoreApi.runHidden(name, category, body)
     local before = #results.tests
     local kept = { currentCategory, currentTier, currentEnabled, config.printIndividualResults, categoryStats[category] }
@@ -3482,8 +3462,6 @@ function ScoreApi.runHidden(name, category, body)
     if kept[5] == nil then categoryStats[category] = nil end
 end
 
--- Runs traps through the same check() as everything else, then takes them out of the
--- results again. They are only part of a leaderboard upload.
 function ScoreApi.runTraps(last)
     if not ScoreApi.trapText then return end
     if not ScoreApi.trapQueue then
@@ -3499,9 +3477,6 @@ function ScoreApi.runTraps(last)
     end
 end
 
--- Takes the ticket that came with the script and signs it. A second run has none left and
--- asks for one. That must happen before the checks: a ticket that is only a few seconds
--- old is refused, and nothing is hooked yet that signing uses.
 function ScoreApi.takeTicket()
     ScoreApi.ticket, ScoreApi.trapText, ScoreApi.trapQueue, ScoreApi.trapRecords = nil, nil, nil, {}
     ScoreApi.signature = nil
@@ -3572,7 +3547,6 @@ function ScoreApi.sendUpload(path)
 
     local status = tonumber(safeGet(response, "StatusCode", 0)) or 0
     if status == 0 then
-        -- The environment answered, not the server. Often it blocks or limits requests.
         local reason = ScoreApi.cleanErrorText(safeGet(response, "StatusMessage", nil), 120)
             or ScoreApi.cleanErrorText(safeGet(response, "Body", nil), 120)
         return nil, nil, "this environment returned no server reply, so it probably never sent the request"
@@ -4263,27 +4237,8 @@ Lumen.saveReport = function(path)
     return ReportExport.saveReportToDevice()
 end
 
--- Spoof scan (v1.12.6). Looks for a run whose environment fakes results, and says
--- which side does the faking and where. It changes no check and no score, but the
--- leaderboard places spoofed runs below all others.
---   "environment logger spoofed": the Roblox or Luau surface is faked (built-in
---     functions, game, typeof, datatypes, debug, the global table, __namecall).
---   "executor spoofed": executor functions are faked (iscclosure, islclosure,
---     newcclosure, hookfunction, isreadonly, getrawmetatable and the like).
--- Each finding names the function that was faked, how Lumen saw it, and, where it
--- can be found, the chunk and line of the fake. Strong findings are lies that a
--- genuine environment never tells, and one is enough. Supporting findings also have
--- innocent explanations: it takes two on the same side, with different causes. Hints
--- never count. What a genuine executor does itself, such as hooking game's metamethods
--- to add HttpGet, is a hint, and so is a feature that is only missing or incomplete.
---
--- Hooks are found without asking debug.info, because a hook can fake that too. Luau
--- allows a fixed number of nested calls. A built-in function uses exactly one, and so
--- does an empty Lua function, which nobody can hook from outside. So Lumen nests
--- calls until an empty function only just fits and puts the built-in there instead.
--- If that overflows, calling it runs other functions first: it is hooked.
 SpoofScan = {}
-SpoofScan.REVISION = 5 -- goes with an upload; raise it when the rules change
+SpoofScan.REVISION = 5
 SpoofScan.LOGGER = "environment logger"
 SpoofScan.EXECUTOR = "executor"
 SpoofScan.MAX_FINDINGS = 40
@@ -4294,8 +4249,6 @@ SpoofScan.EXECUTOR_TARGETS = {
     "getnamecallmethod", "identifyexecutor", "request", "loadstring", "cloneref",
     "gethui", "setclipboard", "getfunctionhash", "restorefunction", "isfunctionhooked",
 }
--- Part of Luau itself. Every one of these is a C function that calls nothing else when
--- it is called without arguments, and none of them yields or has a side effect.
 SpoofScan.NATIVES = {
     "type", "typeof", "tostring", "tonumber", "rawget", "rawset", "rawequal", "rawlen",
     "getmetatable", "setmetatable", "pcall", "xpcall", "select", "next", "pairs", "ipairs",
@@ -4323,11 +4276,7 @@ SpoofScan.NATIVES = {
     "utf8.codepoint", "utf8.codes", "utf8.offset", "os.difftime",
     "os.clock", "os.date", "os.time", "debug.info",
 }
--- Executors sometimes replace these for their own console or to protect themselves, so
--- a hook on them only counts next to other proof that a script watches Roblox calls.
 SpoofScan.SOFT_NATIVES = { "print", "warn", "error", "getfenv", "setfenv", "debug.traceback" }
--- Roblox's own functions. One or two hooked ones can be an executor feature. Three or
--- more that run Lua code are an imitation of the engine.
 SpoofScan.ENGINE_FUNCTIONS = {
     "Instance.new", "Vector2.new", "Vector3.new", "CFrame.new", "Color3.new", "UDim2.new",
     "Random.new", "DateTime.now", "TweenInfo.new", "game.GetService", "game.IsA",
@@ -4335,24 +4284,18 @@ SpoofScan.ENGINE_FUNCTIONS = {
     "task.spawn", "task.defer", "task.delay", "task.cancel",
     "UDim.new", "Rect.new", "Ray.new", "NumberRange.new", "Color3.fromRGB", "CFrame.Angles",
 }
--- A genuine executor can wrap these to hide itself or to watch its own threads. One or
--- two of them are supporting evidence at most, and all of them share one cause.
 SpoofScan.PROTECTED = {
     ["debug.info"] = true, ["pcall"] = true, ["xpcall"] = true, ["getmetatable"] = true,
     ["setmetatable"] = true, ["tostring"] = true, ["type"] = true, ["typeof"] = true,
     ["rawget"] = true, ["coroutine.running"] = true, ["coroutine.create"] = true,
     ["coroutine.wrap"] = true, ["coroutine.resume"] = true, ["coroutine.close"] = true,
 }
--- Executors guard these against dangerous calls, so a hook on one is no evidence.
 SpoofScan.GUARDED = { ["game.GetService"] = true }
--- These only build a value, so nothing inside them has a reason to call anything.
 SpoofScan.PLAIN_CONSTRUCTORS = {
     ["Vector2.new"] = true, ["Vector3.new"] = true, ["CFrame.new"] = true,
     ["Color3.new"] = true, ["UDim2.new"] = true, ["UDim.new"] = true, ["Rect.new"] = true,
     ["Ray.new"] = true, ["NumberRange.new"] = true, ["Color3.fromRGB"] = true, ["CFrame.Angles"] = true,
 }
--- Reading or multiplying these values runs one C function in a real client. Executors
--- have no reason to touch that, but an imitation written in Lua cannot avoid it.
 SpoofScan.VALUE_USES = {
     { "CFrame values", "CFrame", function(value) return value.X end },
     { "CFrame values", "CFrame", function(value) return value * value end },
@@ -4360,12 +4303,8 @@ SpoofScan.VALUE_USES = {
     { "UDim2 values", "UDim2", function(value) return value.X end },
     { "UDim2 values", "UDim2", function(value) return value + value end },
 }
--- Names that say openly that this is an env logger. Being one is not spoofing.
 SpoofScan.LOGGER_NAMES = { "envlog", "env log", "env_log", "envdump", "logger", "simulator", "emulator", "lumina" }
 
--- Results of existing tampering checks that point at one side: the side, what was faked,
--- the cause (findings with the same cause count once), and the messages that show a fake.
--- Any other failure of the check means that a feature is missing, broken or incomplete.
 SpoofScan.CHECK_MAP = {
     ["original __namecall is an engine C closure"] = { SpoofScan.LOGGER, "game.__namecall", "logger name", "names a logger" },
     ["no known logger globals are visible"] = { SpoofScan.LOGGER, "logger globals", "logger name", "logger globals visible" },
@@ -4417,7 +4356,6 @@ local function spoofWhere(source, line)
     return "defined in " .. source
 end
 
--- Joins names for a message and shortens a long list.
 local function spoofNames(names, limit)
     local shown = {}
     for i = 1, min(#names, limit) do shown[i] = names[i] end
@@ -4426,8 +4364,6 @@ local function spoofNames(names, limit)
     return text
 end
 
--- Reads a function's identity from every source and keeps each answer apart, so a
--- single faked source cannot decide the result.
 function SpoofScan.profile(fn)
     local p = { source = closureSource(fn), line = closureLine(fn) }
     p.infoSaysC = isCSource(p.source)
@@ -4451,7 +4387,6 @@ function SpoofScan.whereOf(fn, p)
     return spoofWhere(p.source, p.line)
 end
 
--- An env logger that says it is one makes no false claim by imitating the engine.
 function SpoofScan.saysLogger()
     local name = lower(tostring(results.environment and results.environment.executor or ""))
     for _, word in ipairs(SpoofScan.LOGGER_NAMES) do
@@ -4460,11 +4395,6 @@ function SpoofScan.saysLogger()
     return false, name
 end
 
--- Measures how many calls a function needs. extra(fn) is 0 for a genuine built-in and
--- counts the functions a hook runs in front of it. Returns nil where the call limit
--- cannot be measured, with the name of the function that hides it, if one does.
--- Everything runs on one thread of its own, so the caller's own
--- depth makes no difference and a function that yields cannot stop the scan.
 function SpoofScan.newCallProbe()
     if type(coroutine) ~= "table" or type(coroutine.create) ~= "function" then return nil end
     local create, resume, yield = coroutine.create, coroutine.resume, coroutine.yield
@@ -4477,8 +4407,6 @@ function SpoofScan.newCallProbe()
         local result = dive(depth - 1, fn, arg)
         return result
     end
-    -- Runs where the overflow happened, so the code that made the extra call is still
-    -- on the stack. Level 1 is this function.
     local function findCaller(err)
         if info then
             pcall(function() frames = {} end)
@@ -4504,7 +4432,6 @@ function SpoofScan.newCallProbe()
     local function isOverflow(err)
         return type(err) == "string" and find(err, "stack overflow", 1, true) ~= nil
     end
-    -- True when fn runs at this depth. Any other error means that it did run.
     local function fits(depth, fn, arg, locate)
         if worker == nil then worker = create(work) end
         local alive, mark, ok, err = resume(worker, depth, fn, arg, locate)
@@ -4515,8 +4442,6 @@ function SpoofScan.newCallProbe()
         return ok or not isOverflow(err)
     end
 
-    -- Whether the empty function ran is read from a variable. That needs no other
-    -- function, so nothing that is hooked can change the measured limit.
     local entered = false
     local function empty() entered = true end
     local function measure(try)
@@ -4529,12 +4454,10 @@ function SpoofScan.newCallProbe()
         end
         return low
     end
-    -- The same question without pcall: an error ends the thread instead.
     local function fitsBare(depth, fn, arg)
         local alive, err = resume(create(function() return dive(depth, fn, arg) end))
         return alive or not isOverflow(err), err
     end
-    -- The limit is the same for the whole run, so later scans only confirm it.
     local function confirm(try, known)
         if not known then return nil end
         entered = false
@@ -4549,14 +4472,11 @@ function SpoofScan.newCallProbe()
     local lowBare = confirm(fitsBare, known.bare) or measure(fitsBare)
     SpoofScan.callLimit = { low = low, bare = lowBare }
     if low < 500 or low >= 39999 or lowBare < 500 or lowBare >= 39999 then return nil end
-    -- One call more must be reported as a stack overflow. If it is not, either pcall
-    -- changed the message or string.find does not find it.
     if fits(low + 1, empty) then
         return nil, fitsBare(lowBare + 1, empty) and "string.find" or "pcall"
     end
 
     local probe = { limit = low }
-    -- Lumen's own small functions, which are never reported as the code behind a hook.
     function probe.ignore(fn) helpers[fn] = true end
     function probe.extra(fn, arg)
         for count = 0, 8 do
@@ -4564,8 +4484,6 @@ function SpoofScan.newCallProbe()
         end
         return 9
     end
-    -- Tests a whole list at the edge of one deep call instead of nesting once for each
-    -- function. Returns the functions that did not fit, for probe.extra to look at.
     function probe.suspects(list)
         local suspects, reached = {}, false
         local function edge(target)
@@ -4577,7 +4495,6 @@ function SpoofScan.newCallProbe()
                 if not ok then suspects[index] = err end
             end
         end
-        -- One call for pcall, one for the function it runs.
         for depth = low - 2, low - 12, -1 do
             fits(depth, edge, list)
             if reached then break end
@@ -4589,14 +4506,12 @@ function SpoofScan.newCallProbe()
         end
         return out
     end
-    -- A second opinion that does not go through pcall, for the functions used above.
     function probe.extraBare(fn)
         for count = 0, 8 do
             if fitsBare(lowBare - count, fn) then return count end
         end
         return 9
     end
-    -- The chunk and line of the code that runs in front of fn, once extra(fn) is known.
     function probe.locate(fn, arg, count)
         for depth = count - 1, 0, -1 do
             frames = nil
@@ -4608,13 +4523,9 @@ function SpoofScan.newCallProbe()
     return probe
 end
 
--- Luau lets setfenv change a Lua function and refuses a C one. That answers whether a
--- function is Lua without debug.info or iscclosure. The function gets the environment
--- it already has, so nothing changes. Returns nil when it cannot tell.
 function SpoofScan.newEnvironmentTest(probe)
     local getfenvFn, setfenvFn = spoofLookup("getfenv"), spoofLookup("setfenv")
     if type(getfenvFn) ~= "function" or type(setfenvFn) ~= "function" then return nil end
-    -- A replaced getfenv could hand out another environment, and setfenv would keep it.
     if probe == nil or probe.extra(getfenvFn) ~= 0 or probe.extra(setfenvFn) ~= 0 then return nil end
     local function isLua(fn)
         local okGet, env = pcall(getfenvFn, fn)
@@ -4629,9 +4540,6 @@ function SpoofScan.newEnvironmentTest(probe)
     return isLua
 end
 
--- Looks for hooks on Luau's and Roblox's own functions. Runs before the first check
--- and again after the last one: the first run cannot be confused by Lumen's own test
--- hooks, and the second sees anything that was installed in between.
 function SpoofScan.scanFunctions()
     local scan = { records = {}, order = {}, checked = { core = 0, soft = 0, engine = 0 }, wrongNames = {} }
     local probe, liar = SpoofScan.newCallProbe()
@@ -4676,8 +4584,6 @@ function SpoofScan.scanFunctions()
                 record.where = record.where or probe.locate(fn, arg, extra + (allowed or 0))
             end
         end
-        -- A built-in called straight from pcall reports its error without a position.
-        -- With code in between, the error starts with that code's chunk and line.
         if group == "core" and arg == nil then
             local ok, err = pcall(fn)
             if not ok and type(err) == "string" and find(err, "argument", 1, true) then
@@ -4704,8 +4610,6 @@ function SpoofScan.scanFunctions()
         if not ok then scan.failed[#scan.failed + 1] = { name = name, error = tostring(err) } end
     end
     for _, name in ipairs(SpoofScan.NATIVES) do look(name, "core", spoofLookup(name)) end
-    -- print refuses a value whose __tostring returns no string, so this prints nothing.
-    -- Asking for the text is one call of its own, which a genuine print makes too.
     local function noText() end
     if probe then probe.ignore(noText) end
     local unprintable = setmetatable({}, { __tostring = noText })
@@ -4714,8 +4618,6 @@ function SpoofScan.scanFunctions()
         look(name, "soft", spoofLookup(name), prints and unprintable or nil, prints and 1 or 0)
     end
     for _, name in ipairs(SpoofScan.ENGINE_FUNCTIONS) do look(name, "engine", spoofLookup(name)) end
-    -- game's own metamethods are used the way a script uses them, never called by hand.
-    -- Reading through a small Lua function costs one call, plus one for the metamethod.
     pcall(function()
         local gameObj = spoofLookup("game")
         if type(gameObj) ~= "userdata" then return end
@@ -4754,8 +4656,6 @@ function SpoofScan.scanFunctions()
             if type(value) ~= "userdata" then return end
             use(value)
             local record = { name = name, group = "value", extra = 0 }
-            -- A Lua function that calls nothing else needs as many calls as a C one, so
-            -- the functions behind the operators are also looked at directly.
             local ok, mt = pcall(spoofLookup("getrawmetatable") or getmetatable, value)
             for _, key in ipairs(ok and type(mt) == "table" and { "__index", "__mul", "__add" } or {}) do
                 local fn = rawget(mt, key)
@@ -4779,10 +4679,8 @@ function SpoofScan.scanFunctions()
             end
         end)
     end
-    -- A name only means something where the runtime names its built-ins at all.
     if named < #scan.wrongNames * 4 then scan.wrongNames = {} end
 
-    -- What the executor itself says is hooked, before Lumen hooks anything.
     pcall(function()
         local isHooked = spoofLookup("isfunctionhooked")
         if type(isHooked) ~= "function" then return end
@@ -4802,7 +4700,6 @@ function SpoofScan.scanFunctions()
     return scan
 end
 
--- Reads every clock at once. A real client's clocks all follow the same second.
 function SpoofScan.readClocks()
     local clocks = {}
     local clock, time, dateTime = spoofLookup("os.clock"), spoofLookup("os.time"), spoofLookup("DateTime")
@@ -4818,8 +4715,6 @@ function SpoofScan.before()
     local ok, scan = pcall(SpoofScan.scanFunctions)
     if ok then SpoofScan.early = scan end
     SpoofScan.lost = not ok and { { name = "scan before the checks", error = tostring(scan) } } or {}
-    -- Two more scans run after suites picked at random, so a hook cannot simply be
-    -- installed after the first scan and removed before the last one.
     pcall(function()
         for _ = 1, 2 do SpoofScan.midAt[math.random(1, max(1, #ConfigMgr.suites - 1))] = true end
     end)
@@ -4835,8 +4730,6 @@ end
 function SpoofScan.run()
     local scan = { revision = SpoofScan.REVISION, findings = {},
         counts = { strong = 0, supporting = 0, hint = 0 }, sides = {}, probes = 0 }
-    -- A classifier caught lying in step 2 is left out of every later judgement, so
-    -- its lie is not blamed on the functions it was asked about.
     SpoofScan.distrust = {}
     local saysLogger, claimedName = SpoofScan.saysLogger()
     local lumenSource
@@ -4847,8 +4740,6 @@ function SpoofScan.run()
     local debugLib = getDebugLib()
     local info = debugLib and type(debugLib.info) == "function" and debugLib.info or nil
 
-    -- Findings with the same cause are one piece of evidence. The first one stays, takes
-    -- over the higher strength and lists the others under "also".
     local function add(side, strength, target, how, where, checkId, cause)
         for _, known in ipairs(scan.findings) do
             if known.side == side then
@@ -4885,8 +4776,6 @@ function SpoofScan.run()
         end
         return false
     end
-    -- A test that cannot finish is named, because an environment could make it fail on
-    -- purpose. It gets a second try first.
     local function incomplete(name, err)
         scan.incomplete = scan.incomplete or {}
         for _, known in ipairs(scan.incomplete) do if known.name == name then return end end
@@ -4900,7 +4789,6 @@ function SpoofScan.run()
         return ok, err
     end
 
-    -- 1. Hooked or replaced built-in functions, before the first check and now.
     local isLua
     probe("built-in functions", function()
         local late = SpoofScan.scanFunctions()
@@ -4928,7 +4816,6 @@ function SpoofScan.run()
                 if early == nil then
                     records[name], order[#order + 1] = record, name
                 elseif record.where and lumenSource and find(record.where, lumenSource, 1, true) then
-                    -- Lumen hooked this in a check and the executor did not undo it.
                     add(SpoofScan.EXECUTOR, "hint", name, "still runs Lumen's own test hook after the executor restored it", nil)
                 elseif record.where then
                     record.added = true
@@ -4946,7 +4833,6 @@ function SpoofScan.run()
         end
         if not scan.hookProbe then
             incomplete("hook measurement", "the call limit could not be measured")
-            -- A real client has a fixed call limit. Hiding it hides hooks.
             add(SpoofScan.LOGGER, "supporting", "call limit",
                 "cannot be measured, which hides hooked functions", nil, nil, "call limit")
         end
@@ -4989,7 +4875,6 @@ function SpoofScan.run()
             return text
         end
 
-        -- Hooks on Luau's own functions are the same evidence however many there are.
         local plain, protected = {}, {}
         for _, record in ipairs(groups.core) do
             insert(SpoofScan.PROTECTED[record.name] and protected or plain, record)
@@ -5013,9 +4898,6 @@ function SpoofScan.run()
             add(SpoofScan.LOGGER, "strong", "debug.info",
                 "reports Lua functions as [C]: " .. spoofNames(disguised, 6), SpoofScan.whereOf(info), nil, "core hooks")
         end
-        -- An engine function counts as an imitation when its Lua code is seen, or when it
-        -- calls something although it only has to build a value.
-        -- "watched" ones run Lua code that sits in front of the real function.
         local own, replaced, watched, imitated = {}, {}, {}, {}
         for _, record in ipairs(groups.soft) do insert(own, record) end
         for _, record in ipairs(groups.metamethod) do insert(own, record) end
@@ -5026,8 +4908,6 @@ function SpoofScan.run()
             else insert(own, record) end
             if record.lua or (runsLua and not SpoofScan.GUARDED[record.name]) then insert(imitated, record) end
         end
-        -- An executor may wrap Instance.new or the task functions. It has no reason to
-        -- touch a constructor that only builds a value, so an imitation needs one of those.
         local builds = 0
         for _, record in ipairs(imitated) do
             if SpoofScan.PLAIN_CONSTRUCTORS[record.name] then builds = builds + 1 end
@@ -5056,9 +4936,6 @@ function SpoofScan.run()
                 or fmt("reading or combining them runs %d more function%s; in a real client none does", record.extra,
                     record.extra == 1 and "" or "s"), record.where, nil, "imitated engine")
         end
-        -- Executors hook these for their own console, to protect themselves or to add
-        -- game:HttpGet. That says nothing alone. Next to a watched engine function, it is
-        -- the pattern of a script that logs every Roblox call.
         if #own > 0 then
             local names, where = namesOf(own)
             local counts = #watched + #replaced >= 3 and where ~= nil
@@ -5067,7 +4944,6 @@ function SpoofScan.run()
                 counts and "runs other code first, together with several hooked engine functions"
                 or "runs other code first, which executors do themselves", where)
         end
-        -- A hook that was measured above is not counted again when something else shows it.
         local function unseen(list)
             local left = {}
             for _, name in ipairs(list) do if not records[name] then left[#left + 1] = name end end
@@ -5089,8 +4965,6 @@ function SpoofScan.run()
         end
     end)
 
-    -- 2. Do the closure classifiers tell the truth? They are asked about a shuffled set
-    -- of functions whose kind Lumen knows, so a fixed or remembered answer gets caught.
     probe("closure checks", function()
         local isc = SCRIPT_GLOBALS.iscclosure or resolve("iscclosure")
         local isl = SCRIPT_GLOBALS.islclosure or resolve("islclosure")
@@ -5106,7 +4980,6 @@ function SpoofScan.run()
         end
         local function addNative(label, fn)
             if type(fn) ~= "function" then return end
-            -- Only ask about it when it really is a C function here.
             local lua
             if isLua then lua = isLua(fn) else lua = not isCSource(closureSource(fn)) end
             if lua == false then samples[#samples + 1] = { label, fn, false } end
@@ -5142,7 +5015,6 @@ function SpoofScan.run()
                 "reports the wrong chunk for Lumen's own function (" .. spoofShort(p.source, 60) .. ")",
                 SpoofScan.whereOf(info))
         end
-        -- ("x").rep reads the string library that Luau itself uses.
         for _, name in ipairs({ "rep", "gsub", "format", "byte" }) do
             local library = spoofLookup("string." .. name)
             if type(library) == "function" and not rawequal(library, ("x")[name]) then
@@ -5154,8 +5026,6 @@ function SpoofScan.run()
         end
     end)
 
-    -- 3. Callback frames. Inside a callback, the caller must be the function Lumen
-    -- called, called by Lumen, on the same thread.
     probe("callbacks", function()
         if not info then return end
         local function frameProbe()
@@ -5185,8 +5055,6 @@ function SpoofScan.run()
                 local callee, wrapper, reached, moved
                 local invoker
                 invoker = entry[2](target, function(a, b)
-                    -- No pcall in here: it would add a frame. If a faked debug.info
-                    -- errors, nothing is recorded and nothing is reported.
                     if not called then
                         called = true
                         moved = running() ~= thread
@@ -5219,7 +5087,6 @@ function SpoofScan.run()
                 end
             end
         end
-        -- All of them at once would be a quirk of the runtime, not a hook.
         if #swapped > 0 and #swapped < asked then
             local certain = scan.certainHooks == true
             for _, name in ipairs(swapped) do certain = certain or not SpoofScan.PROTECTED[name] end
@@ -5229,8 +5096,6 @@ function SpoofScan.run()
         end
     end)
 
-    -- 4. getfenv walks the same call stack as debug.info. If debug.info sees fewer
-    -- calls, it is hiding some.
     probe("call stack", function()
         local getfenvFn = spoofLookup("getfenv")
         if not info or type(getfenvFn) ~= "function" then return end
@@ -5266,7 +5131,6 @@ function SpoofScan.run()
         end
     end)
 
-    -- 5. Executor functions that lie about what they are.
     probe("executor functions", function()
         for _, name in ipairs(SpoofScan.EXECUTOR_TARGETS) do
             local fn = spoofLookup(name)
@@ -5290,7 +5154,6 @@ function SpoofScan.run()
         end
     end)
 
-    -- 6. typeof must agree with type for engine values.
     probe("typeof", function()
         local typeofFn = spoofLookup("typeof")
         if type(typeofFn) ~= "function" then return end
@@ -5311,8 +5174,6 @@ function SpoofScan.run()
             local label, value = entry[1], entry[2]
             local okT, claimed = pcall(typeofFn, value)
             local raw = type(value)
-            -- Engine values are userdata, or Luau's native vector for Vector3. A Lua
-            -- table that typeof calls an engine type is a fake.
             if okT and engineTypes[claimed] and raw == "table" then
                 add(SpoofScan.LOGGER, saysLogger and "hint" or "strong", "typeof",
                     fmt("says %s is %s, but type() says it is a Lua table", label, tostring(claimed)),
@@ -5335,7 +5196,6 @@ function SpoofScan.run()
         end
     end)
 
-    -- 7. hookfunction must change the function itself, not just a global name.
     probe("hookfunction", function()
         if config.enableCHookTests == false then return end
         local hookfunction = SCRIPT_GLOBALS.hookfunction or resolve("hookfunction")
@@ -5359,7 +5219,6 @@ function SpoofScan.run()
         end
     end)
 
-    -- 8. newcclosure must make a new C closure.
     probe("newcclosure", function()
         local newcclosure = SCRIPT_GLOBALS.newcclosure or resolve("newcclosure")
         if type(newcclosure) ~= "function" then return end
@@ -5389,7 +5248,6 @@ function SpoofScan.run()
         end
     end)
 
-    -- 9. The read-only functions must match what Luau itself does with the table.
     probe("read-only tables", function()
         if type(table.freeze) ~= "function" then return end
         local frozen, open = table.freeze({ 1 }), { 1 }
@@ -5410,7 +5268,6 @@ function SpoofScan.run()
         end
     end)
 
-    -- 10. An env logger that names a real executor.
     probe("executor name", function()
         if scan.emulated then results.environmentLabel = "env logger" end
         if results.environmentLabel ~= "env logger" or saysLogger
@@ -5428,8 +5285,6 @@ function SpoofScan.run()
             SpoofScan.whereOf(resolveApi("identifyexecutor")), nil, "imitated engine")
     end)
 
-    -- 11. Stand-ins that report success and do nothing. One can be an unfinished feature,
-    -- so it takes two different ones.
     probe("stand-ins", function()
         local function stub(name, how, fn)
             add(SpoofScan.EXECUTOR, saysLogger and "hint" or "supporting", name, how, SpoofScan.whereOf(fn), nil, name)
@@ -5467,7 +5322,6 @@ function SpoofScan.run()
                 stub("getfunctionhash", "gives two different functions the same hash", hash)
             end
         end
-        -- Correct on the published examples, wrong on random text: the examples are canned.
         local encode = spoofLookup("base64encode") or spoofLookup("crypt.base64encode")
         if type(encode) == "function" then
             local okKnown, known = pcall(encode, "foobar")
@@ -5488,7 +5342,6 @@ function SpoofScan.run()
                     SpoofScan.whereOf(encode))
             end
         end
-        -- Two names for the same program.
         local first, second = spoofLookup("identifyexecutor"), spoofLookup("getexecutorname")
         if type(first) == "function" then
             local okA, a = pcall(first)
@@ -5509,7 +5362,6 @@ function SpoofScan.run()
         end
     end)
 
-    -- 12. Time. An env logger that skips waits has clocks that disagree.
     probe("clocks", function()
         local before, now = SpoofScan.clocks, SpoofScan.readClocks()
         if before and before.clock and now.clock then
@@ -5517,7 +5369,6 @@ function SpoofScan.run()
             for _, key in ipairs({ "time", "date" }) do
                 if before[key] and now[key] and ran >= 0 then
                     local passed = now[key] - before[key]
-                    -- Generous, because Windows can correct its clock during a run.
                     if abs(passed - ran) > 5 + ran * 0.25 then
                         add(SpoofScan.LOGGER, saysLogger and "hint" or "supporting", key == "time" and "os.time" or "DateTime.now",
                             fmt("moved %.0fs during a run that took %.0fs by os.clock", passed, ran), nil, nil, "clock")
@@ -5537,8 +5388,6 @@ function SpoofScan.run()
         end
     end)
 
-    -- 13. What the engine works out. A fake written below Luau leaves no hook to find, but
-    -- it still has to give the right answers to questions that are new in every run.
     probe("engine behavior", function()
         local wrong, unanswered = {}, {}
         for _, entry in ipairs(SpoofScan.BEHAVIORS) do
@@ -5552,13 +5401,11 @@ function SpoofScan.run()
                 "engine behavior", fmt("%d of %d answers are not what the Roblox engine gives: %s", #wrong,
                     #SpoofScan.BEHAVIORS, concat(wrong, "; ")), nil, nil, "imitated engine")
         end
-        -- One can fail because of the game. More than that hides the answer.
         if #unanswered >= 2 then
             incomplete("engine behavior", unanswered[1].name .. ": " .. unanswered[1].error)
         end
     end)
 
-    -- 14. What the tampering checks already found.
     for _, test in ipairs(results.tests or {}) do
         local mapped = SpoofScan.CHECK_MAP[test.name]
         if mapped then
@@ -5592,7 +5439,6 @@ function SpoofScan.run()
         scan.verdict = "clean"
     end
     scan.spoofed = logger or executor
-    -- Strongest first, so the short lists show what decided the verdict.
     local rank = { strong = 1, supporting = 2, hint = 3 }
     for index, finding in ipairs(scan.findings) do finding.order = index end
     sort(scan.findings, function(a, b)
@@ -5606,8 +5452,6 @@ function SpoofScan.run()
     return scan
 end
 
--- Questions about the engine with a new answer in every run. Each one returns true, or
--- false and what was wrong. An error means that it could not be asked.
 do
     local function f32(value) return (string.unpack("<f", string.pack("<f", value))) end
     local function near(a, b, tolerance) return type(a) == "number" and abs(a - b) <= tolerance end
@@ -5699,16 +5543,12 @@ do
     }
 end
 
--- The short form that goes with an upload: the verdict and the findings that count.
 function SpoofScan.summaryForUpload(scan)
     if type(scan) ~= "table" then return nil end
-    -- Plain ASCII, with user names removed, so the text arrives exactly as it was hashed.
     local function plain(text, limit)
         local clean = ScoreApi.cleanErrorText(text, limit)
         return clean and (gsub(gsub(clean, "%c", " "), "[\128-\255]", "?")) or nil
     end
-    -- Up to six per side, strongest first, so the server can rebuild the verdict
-    -- from what it receives (score-api spoofVerdict uses the same rule).
     local findings, perSide = {}, {}
     for _, finding in ipairs(scan.findings or {}) do
         local taken = perSide[finding.side] or 0
@@ -5756,7 +5596,6 @@ function SpoofScan.lines(scan, prefix, limit)
         out[1] = prefix .. "Spoof check: SPOOFED - " .. scan.verdict
             .. " (the score stays, but the leaderboard places it below other runs)"
     elseif scan.verdict ~= "incomplete" then
-        -- Leads that fall short of the rule are still shown, so "clean" never hides them.
         out[1] = prefix .. fmt("Spoof check: clean, but %d lead%s (not enough to mark it spoofed)",
             supporting, supporting == 1 and "" or "s")
     end
@@ -7221,9 +7060,6 @@ suiteRunners.suiteExecutorClosures = function()
         frame()
     end)
 
-    -- What an inactive prototype is differs by design: UNC and sUNC describe a function,
-    -- Volt and Delta return a ProtoProxy. So no check asks for its type. This one tests
-    -- the live functions, the sUNC one that an inactive prototype cannot run.
     check("getproto/getprotos find inner functions", function()
         local getproto = need("getproto")
         local getprotos = need("getprotos")
@@ -10848,8 +10684,6 @@ suiteRunners.suiteUnc = function()
             missing("isscriptable/setscriptable")
         end
         local InstanceLib = need("Instance")
-        -- size_xml is hidden. The function is for hidden properties, so an ordinary
-        -- one such as Name says nothing about it.
         local fire = InstanceLib.new("Fire")
         trackInstance(fire)
         expectEq(isscriptable(fire, "size_xml"), false, "isscriptable(Fire, 'size_xml') at the start")
@@ -11902,7 +11736,6 @@ suiteRunners.suiteDetection = function()
             if value ~= nil then
                 checked = checked + 1
                 expect(type(value) == "function", name .. " changed to a non-function")
-                -- A Lua function that debug.info reports as [C] is disguised.
                 local source = closureSource(value)
                 local isl = resolve("islclosure")
                 if isCSource(source) and type(isl) == "function" then
@@ -12073,8 +11906,6 @@ suiteRunners.suiteDetection = function()
         local before = closureSource(target)
         local original = hookfunction(target, function() return 2 end)
         local source = type(original) == "function" and closureSource(original) or nil
-        -- Call the returned function before restoring: a fake hookfunction that hands
-        -- back the replacement, or a stub, gives 2 or nothing here.
         local okCall, originalResult = false, nil
         if type(original) == "function" then okCall, originalResult = pcall(original) end
         if type(original) == "function" then pcall(hookfunction, target, original) end
@@ -12429,7 +12260,6 @@ suiteRunners.suiteEnvironmentLoggers = function()
         expect(ok and type(result) == "string", "debug.info failed to report source")
         expect(not isCSource(result), "debug.info reports a Lua function as C")
         if type(debugLib.info) == "function" then
-            -- A Lua wrapper around debug.info sits on the stack, so level 1 is not the caller.
             local function frameProbe()
                 local seen = debugLib.info(1, "f")
                 return seen
@@ -17019,8 +16849,6 @@ suiteRunners.suiteExtendedClosures = function()
 
     local function runThreadedHook()
         local hook, unhook = need("oth.hook"), need("oth.unhook")
-        -- A real built-in, because oth hooks C functions. A newcclosure wrapper is the
-        -- executor's own function and can crash it. Nothing else uses math.ldexp.
         local target = need("math.ldexp")
         local seen = { caller = coroutine.running(), target = target }
         local hooked = true
@@ -17455,7 +17283,6 @@ suiteRunners.suiteExtendedThreads = function()
             expect(not rawequal(env, getgenv()), "getmenv returned the executor's own environment")
         end
         expectType(env.print, "function", "print read through the module's environment")
-        -- No documentation of getmenv promises a script global, so it is only reported.
         local owner = env.script
         return "script in the environment: " .. (owner == nil and "none" or owner == module and "the module" or tostring(owner))
     end)
