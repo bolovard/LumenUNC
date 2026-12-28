@@ -24,6 +24,7 @@ end
 local warnFn = warn or print
 
 local RobloxCheck = {}
+local ConfigMgr, ScoreApi, SpoofScan
 
 function RobloxCheck.isRobloxEnvironment(opts)
     local okGame, g = pcall(function() return game end)
@@ -4238,7 +4239,7 @@ Lumen.saveReport = function(path)
 end
 
 SpoofScan = {}
-SpoofScan.REVISION = 5
+SpoofScan.REVISION = 6
 SpoofScan.LOGGER = "environment logger"
 SpoofScan.EXECUTOR = "executor"
 SpoofScan.MAX_FINDINGS = 40
@@ -4275,6 +4276,19 @@ SpoofScan.NATIVES = {
     "buffer.writeu8", "buffer.writeu32", "buffer.writestring",
     "utf8.codepoint", "utf8.codes", "utf8.offset", "os.difftime",
     "os.clock", "os.date", "os.time", "debug.info",
+    "math.cosh", "math.sinh", "math.tanh", "math.randomseed", "math.lerp", "math.map",
+    "math.isnan", "math.isinf", "math.isfinite",
+    "bit32.byteswap", "bit32.countrz", "table.foreach", "table.foreachi", "table.getn",
+    "buffer.readbits", "buffer.readf32", "buffer.readi8", "buffer.readi16", "buffer.readu16",
+    "buffer.writebits", "buffer.writef32", "buffer.writef64", "buffer.writei8", "buffer.writei16",
+    "buffer.writei32", "buffer.writeu16",
+}
+-- Built-ins that accept a call without arguments. Every other one must complain about it.
+SpoofScan.NO_ARGUMENTS = {
+    ["newproxy"] = true, ["string.char"] = true, ["table.pack"] = true, ["math.random"] = true,
+    ["coroutine.isyieldable"] = true, ["coroutine.running"] = true, ["bit32.band"] = true,
+    ["bit32.bor"] = true, ["bit32.btest"] = true, ["bit32.bxor"] = true, ["utf8.char"] = true,
+    ["os.clock"] = true, ["os.date"] = true, ["os.time"] = true,
 }
 SpoofScan.SOFT_NATIVES = { "print", "warn", "error", "getfenv", "setfenv", "debug.traceback" }
 SpoofScan.ENGINE_FUNCTIONS = {
@@ -4304,6 +4318,9 @@ SpoofScan.VALUE_USES = {
     { "UDim2 values", "UDim2", function(value) return value + value end },
 }
 SpoofScan.LOGGER_NAMES = { "envlog", "env log", "env_log", "envdump", "logger", "simulator", "emulator", "lumina" }
+
+-- Causes in CHECK_MAP that only show that something is an env logger.
+SpoofScan.LOGGER_TRAITS = { ["logger name"] = true, ["Instance metatable"] = true, ["DateTime"] = true }
 
 SpoofScan.CHECK_MAP = {
     ["original __namecall is an engine C closure"] = { SpoofScan.LOGGER, "game.__namecall", "logger name", "names a logger" },
@@ -4523,6 +4540,82 @@ function SpoofScan.newCallProbe()
     return probe
 end
 
+-- Luau also limits how many C functions may call back into Lua inside each other. A built-in
+-- that gets no arguments never calls back. A C closure around a hook has to, even when it runs
+-- the hook on a thread of its own, where the limit for normal calls starts again.
+-- The nesting uses __index, which no script can replace. Returns the functions that call back.
+function SpoofScan.findCrossings(list)
+    local create, resume = coroutine.create, coroutine.resume
+    local left, action, object = 0, nil, nil
+    object = setmetatable({}, { __index = function()
+        if left <= 0 then
+            action()
+            return 1
+        end
+        left = left - 1
+        return object.next
+    end })
+    local function at(depth, fn)
+        left, action = depth, fn
+        return pcall(function() return object.next end)
+    end
+    local function overflowed(ok, err)
+        return not ok and type(err) == "string" and find(err, "stack overflow", 1, true) ~= nil
+    end
+    local entered = false
+    local function empty() entered = true end
+    local low, high = 0, 1000
+    while low < high do
+        local middle = floor((low + high + 1) / 2)
+        entered = false
+        at(middle, empty)
+        if entered then low = middle else high = middle - 1 end
+    end
+    if low < 20 or low >= 1000 then return nil end
+
+    -- Two places at the limit: the last one where pcall still works, and the last one where a
+    -- thread still starts but no other fits inside it. Each function gets its own descent, so
+    -- one that breaks cannot end the test of the others. The errors are read afterwards,
+    -- because string.find may be wrapped too and would fail at the limit.
+    local function byCall(fn) return pcall(fn) end
+    local function byThread(fn) return resume(create(function() return fn() end)) end
+    local function askAt(depth, place, fn)
+        local ok, err = true, nil
+        at(depth, function() ok, err = place(fn) end)
+        return overflowed(ok, err)
+    end
+    local function threadFits()
+        local innerOk, innerErr = true, nil
+        local ok = resume(create(function() innerOk, innerErr = resume(create(empty)) end))
+        return ok, innerOk, innerErr
+    end
+    local function byEmpty() return pcall(empty) end
+    local function lastDepth(works)
+        for depth = low, max(0, low - 6), -1 do
+            local ran, ok, innerOk, innerErr = false, nil, nil, nil
+            at(depth, function()
+                ok, innerOk, innerErr = works()
+                ran = true
+            end)
+            if ran and ok and (works == byEmpty or overflowed(innerOk, innerErr)) then return depth end
+        end
+        return nil
+    end
+    local callDepth = lastDepth(byEmpty)
+    local threadDepth = lastDepth(threadFits)
+    if not callDepth or not threadDepth then return nil end
+
+    local found = {}
+    local function ask(fn)
+        return askAt(callDepth, byCall, fn) or askAt(threadDepth, byThread, fn)
+    end
+    -- A real C function that no hook of a library function can stand in for.
+    if ask((gmatch("aaaaaaaaaaaaaaaa", "a"))) then return nil end
+    for _, fn in ipairs(list) do
+        if ask(fn) then found[fn] = true end
+    end
+    return found
+end
 function SpoofScan.newEnvironmentTest(probe)
     local getfenvFn, setfenvFn = spoofLookup("getfenv"), spoofLookup("setfenv")
     if type(getfenvFn) ~= "function" or type(setfenvFn) ~= "function" then return nil end
@@ -4561,7 +4654,25 @@ function SpoofScan.scanFunctions()
         suspects = ok and found or nil
     end
 
+    local crossed
+    do
+        local list = {}
+        for _, name in ipairs(SpoofScan.NATIVES) do
+            local fn = spoofLookup(name)
+            if type(fn) == "function" and not rawequal(fn, lumenTypeofPolyfill) then list[#list + 1] = fn end
+        end
+        local ok, found = pcall(SpoofScan.findCrossings, list)
+        crossed = ok and found or nil
+        scan.crossings = crossed ~= nil
+    end
+    scan.wrongErrors, scan.wrongAnswers = {}, {}
+
     local function inspect(name, group, fn, arg, allowed)
+        if group == "core" and fn ~= nil and type(fn) ~= "function" then
+            scan.records[name] = { name = name, group = group, extra = 0, notFunction = type(fn) }
+            scan.order[#scan.order + 1] = name
+            return
+        end
         if type(fn) ~= "function" or rawequal(fn, lumenTypeofPolyfill) then return end
         if scan.checked[group] then scan.checked[group] = scan.checked[group] + 1 end
         local record = { name = name, group = group, extra = 0 }
@@ -4584,6 +4695,7 @@ function SpoofScan.scanFunctions()
                 record.where = record.where or probe.locate(fn, arg, extra + (allowed or 0))
             end
         end
+        if group == "core" and record.extra == 0 and crossed and crossed[fn] then record.crossing = true end
         if group == "core" and arg == nil then
             local ok, err = pcall(fn)
             if not ok and type(err) == "string" and find(err, "argument", 1, true) then
@@ -4594,11 +4706,22 @@ function SpoofScan.scanFunctions()
                 end
             end
             local last = match(name, "([%w_]+)$")
+            if not SpoofScan.NO_ARGUMENTS[name] then
+                local named = type(err) == "string" and match(err, "argument #%d+ to '([^']*)'") or nil
+                if ok or type(err) ~= "string" or not find(err, "argument #%d") or (named and named ~= last) then
+                    scan.wrongErrors[#scan.wrongErrors + 1] = name
+                end
+            end
+            local answer = SpoofScan.ANSWERS[name]
+            if answer then
+                local okAnswer, right = pcall(answer, fn)
+                if not okAnswer or right ~= true then scan.wrongAnswers[#scan.wrongAnswers + 1] = name end
+            end
             local own = closureName(fn)
             if own == last then named = named + 1
             elseif not record.lua then scan.wrongNames[#scan.wrongNames + 1] = name end
         end
-        if record.lua or record.extra > 0 or record.position then
+        if record.lua or record.extra > 0 or record.position or record.crossing then
             scan.records[name] = record
             scan.order[#scan.order + 1] = name
         end
@@ -4731,7 +4854,10 @@ function SpoofScan.run()
     local scan = { revision = SpoofScan.REVISION, findings = {},
         counts = { strong = 0, supporting = 0, hint = 0 }, sides = {}, probes = 0 }
     SpoofScan.distrust = {}
+    -- Env loggers imitate the engine by design, and many answer with the name of an executor.
+    -- Neither is a spoof: the run gets the label "env logger" instead.
     local saysLogger, claimedName = SpoofScan.saysLogger()
+    local isLogger = saysLogger or results.environmentLabel == "env logger"
     local lumenSource
     do
         local function here() return 1 end
@@ -4861,7 +4987,11 @@ function SpoofScan.run()
         end
         local function describe(record)
             local text
-            if record.lua then
+            if record.notFunction then
+                text = fmt("is a %s in place of the built-in function", record.notFunction)
+            elseif record.crossing then
+                text = "is wrapped in a C function that runs other code first"
+            elseif record.lua then
                 text = record.disguised and "is a Lua function in place of the built-in one, disguised as [C]"
                     or "is a Lua function in place of the built-in one"
             elseif record.extra > 0 then
@@ -4915,30 +5045,31 @@ function SpoofScan.run()
         local checked = max(late.checked.engine, early and early.checked.engine or 0)
         if #imitated >= 3 and builds > 0 then
             scan.emulated = #imitated * 2 >= checked
+            isLogger = isLogger or scan.emulated
             local names, where = namesOf(imitated)
-            add(SpoofScan.LOGGER, saysLogger and "hint" or "strong", "Roblox engine",
+            add(SpoofScan.LOGGER, isLogger and "hint" or "strong", "Roblox engine",
                 fmt("%d of %d engine functions run Lua code (%s); in a real client none do", #names, checked,
                     spoofNames(names, 5)), where, nil, "imitated engine")
         else
             for _, record in ipairs(replaced) do
                 local builds = SpoofScan.PLAIN_CONSTRUCTORS[record.name]
-                add(SpoofScan.LOGGER, saysLogger and "hint" or builds and "strong" or "supporting", record.name,
+                add(SpoofScan.LOGGER, isLogger and "hint" or builds and "strong" or "supporting", record.name,
                     describe(record), record.where, nil, builds and "imitated engine" or "engine hooks")
             end
             if #watched > 0 then
                 local names, where = namesOf(watched)
-                add(SpoofScan.LOGGER, "supporting", spoofNames(names, 3), "is hooked, so its calls can be watched", where, nil, "engine hooks")
+                add(SpoofScan.LOGGER, isLogger and "hint" or "supporting", spoofNames(names, 3), "is hooked, so its calls can be watched", where, nil, "engine hooks")
             end
         end
         for _, record in ipairs(groups.value) do
-            add(SpoofScan.LOGGER, saysLogger and "hint" or (record.lua or record.where) and "strong" or "supporting", record.name,
+            add(SpoofScan.LOGGER, isLogger and "hint" or (record.lua or record.where) and "strong" or "supporting", record.name,
                 record.lua and "are read or combined by Lua code; in a real client the engine does that"
                 or fmt("reading or combining them runs %d more function%s; in a real client none does", record.extra,
                     record.extra == 1 and "" or "s"), record.where, nil, "imitated engine")
         end
         if #own > 0 then
             local names, where = namesOf(own)
-            local counts = #watched + #replaced >= 3 and where ~= nil
+            local counts = not isLogger and #watched + #replaced >= 3 and where ~= nil
             if not counts then scan.ownHooks = names end
             add(SpoofScan.LOGGER, counts and "supporting" or "hint", spoofNames(names, 3),
                 counts and "runs other code first, together with several hooked engine functions"
@@ -4953,6 +5084,36 @@ function SpoofScan.run()
         if #wrongNames > 0 then
             add(SpoofScan.LOGGER, "supporting", spoofNames(wrongNames, 3),
                 "does not carry its built-in name, so another function stands in for it", nil, nil, "names")
+        end
+        -- A stand-in that does the work itself runs no other code, but it still has to give the
+        -- right answers and the right errors.
+        local function addStubs(names, how, few, late)
+            local plainNames, guarded = {}, {}
+            for _, name in ipairs(unseen(names)) do
+                insert(SpoofScan.PROTECTED[name] and guarded or plainNames, name)
+            end
+            if #plainNames > 0 then
+                local strength = (late or #plainNames < few) and "supporting" or "strong"
+                add(SpoofScan.LOGGER, strength, spoofNames(plainNames, 3), how,
+                    nil, nil, strength == "strong" and "core hooks" or "stubs")
+            end
+            if #guarded > 0 then
+                add(SpoofScan.LOGGER, "supporting", spoofNames(guarded, 3), how, nil, nil,
+                    scan.certainHooks and "core hooks" or "protected")
+            end
+        end
+        local first = early or late
+        addStubs(first.wrongAnswers or {}, "gives wrong answers to random questions, so it is a stub", 1)
+        addStubs(first.wrongErrors or {}, "does not complain like the built-in one when it gets no arguments, so it is a stub", 3)
+        if early then
+            local since = {}
+            for _, name in ipairs(late.wrongAnswers or {}) do
+                if not table.find(early.wrongAnswers, name) then since[#since + 1] = name end
+            end
+            addStubs(since, "gives wrong answers since the checks started", 1, true)
+        end
+        if not (late.crossings or (early and early.crossings)) then
+            add(SpoofScan.LOGGER, "hint", "C call limit", "could not be measured, so wrappers in C may be missed")
         end
         local reported = unseen(early and early.reported or (early == nil and late.reported) or {})
         if #reported > 0 then
@@ -5175,11 +5336,11 @@ function SpoofScan.run()
             local okT, claimed = pcall(typeofFn, value)
             local raw = type(value)
             if okT and engineTypes[claimed] and raw == "table" then
-                add(SpoofScan.LOGGER, saysLogger and "hint" or "strong", "typeof",
+                add(SpoofScan.LOGGER, isLogger and "hint" or "strong", "typeof",
                     fmt("says %s is %s, but type() says it is a Lua table", label, tostring(claimed)),
                     SpoofScan.whereOf(typeofFn), nil, "imitated engine")
             elseif okT and claimed ~= nil and raw == "table" and not engineTypes[claimed] and label == "game" then
-                add(SpoofScan.LOGGER, saysLogger and "hint" or "strong", "game",
+                add(SpoofScan.LOGGER, isLogger and "hint" or "strong", "game",
                     "game is a Lua table, not the engine's DataModel", nil, nil, "imitated engine")
             end
             if label == "Instance.new(\"Folder\")" and raw == "userdata" then
@@ -5273,21 +5434,20 @@ function SpoofScan.run()
         if results.environmentLabel ~= "env logger" or saysLogger
             or claimedName == "" or claimedName == "unknown" then return end
         local speed = Reporting.engineSpeed()
-        local strong = scan.emulated or (speed ~= nil and speed.verySlow >= 3)
         local reason
         if speed and speed.verySlow > 0 then
             reason = fmt("%d of %d engine calls are far slower than any real client (worst: %s, %.0fx the limit)",
                 speed.slow, speed.measured, speed.worst, speed.worstFactor)
         elseif scan.emulated then reason = "its engine functions are Lua code"
         else reason = "the engine benchmarks run like an env logger" end
-        add(SpoofScan.LOGGER, strong and "strong" or "supporting", "identifyexecutor",
+        add(SpoofScan.LOGGER, "hint", "identifyexecutor",
             fmt("names \"%s\", but %s", spoofShort(results.environment.executor, 40), reason),
-            SpoofScan.whereOf(resolveApi("identifyexecutor")), nil, "imitated engine")
+            SpoofScan.whereOf(resolveApi("identifyexecutor")))
     end)
 
     probe("stand-ins", function()
         local function stub(name, how, fn)
-            add(SpoofScan.EXECUTOR, saysLogger and "hint" or "supporting", name, how, SpoofScan.whereOf(fn), nil, name)
+            add(SpoofScan.EXECUTOR, isLogger and "hint" or "supporting", name, how, SpoofScan.whereOf(fn), nil, name)
         end
         local cloneref = spoofLookup("cloneref")
         local gameObj = spoofLookup("game")
@@ -5320,6 +5480,18 @@ function SpoofScan.run()
             local okB, b = pcall(hash, function(x) for i = 1, x do x = x * i + #tostring(i) end return x, claimedName end)
             if okA and okB and type(a) == "string" and a == b then
                 stub("getfunctionhash", "gives two different functions the same hash", hash)
+            end
+        end
+        local isHooked, hook = spoofLookup("isfunctionhooked"), spoofLookup("hookfunction")
+        if type(isHooked) == "function" and type(hook) == "function" and config.enableCHookTests ~= false then
+            local function target() return 1 end
+            local okHook, old = pcall(hook, target, function() return 2 end)
+            if okHook and target() == 2 then
+                local okAsk, hooked = pcall(isHooked, target)
+                if okAsk and hooked == false then
+                    stub("isfunctionhooked", "says no for a function that was just hooked", isHooked)
+                end
+                if type(old) == "function" then pcall(hook, target, old) end
             end
         end
         local encode = spoofLookup("base64encode") or spoofLookup("crypt.base64encode")
@@ -5370,7 +5542,7 @@ function SpoofScan.run()
                 if before[key] and now[key] and ran >= 0 then
                     local passed = now[key] - before[key]
                     if abs(passed - ran) > 5 + ran * 0.25 then
-                        add(SpoofScan.LOGGER, saysLogger and "hint" or "supporting", key == "time" and "os.time" or "DateTime.now",
+                        add(SpoofScan.LOGGER, isLogger and "hint" or "supporting", key == "time" and "os.time" or "DateTime.now",
                             fmt("moved %.0fs during a run that took %.0fs by os.clock", passed, ran), nil, nil, "clock")
                     end
                 end
@@ -5382,7 +5554,7 @@ function SpoofScan.run()
         local claimed = wait(0.1)
         local took = clock() - started
         if type(claimed) == "number" and claimed >= 0.09 and took < 0.04 then
-            add(SpoofScan.LOGGER, saysLogger and "hint" or "strong", "task.wait",
+            add(SpoofScan.LOGGER, isLogger and "hint" or "strong", "task.wait",
                 fmt("says it waited %.2fs, but os.clock moved %.3fs, so waits are skipped", claimed, took),
                 SpoofScan.whereOf(wait))
         end
@@ -5397,7 +5569,7 @@ function SpoofScan.run()
         end
         scan.behaviors = { asked = #SpoofScan.BEHAVIORS, wrong = wrong, unanswered = unanswered }
         if #wrong > 0 then
-            add(SpoofScan.LOGGER, (saysLogger or #wrong == 1) and "hint" or #wrong >= 3 and "strong" or "supporting",
+            add(SpoofScan.LOGGER, (isLogger or #wrong == 1) and "hint" or #wrong >= 3 and "strong" or "supporting",
                 "engine behavior", fmt("%d of %d answers are not what the Roblox engine gives: %s", #wrong,
                     #SpoofScan.BEHAVIORS, concat(wrong, "; ")), nil, nil, "imitated engine")
         end
@@ -5412,6 +5584,7 @@ function SpoofScan.run()
             if test.status == "fail" then
                 local message, shows = tostring(test.message or "no message"), false
                 for index = 4, #mapped do shows = shows or find(message, mapped[index], 1, true) ~= nil end
+                if isLogger and SpoofScan.LOGGER_TRAITS[mapped[3]] then shows = false end
                 add(mapped[1], shows and "supporting" or "hint", mapped[2],
                     "check failed: " .. spoofShort(message, 200), nil, test.id, mapped[3])
             elseif test.status == "pass" and type(test.detail) == "string"
@@ -5541,6 +5714,341 @@ do
             return near(width(rep("W", 12), size * 2) / wide, 2, 0.2), "twice the size is not twice as wide"
         end },
     }
+end
+
+do
+    local LETTERS = { "a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m" }
+    local CAPITALS = { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M" }
+    local pick = math.random
+    local E = 2.718281828459045
+    local function near(a, b) return type(a) == "number" and a - b < 1e-9 and b - a < 1e-9 end
+    -- Random text, its capitals, its reverse and its byte values.
+    local function word(size)
+        local text, big, back, codes = "", "", "", {}
+        for index = 1, size do
+            local at = pick(1, 13)
+            text, big, back, codes[index] = text .. LETTERS[at], big .. CAPITALS[at], LETTERS[at] .. back, 96 + at
+        end
+        return text, big, back, codes
+    end
+    local function numbers(size)
+        local list = {}
+        for index = 1, size do list[index] = pick(1, 1e6) end
+        return list
+    end
+    local function same(a, b)
+        if type(a) ~= "table" or #a ~= #b then return false end
+        for index = 1, #b do if a[index] ~= b[index] then return false end end
+        return true
+    end
+    local function bits(a, b, rule)
+        local out, unit = 0, 1
+        for _ = 1, 32 do
+            if rule(a % 2, b % 2) then out = out + unit end
+            a, b, unit = a // 2, b // 2, unit * 2
+        end
+        return out
+    end
+    local function wave(x, term, first)
+        local sum = 0
+        for index = first, first + 40, 2 do
+            sum = sum + term
+            term = -term * x * x / ((index + 1) * (index + 2))
+        end
+        return sum
+    end
+    local function sine(x) return wave(x, x, 1) end
+    local function cosine(x) return wave(x, 1, 0) end
+    local function u32() return pick(0, 65535) * 65536 + pick(0, 65535) end
+
+    SpoofScan.ANSWERS = {
+        ["type"] = function(f) return f({}) == "table" and f(f) == "function" and f(pick()) == "number" and f(nil) == "nil" end,
+        ["tostring"] = function(f)
+            local n, text = pick(1, 1e9), word(6)
+            return f(n) == n .. "" and f(setmetatable({}, { __tostring = function() return text end })) == text
+        end,
+        ["tonumber"] = function(f)
+            local n = pick(1, 1e9)
+            return f(n .. "") == n and f("1" .. "0", pick(2, 9)) ~= nil and f("zz", 36) == 1295 and f("x") == nil
+        end,
+        ["rawget"] = function(f)
+            local value = pick()
+            local t = setmetatable({ a = value }, { __index = function() return 1 end })
+            return f(t, "a") == value and f(t, "b") == nil
+        end,
+        ["rawset"] = function(f)
+            local value, used = pick(), false
+            local t = setmetatable({}, { __newindex = function() used = true end })
+            f(t, "a", value)
+            return t.a == value and not used
+        end,
+        ["rawequal"] = function(f)
+            local mt = { __eq = function() return true end }
+            local a, b = setmetatable({}, mt), setmetatable({}, mt)
+            return f(a, b) == false and f(a, a) == true
+        end,
+        ["rawlen"] = function(f)
+            local n = pick(1, 30)
+            return f(setmetatable(numbers(n), { __len = function() return 99 end })) == n
+        end,
+        ["getmetatable"] = function(f)
+            local lock, mt = {}, {}
+            return f(setmetatable({}, mt)) == mt and f(setmetatable({}, { __metatable = lock })) == lock and f({}) == nil
+        end,
+        ["setmetatable"] = function(f)
+            local t, value = {}, pick()
+            return f(t, { __index = { a = value } }) == t and t.a == value and not pcall(f, f({}, { __metatable = 1 }), {})
+        end,
+        ["pcall"] = function(f)
+            local token = {}
+            local ok, err = f(function() error(token) end)
+            local fine, a, b = f(function(x) return x, 2 end, token)
+            return ok == false and err == token and fine == true and a == token and b == 2
+        end,
+        ["xpcall"] = function(f)
+            local token, other = {}, {}
+            local ok, err = f(function() error(token) end, function(e) return e == token and other or nil end)
+            return ok == false and err == other
+        end,
+        ["select"] = function(f)
+            local at, list = pick(1, 5), numbers(5)
+            return f("#", nil, nil, nil) == 3 and f(at, list[1], list[2], list[3], list[4], list[5]) == list[at]
+        end,
+        ["next"] = function(f)
+            local key, value = word(5), pick()
+            local k, v = f({ [key] = value })
+            return k == key and v == value and f({}) == nil
+        end,
+        ["assert"] = function(f)
+            local a, b = f(1, 2)
+            local text = word(7)
+            local ok, err = pcall(f, false, text)
+            return a == 1 and b == 2 and ok == false and err == text
+        end,
+        ["string.byte"] = function(f)
+            local text, _, _, codes = word(4)
+            local a, b, c, d = f(text, 1, 4)
+            return same({ a, b, c, d }, codes)
+        end,
+        ["string.char"] = function(f)
+            local text, _, _, codes = word(3)
+            return f(codes[1], codes[2], codes[3]) == text
+        end,
+        ["string.find"] = function(f)
+            local text = word(pick(1, 9))
+            local a, b = f(text .. "%d" .. text, "%d", 1, true)
+            return a == #text + 1 and b == #text + 2 and f(text, "z") == nil
+        end,
+        ["string.format"] = function(f)
+            local text, n = word(5), pick(100, 999)
+            return f("%s-%d-%05d-%x", text, n, n, 255) == text .. "-" .. n .. "-00" .. n .. "-ff"
+        end,
+        ["string.gmatch"] = function(f)
+            local a, b = word(4), word(5)
+            local out = {}
+            for part in f(a .. " " .. b, "%a+") do out[#out + 1] = part end
+            return same(out, { a, b })
+        end,
+        ["string.gsub"] = function(f)
+            local a, b = word(4), word(5)
+            local out, count = f(a .. "1" .. b .. "2", "%d", "-")
+            return out == a .. "-" .. b .. "-" and count == 2
+        end,
+        ["string.len"] = function(f)
+            local n = pick(1, 60)
+            return f((word(n))) == n
+        end,
+        ["string.lower"] = function(f)
+            local text, big = word(9)
+            return f(big) == text
+        end,
+        ["string.upper"] = function(f)
+            local text, big = word(9)
+            return f(text) == big
+        end,
+        ["string.match"] = function(f)
+            local a, n = word(4), pick(100, 999)
+            local x, y = f(a .. "=" .. n, "^(%a+)=(%d+)$")
+            return x == a and y == n .. ""
+        end,
+        ["string.rep"] = function(f)
+            local text, n, want = word(3), pick(2, 9), ""
+            for _ = 1, n do want = want .. text end
+            return f(text, n) == want
+        end,
+        ["string.reverse"] = function(f)
+            local text, _, back = word(9)
+            return f(text) == back
+        end,
+        ["string.split"] = function(f)
+            local a, b, c = word(3), word(4), word(5)
+            return same(f(a .. "," .. b .. "," .. c, ","), { a, b, c })
+        end,
+        ["string.sub"] = function(f)
+            local a, b, c = word(3), word(4), word(5)
+            return f(a .. b .. c, 4, 7) == b and f(a .. c, -5) == c
+        end,
+        ["string.pack"] = function(f) return f("<I2", 97 + 98 * 256) == "ab" end,
+        ["string.unpack"] = function(f)
+            local text, _, _, codes = word(2)
+            return f("<I2", text) == codes[1] + codes[2] * 256
+        end,
+        ["table.concat"] = function(f)
+            local a, b = word(4), word(5)
+            return f({ a, b, a }, "+") == a .. "+" .. b .. "+" .. a
+        end,
+        ["table.insert"] = function(f)
+            local list, value = numbers(3), pick()
+            local want = { list[1], value, list[2], list[3] }
+            f(list, 2, value)
+            return same(list, want)
+        end,
+        ["table.remove"] = function(f)
+            local list = numbers(4)
+            local taken, want = list[2], { list[1], list[3], list[4] }
+            return f(list, 2) == taken and same(list, want)
+        end,
+        ["table.sort"] = function(f)
+            local list = numbers(12)
+            f(list, function(a, b) return a > b end)
+            for index = 2, 12 do if list[index] > list[index - 1] then return false end end
+            return #list == 12
+        end,
+        ["table.find"] = function(f)
+            local at = pick(1, 8)
+            local list = { 0, 0, 0, 0, 0, 0, 0, 0 }
+            list[at] = 7
+            return f(list, 7) == at and f(list, 9) == nil
+        end,
+        ["table.create"] = function(f)
+            local n, value = pick(2, 9), pick()
+            local list = f(n, value)
+            return #list == n and list[n] == value
+        end,
+        ["table.clone"] = function(f)
+            local list = numbers(6)
+            local copy = f(list)
+            return copy ~= list and same(copy, list)
+        end,
+        ["table.clear"] = function(f)
+            local list = numbers(6)
+            f(list)
+            return #list == 0 and list[1] == nil
+        end,
+        ["table.move"] = function(f)
+            local list = numbers(4)
+            return same(f(list, 2, 4, 1, {}), { list[2], list[3], list[4] })
+        end,
+        ["table.pack"] = function(f)
+            local list = f(nil, 5, nil)
+            return list.n == 3 and list[2] == 5
+        end,
+        ["table.unpack"] = function(f)
+            local list = numbers(3)
+            local a, b, c = f(list)
+            return same({ a, b, c }, list)
+        end,
+        ["unpack"] = function(f)
+            local list = numbers(3)
+            local a, b, c = f(list)
+            return same({ a, b, c }, list)
+        end,
+        ["table.freeze"] = function(f)
+            local list = {}
+            return f(list) == list and not pcall(function() list.a = 1 end)
+        end,
+        ["math.abs"] = function(f) local x = pick() * 99 return f(-x) == x and f(x) == x end,
+        ["math.floor"] = function(f) local x = pick() * 999 - 500 return f(x) == x // 1 end,
+        ["math.ceil"] = function(f) local x = pick() * 999 - 500 return f(x) == -(-x // 1) end,
+        ["math.round"] = function(f) local n = pick(-99, 99) return f(n + 0.25) == n and f(n - 0.25) == n end,
+        ["math.sign"] = function(f) return f(-pick(1, 99)) == -1 and f(pick(1, 99)) == 1 and f(0) == 0 end,
+        ["math.max"] = function(f) local n = pick(1, 1e6) return f(n - 1, n, n - 2) == n end,
+        ["math.min"] = function(f) local n = pick(1, 1e6) return f(n + 1, n, n + 2) == n end,
+        ["math.clamp"] = function(f) local n = pick(1, 99) return f(n, n + 1, n + 5) == n + 1 and f(n, 0, n + 5) == n end,
+        ["math.sqrt"] = function(f) local x = pick(1, 999) return near(f(x), x ^ 0.5) end,
+        ["math.pow"] = function(f) local x = pick(2, 9) return f(x, 3) == x * x * x end,
+        ["math.fmod"] = function(f) local a, b = pick(100, 999), pick(3, 17) return f(a, b) == a % b end,
+        ["math.modf"] = function(f)
+            local n = pick(1, 99)
+            local whole, part = f(n + 0.25)
+            return whole == n and part == 0.25
+        end,
+        ["math.sin"] = function(f) local x = pick() * 3 return near(f(x), sine(x)) end,
+        ["math.cos"] = function(f) local x = pick() * 3 return near(f(x), cosine(x)) end,
+        ["math.tan"] = function(f) local x = pick() return near(f(x), sine(x) / cosine(x)) end,
+        ["math.exp"] = function(f) local x = pick() * 3 return near(f(x), E ^ x) end,
+        ["math.log"] = function(f) local x = pick() * 3 return near(f(E ^ x), x) end,
+        ["math.log10"] = function(f) local x = pick() * 3 return near(f(10 ^ x), x) end,
+        ["math.rad"] = function(f) local x = pick() * 180 return near(f(x), x * 3.141592653589793 / 180) end,
+        ["math.deg"] = function(f) local x = pick() * 3 return near(f(x), x * 180 / 3.141592653589793) end,
+        ["math.random"] = function(f)
+            local first, varied = f(1, 1e9), false
+            for _ = 1, 8 do
+                local n = f(1, 1e9)
+                if type(n) ~= "number" or n < 1 or n > 1e9 or n % 1 ~= 0 then return false end
+                varied = varied or n ~= first
+            end
+            return varied
+        end,
+        ["bit32.band"] = function(f) local a, b = u32(), u32() return f(a, b) == bits(a, b, function(x, y) return x + y == 2 end) end,
+        ["bit32.bor"] = function(f) local a, b = u32(), u32() return f(a, b) == bits(a, b, function(x, y) return x + y > 0 end) end,
+        ["bit32.bxor"] = function(f) local a, b = u32(), u32() return f(a, b) == bits(a, b, function(x, y) return x ~= y end) end,
+        ["bit32.bnot"] = function(f) local a = u32() return f(a) == 4294967295 - a end,
+        ["bit32.lshift"] = function(f) local a, n = u32(), pick(1, 15) return f(a, n) == a * 2 ^ n % 4294967296 end,
+        ["bit32.rshift"] = function(f) local a, n = u32(), pick(1, 15) return f(a, n) == a // 2 ^ n end,
+        ["bit32.extract"] = function(f) local a, n = u32(), pick(0, 24) return f(a, n, 8) == a // 2 ^ n % 256 end,
+        ["utf8.char"] = function(f) return f(233, 8364) == "\195\169\226\130\172" end,
+        ["utf8.len"] = function(f)
+            local n, text = pick(2, 20), ""
+            for _ = 1, n do text = text .. "\195\169" end
+            return f(text) == n
+        end,
+        ["os.time"] = function(f)
+            local day = pick(2, 28)
+            return f({ year = 1970, month = 1, day = day, hour = 0, min = 0, sec = 0 }) == (day - 1) * 86400
+        end,
+        ["os.date"] = function(f)
+            local h, m = pick(10, 23), pick(10, 59)
+            return f("!%H:%M:%S", h * 3600 + m * 60 + 30) == h .. ":" .. m .. ":30"
+        end,
+        ["coroutine.status"] = function(f)
+            local thread = coroutine.create(function() end)
+            local before = f(thread)
+            coroutine.resume(thread)
+            return before == "suspended" and f(thread) == "dead"
+        end,
+        ["coroutine.resume"] = function(f)
+            local value = pick()
+            local thread = coroutine.create(function(x) return coroutine.yield(x) end)
+            local ok, first = f(thread, value)
+            local again, second = f(thread, value + 1)
+            return ok == true and again == true and first == value and second == value + 1 and (f(thread)) == false
+        end,
+        ["coroutine.wrap"] = function(f)
+            local value = pick()
+            local step = f(function(x) return coroutine.yield(x) end)
+            return step(value) == value and step(value + 1) == value + 1
+        end,
+    }
+    if type(buffer) == "table" then
+        SpoofScan.ANSWERS["buffer.readu8"] = function(f)
+            local text, _, _, codes = word(6)
+            local at = pick(1, 6)
+            return f(buffer.fromstring(text), at - 1) == codes[at]
+        end
+        SpoofScan.ANSWERS["buffer.readu32"] = function(f)
+            local text, _, _, c = word(4)
+            return f(buffer.fromstring(text), 0) == c[1] + c[2] * 256 + c[3] * 65536 + c[4] * 16777216
+        end
+        SpoofScan.ANSWERS["buffer.tostring"] = function(f)
+            local text = word(9)
+            return f(buffer.fromstring(text)) == text
+        end
+        SpoofScan.ANSWERS["buffer.len"] = function(f)
+            local n = pick(1, 99)
+            return f(buffer.create(n)) == n
+        end
+    end
 end
 
 function SpoofScan.summaryForUpload(scan)
