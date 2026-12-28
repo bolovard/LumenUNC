@@ -471,8 +471,6 @@ end
 local SKIP_MT = {}
 SKIP_MT.__tostring = function(self) return "skipped: " .. tostring(self.reason) end
 local ConfigMgr
--- Ends a check that cannot be completed here. It counts as failed, or as missing
--- when the reason is an absent function or service. It is never left out.
 local function skip(reason)
     error(setmetatable({ reason = reason, __lumen_skip = true }, SKIP_MT), 0)
 end
@@ -590,9 +588,6 @@ CHECK_LOG.append = function(record)
     return record.id
 end
 
--- A check that compares thousands of values keeps its first records and every
--- failure. The rest are only counted: stored, they fill the memory that later
--- checks have to scan, and make up most of the report.
 CHECK_LOG.LIMIT = 200
 CHECK_LOG.unstored = 0
 
@@ -648,8 +643,6 @@ CHECK_LOG.case = function(dimension, input, expected, actual, note)
     })
 end
 
--- Defined after CHECK_LOG so the wrapper closes over the real table; a
--- wrapper declared earlier read an undeclared global and never recorded evidence.
 local assert = function(condition, message)
     local passed = not not condition
     if type(CHECK_LOG.active) == "table" then
@@ -946,7 +939,6 @@ local DEFAULTS = {
     printDiagnostics = false, printTimings = false, printCensus = false,
     printConfigOnly = false,
 }
--- LumenUNC standard values. Not user-configurable.
 local STANDARD = {
     enableFilesystemTests = true, enableDrawingTests = true, enableConsoleTests = true,
     enableInteractionTests = true, enableInputTests = true, enableNetworkTests = true,
@@ -1056,7 +1048,6 @@ local function testYieldAcrossPcall()
 end
 
 local function runCheck(fn)
-    -- Like pcall, but a failure also returns the stack as it was before unwinding.
     local function traced()
         if not results.tracedCalls then
             local ok, first, second = pcall(fn)
@@ -1066,7 +1057,6 @@ local function runCheck(fn)
         local traceFn = lib and lib.traceback
         local stack = nil
         local ok, first, second = xpcall(fn, function(err)
-            -- missing() and skip() raise tables, which need no stack
             if type(err) ~= "table" and type(traceFn) == "function" then
                 local okTrace, text = pcall(traceFn, "", 2)
                 if okTrace and type(text) == "string" then stack = text end
@@ -1152,7 +1142,6 @@ local function resetRun()
     pcall(function() supported = testYieldAcrossPcall() end)
     yieldAcrossPcall = supported and not config.forceYieldableFallback
     results.yieldAcrossPcall = yieldAcrossPcall
-    -- A broken xpcall must not change check results, so test it first.
     local traceable = false
     pcall(function()
         local co = coroutine.create(function()
@@ -1743,7 +1732,6 @@ local function check(name, fn, options)
         error("Lumen internal error: check() called outside a section", 0)
     end
     options = options or {}
-    -- Crashes are always reported, even when the suite is turned off.
     if not options.always then
         if not currentEnabled then return end
     end
@@ -1812,7 +1800,6 @@ local function check(name, fn, options)
         status = "missing"
         message = "API not found: " .. tostring(value.name)
     elseif type(value) == "table" and value.__lumen_skip then
-        -- Every check is scored, so one that cannot be completed is not passed.
         message = tostring(value.reason)
         local absent = find(message, "unavailable", 1, true) or find(message, "not available", 1, true)
         status = absent and "missing" or "fail"
@@ -1890,12 +1877,9 @@ local function check(name, fn, options)
         end
     end
 
-    -- A pause costs a whole frame, so quick checks share one. A slow check is
-    -- followed by a pause at once, which keeps the client responsive.
     if config.delayBetweenTests and config.delayBetweenTests > 0 then
         PAUSE.checks = PAUSE.checks + 1
         if PAUSE.checks >= 10 or wallNow() - PAUSE.at >= 0.05 then
-            -- Hosts without task.wait run without the delay instead of crashing.
             pcall(taskLib.wait, config.delayBetweenTests)
             PAUSE.checks, PAUSE.at = 0, wallNow()
         end
@@ -2234,8 +2218,6 @@ function Reporting.readEnvironment()
         env.executorGlobals = injected
     end
 
-    -- enableGcTests=false turns off everything that walks the heap: getgc/getreg can crash
-    -- weak clients, so the environment summary must not call them either.
     if config.enableGcTests ~= false then
         local getgc = resolveApi("getgc")
         if type(getgc) == "function" then
@@ -2310,17 +2292,12 @@ function Reporting.readEnvironment()
     return env
 end
 
--- Engine operations and the most each may cost, as a multiple of plain built-ins
--- timed in the same run, so a slow PC or a busy game does not matter. A real client
--- runs these natively. An environment logger answers them with its own code.
 Reporting.ENGINE_COST_LIMITS = {
     ["Vector2.new"] = 1.2, ["Vector3:Dot/Cross"] = 0.45, ["CFrame.new"] = 2,
     ["CFrame:Inverse"] = 2.2, ["Color3.new"] = 1.6, ["Instance.new Part"] = 120,
     ["Instance:Clone"] = 230, ["Workspace:Raycast"] = 100,
 }
 
--- Labels what ran the suite: "executor", "env logger", or "unknown" when the run
--- does not settle it. The label is not a check and never changes the score.
 function Reporting.labelEnvironment()
     local name = lower(tostring(results.environment and results.environment.executor or ""))
     for _, word in ipairs({ "envlog", "logger", "envdump" }) do
@@ -2443,10 +2420,6 @@ function Reporting.scoredCounts()
     return out
 end
 
--- Only link checks that test one API: broad
--- ones ("Enum is available") and experimental
--- ones ("benchmark: loadstring unavailable" is left out of the
--- list) do not belong here.
 local API_LIST = {
     { name = "appendfile", context = "Executor", required = true, tests = { "appendfile appends to an existing file", "writefile rejects dangerous extensions and appendfile/loadfile handle data and arguments" } },
     { name = "Axes", context = "Roblox client/Studio", required = true, tests = { "Axes and Faces datatypes work" } },
@@ -2891,10 +2864,6 @@ function Reporting.buildApiList()
             end
         end
 
-        -- Test results count for more than the guessed context: an API
-        -- that exists and passes every linked check is PASS even when
-        -- the guess (identifyexecutor name, _VERSION) could not decide.
-        -- A context known to be inactive (NOT_ACTIVE) still wins.
         if contextStatus == "NOT_ACTIVE" then
             entry.status = "UNAVAILABLE_CONTEXT"
             inventory.counts.unavailableContext = inventory.counts.unavailableContext + 1
@@ -2947,10 +2916,6 @@ end
 
 function Reporting.capPerfectScore(overall, inventory)
     local definitions = Lumen.validateDefinitions()
-    -- An API is complete when every check linked to it ran and
-    -- passed. The 7 kinds of cases are counted separately: only a
-    -- few checks report evidence() cases, so requiring all of them for
-    -- every API made a perfect score impossible.
     local allApisPass = inventory and inventory.total > 0
         and inventory.counts.pass == inventory.total
         and inventory.integrity and inventory.integrity.valid == true
@@ -3028,7 +2993,6 @@ function Reporting.encodeJson(value)
         escaped = gsub(escaped, "[%z\1-\31]", function(c)
             return fmt("\\u%04x", byte(c))
         end)
-        -- Binary data is not valid UTF-8, which JSON requires, so escape its bytes.
         if type(utf8) ~= "table" or not utf8.len(escaped) then
             escaped = gsub(escaped, "[\128-\255]", function(c)
                 return fmt("\\u%04x", byte(c))
@@ -3288,8 +3252,6 @@ function ScoreApi.scoreExecutorName()
     return sub(name, 1, 64)
 end
 
--- Failure text is uploaded and can be seen by others, so personal values are
--- removed before it leaves this machine.
 function ScoreApi.cleanErrorText(value, limit)
     if type(value) ~= "string" or limit <= 0 then return nil end
     local text = sub(value, 1, 8000)
@@ -3297,12 +3259,10 @@ function ScoreApi.cleanErrorText(value, limit)
     text = gsub(text, "([\\/]+[Uu]sers[\\/]+)[^\\/:\"'\n]+", "%1<user>")
     text = gsub(text, "(/home/)[^/:\"'\n]+", "%1<user>")
     text = gsub(text, "%d+%.%d+%.%d+%.%d+", "<ip>")
-    -- GUIDs, hashes and hardware IDs
     text = gsub(text, "[%x%-]+", function(run)
         if #run >= 32 then return "<id>" end
     end)
     text = sub(match(text, "^%s*(.-)%s*$"), 1, limit)
-    -- Binary data, or a character cut in half, is not safe to put in a request.
     if type(utf8) == "table" and not utf8.len(text) then
         text = gsub(text, "[\128-\255]", "?")
     end
@@ -3312,7 +3272,6 @@ end
 
 function ScoreApi.buildScoreDetails()
     local tests, categories, seen = {}, {}, {}
-    -- Shared allowance that keeps the request under the API's 512 KB body limit.
     local budget = 160000
     for _, test in ipairs(results.tests) do
         do
@@ -3384,8 +3343,6 @@ end
 
 ScoreApi.TIMEOUT = 20
 
--- Runs the request on its own thread, so one that never answers cannot stop the
--- run from finishing. A request that blocks without yielding cannot be timed out.
 function ScoreApi.sendWithTimeout(requestFn, options)
     local outcome = { done = false }
     local thread = coroutine.create(function()
@@ -3443,9 +3400,6 @@ function ScoreApi.sendUpload(path)
     return decoded or {}, responseBody, nil
 end
 
--- The page a result gets, worked out from the result itself. Some environments send
--- the upload but never hand back the reply that holds the link. The score API works
--- out the same key in linkKey (score-api/src/index.js), so change both together.
 function ScoreApi.expectedUrl(kind)
     local parts = { ScoreApi.scoreExecutorName(), Lumen.version, tostring(results.scores.overall.scoreOutOf100) }
     for _, test in ipairs((ScoreApi.buildScoreDetails())) do
@@ -3530,7 +3484,6 @@ function Reporting.printSummary()
     printFn("[Lumen] FINAL SUMMARY")
     printFn("[Lumen] Standard: LumenUNC")
     printFn("[Lumen] Environment: " .. results.environmentLabel)
-    -- Shows what takes the time when an environment ends the run early.
     if results.suiteTimes and #results.suiteTimes > 0 then
         local total, counted = wallNow() - results.startedAt, 0
         local times = {}
@@ -4171,9 +4124,6 @@ function Reporting.finish()
     local okLabel, label = pcall(Reporting.labelEnvironment)
     results.environmentLabel = okLabel and label or "unknown"
 
-    -- Print, then upload, then save: an environment that stops the script early must
-    -- not cost the user the score, and one that limits web requests by time is asked
-    -- before the slow report files are built. An unanswered upload ends by itself.
     local okPrint, printErr = pcall(Reporting.printSummary)
     if not okPrint then
         printFn("[Lumen] Summary could not be printed: " .. tostring(printErr))
@@ -4192,8 +4142,6 @@ function Reporting.finish()
             results.scoreShare = ScoreApi.createUnlistedShare()
         end
 
-        -- The share link is the one thing a user needs after a run, so it is copied
-        -- while it is known.
         local link
         if results.scoreSubmission and results.scoreSubmission.ok then
             link = results.scoreSubmission.scoreUrl
@@ -4473,8 +4421,6 @@ suiteRunners.suiteEnvironment = function()
         local okSet, setErr = pcall(setthreadidentity, targetIdentity)
         expect(okSet, "setthreadidentity(" .. tostring(targetIdentity) .. ") failed: " .. tostring(setErr))
         expectEq(getthreadidentity(), targetIdentity, "identity after setthreadidentity")
-        -- Rejecting a non-number is not documented anywhere (some executors raise, some convert it,
-        -- some ignore it). The thread identity only has to stay readable.
         local okStr = pcall(setthreadidentity, "Lumen")
         expectType(getthreadidentity(), "number",
             "identity after setthreadidentity with a non-number argument (call "
@@ -5290,8 +5236,6 @@ local function collectBaseScripts(includeModules)
             for _, d in ipairs(desc) do addScript(d) end
         end
     end
-    -- Build the list without holes: ipairs stops at the first nil, so a missing
-    -- getrunningscripts used to skip getloadedmodules/getscripts/getinstances too.
     local getters = {}
     local function addGetter(name)
         local getter = resolveApi(name)
@@ -5492,8 +5436,6 @@ suiteRunners.suiteExecutorClosures = function()
     check("getupvalue/setupvalue read and write upvalues", function()
         local getupvalue = need("getupvalue")
         local setupvalue = need("setupvalue")
-        -- Assigned after declaration: Luau folds never-reassigned constant locals
-        -- away, which would leave the closure with no upvalue to read.
         local captured
         captured = 5
         local function reader() return captured end
@@ -6024,8 +5966,6 @@ suiteRunners.suiteExecutorScripts = function()
         local okBlankClosure, blankClosure = pcall(getscriptclosure, blankScript)
         local closureType = blankClosure == nil and "nil" or type(blankClosure)
         local closureRuntimeType = blankClosure == nil and "nil" or typeof(blankClosure)
-        -- What a script with no bytecode produces depends on the executor: nil and a clean
-        -- error are both fine. Only returning a function is wrong.
         expect(not (okBlankClosure and blankClosure ~= nil),
             fmt("getscriptclosure returned a value for a confirmed script without bytecode; "
                 .. "expected nil or an error (callOk=%s, resultType=%s/%s)", tostring(okBlankClosure),
@@ -6064,8 +6004,6 @@ suiteRunners.suiteExecutorScripts = function()
             skip("could not create a fresh LocalScript for the no-bytecode case")
         end
         trackInstance(blankScript)
-        -- Executors differ on a script with no bytecode: nil, an empty string, or a clean error
-        -- all mean "nothing to return". Returning actual bytecode would be wrong.
         local okBlankBytecode, blankBytecode = pcall(getscriptbytecode, blankScript)
         expect(not (okBlankBytecode and blankBytecode ~= nil and blankBytecode ~= ""),
             "getscriptbytecode returned bytecode for a script that has none (expected nil, empty, or an error)")
@@ -6102,9 +6040,6 @@ suiteRunners.suiteExecutorScripts = function()
         end
         local scripts = collectBaseScripts(true)
         expect(#scripts > 0, "no script instances were found")
-        -- Decompiled source often does not compile again (decompilers
-        -- leave placeholders, odd code or cut-off functions), so that is
-        -- reported but not required. It has to be a string with real source.
         local function hasRealSource(text)
             local stripped = text:gsub("%-%-%[(=*)%[.-%]%1%]", ""):gsub("%-%-[^\n]*", "")
             return stripped:find("%S") ~= nil
@@ -6147,7 +6082,6 @@ suiteRunners.suiteExecutorScripts = function()
         expectType(saveinstance, "function", "saveinstance")
         local gameObj = getGame()
         local count = #gameObj:GetDescendants()
-        -- Saving a very large place can take minutes, so it is not tried there.
         if count > 60000 then
             return fmt("present; not saved because this place has %d instances", count)
         end
@@ -6189,7 +6123,6 @@ suiteRunners.suiteExecutorScripts = function()
         created[path] = true
         local contents = readfile(path)
         expectEq(sub(contents, 1, 7), "<roblox", "start of the saved file")
-        -- Binary files are compressed, so only XML can be searched for the folder.
         if sub(contents, 1, 8) ~= "<roblox!" then
             expect(find(contents, folder.Name, 1, true) ~= nil, "a folder in Workspace is missing from the saved file")
         end
@@ -6233,11 +6166,9 @@ suiteRunners.suiteExecutorScripts = function()
                 problems[#problems + 1] = fmt("%s with %s: %s", entry[1], source, tostring(result))
             end
         end
-        -- Either asset can be taken down, so one that loads is enough.
         for _, id in ipairs({ "10804731440", "189738710" }) do
             if not objects then try("asset " .. id, "rbxassetid://" .. id) end
         end
-        -- Both can be unreachable, so also try a model file written here.
         local writefile, getcustomasset = resolveApi("writefile"), resolveApi("getcustomasset")
         if not objects and type(writefile) == "function" and type(getcustomasset) == "function" then
             local path = uniqueName("lumen_model") .. ".rbxmx"
@@ -6894,8 +6825,6 @@ suiteRunners.suiteExecutorEncoding = function()
         local bytes2 = generatebytes(32)
         expectType(bytes1, "string", "generatebytes result")
 
-        -- UNC: generatebytes returns a base64 string encoding `size` random bytes.
-        -- Only fall back to a raw 32-byte string when the value is not base64.
         local decode = resolveApi("base64decode")
         local rawLength = #bytes1
         local decodedLength = -1
@@ -7033,7 +6962,6 @@ suiteRunners.suiteExecutorEncoding = function()
         if type(hmac) ~= "function" then
             skip("crypt.hmac not available")
         end
-        -- Reference: base64(HMAC-SHA256(key="secret_key", data="MYRIAD")).
         local referenceB64 = "FaDPiTSLlbxRP5rKvomt0dzwl7zhszc46/QFPsZRGWY="
         local ok, mac = pcall(hmac, "secret_key", "MYRIAD", "sha256")
         expect(ok, "crypt.hmac errored: " .. tostring(mac))
@@ -7070,7 +6998,6 @@ suiteRunners.suiteExecutorConsole = function()
         local rconsoleinfo = resolveApi("rconsoleinfo")
         local rconsolewarn = resolveApi("rconsolewarn")
         local rconsoleerr = resolveApi("rconsoleerr")
-        -- With no console output function at all, the check is missing, not passed.
         if type(rconsoleinfo) ~= "function" and type(rconsolewarn) ~= "function"
             and type(rconsoleerr) ~= "function" then
             missing("rconsoleinfo/rconsolewarn/rconsoleerr")
@@ -7195,7 +7122,6 @@ suiteRunners.suiteExecutorDrawing = function()
         local Drawing = need("Drawing")
         local line = Drawing.new("Line")
         trackDrawing(line)
-        -- UNC documents Destroy(); Remove is an executor alias, not part of the standard.
         local okDestroy, errDestroy = pcall(function() line:Destroy() end)
         expect(okDestroy, "Drawing:Destroy failed: " .. tostring(errDestroy))
 
@@ -7370,7 +7296,6 @@ suiteRunners.suiteExecutorMisc = function()
         pcall(setfpscap, original)
         expect(ok, "setfpscap(60) failed: " .. tostring(err))
         expectType(after, "number", "getfpscap() after setfpscap")
-        -- getfpscap is not part of UNC or sUNC, so reading back the exact value is optional.
         if config.strictDetection then
             expectNear(after, 60, 0.5, "getfpscap() after setfpscap(60)")
         end
@@ -7644,8 +7569,6 @@ suiteRunners.suiteUILibrarySources = function()
         return transports
     end
 
-    -- Four downloads run at a time in the background, so the suite takes about as
-    -- long as the slowest few. Each check waits for its own library only.
     local PARALLEL_DOWNLOADS = 4
     local MAX_FAILED_RETRIES = 2
     local timeout = config.librarySourceTimeout
@@ -7687,9 +7610,6 @@ suiteRunners.suiteUILibrarySources = function()
         local problems = tostring(job.transport) .. ": "
             .. (job.done and describe(job.value) or "no response")
 
-        -- One dropped request says nothing about the client, so a failed download is
-        -- tried once more. Two failed retries in a row mean that the connection is down
-        -- or the environment allows no more downloads, and asking again only wastes both.
         if failedRetries < MAX_FAILED_RETRIES then
             taskLib.wait(1)
             local transport = transports[2] or transports[1]
@@ -7933,7 +7853,6 @@ suiteRunners.suiteTampering = function()
         local gameObj = getGame()
         local module = InstanceLib.new("ModuleScript")
         module.Name = uniqueName("__Lumen_require")
-        -- Clients cannot compile Source, so fall back to a module the game shipped.
         local function viaPlayerModule()
             pcall(function() module:Destroy() end)
             local pm = getPlayerModule()
@@ -9071,8 +8990,6 @@ suiteRunners.suiteEnums = function()
                 expectType(item.Name, "string", label .. ".Name")
                 expectType(item.Value, "number", label .. ".Value")
                 expectEq(item.EnumType, enum, label .. ".EnumType")
-                -- tostring(enum) drops the "Enum." prefix on a real client, while
-                -- tostring(item) keeps it, so the item's full label is built here.
                 expectEq(tostring(item), "Enum." .. enumName .. "." .. item.Name, label .. " tostring")
                 expect(rawequal(enum[item.Name], item), label .. ": Enum[Name] did not return the same item")
                 local okName, byName = pcall(enum.FromName, enum, item.Name)
@@ -9589,7 +9506,6 @@ suiteRunners.runBenchmark = function(name, fn, budget, samples, opsPerCall)
     if clockResNs <= 0 or clockResNs >= 1e6 then
         skip(fmt("timer resolution is too coarse for reliable benchmarks (%.0f ns)", clockResNs))
     end
-    -- 100 timer ticks: below this a sample mostly measures the timer itself.
     local minSampleBudget = (clockResNs * 100) / 1e9
 
     local function calibrate(target, maxBatch)
@@ -9597,9 +9513,6 @@ suiteRunners.runBenchmark = function(name, fn, budget, samples, opsPerCall)
         local batch = 1
         local estimate = 0
         maxBatch = maxBatch or 5000
-        -- A small calibration batch can land inside one clock tick, where the
-        -- time per call means nothing. Grow the batch until the
-        -- sample covers enough ticks to be useful.
         local minCalibrationSpan = max(clockResNs * 200 / 1e9, 1e-6)
         for _ = 1, 10 do
             local t0 = cpuNow()
@@ -9636,10 +9549,6 @@ suiteRunners.runBenchmark = function(name, fn, budget, samples, opsPerCall)
         end
         local elapsed = cpuNow() - start
         if iterations < 1 or elapsed <= 0 then return nil end
-        -- sampleBudget is a goal, not a rule. measure only
-        -- returns below it when the iteration cap was reached, and that sample is
-        -- complete: rejecting it turned a slightly wrong estimate into a
-        -- failed benchmark, so identical runs gave different results.
         if elapsed < sampleBudget and elapsed < minSampleBudget then return nil end
         return { elapsed = elapsed, iterations = iterations, per = elapsed / iterations }
     end
@@ -9650,12 +9559,7 @@ suiteRunners.runBenchmark = function(name, fn, budget, samples, opsPerCall)
     local maxBaselineIterations = 200000
     local batchTarget, targetEstimate = calibrate(fn, maxTargetIterations)
     local batchBase, baseEstimate = calibrate(emptyCall, maxBaselineIterations)
-    -- A sample only counts once it reaches sampleBudget, so the budget has to
-    -- stay below what the iteration caps can actually reach; capping it at the
-    -- estimated maximum makes every sample land short and return nil.
     local sampleHeadroom = 0.8
-    -- benchmarkBudget drives the sample target; 0.25 is only an upper limit
-    -- for direct callers so a mistyped value cannot stall a run.
     local sampleBudget = min(budget, 0.25,
         targetEstimate * maxTargetIterations * sampleHeadroom,
         baseEstimate * maxBaselineIterations * sampleHeadroom)
@@ -9702,10 +9606,6 @@ suiteRunners.runBenchmark = function(name, fn, budget, samples, opsPerCall)
     else
         local net = grossNs - baseNs
 
-        -- The smallest cost this sample can show. The clock is off by up to one
-        -- tick over the whole sample, so per operation it is clockResNs/iterations,
-        -- not clockResNs: comparing a per-op cost against whole ticks discards every
-        -- measurement faster than two ticks, which on a fast clock is all of them.
         local quantNs = clockResNs / max(median.iterations, 1)
         floorNs = math.max(baseNs * 0.10, quantNs * 4)
         belowFloor = net <= floorNs
@@ -10352,9 +10252,6 @@ suiteRunners.suiteDetection = function()
     end)
 
     check("global tables have no proxy chain", function()
-        -- A logger usually puts extra tables between the script's
-        -- globals and the real ones. Follow the __index chain (through locked
-        -- metatables when getrawmetatable is available) and count the hops.
         local getraw = resolve("getrawmetatable")
         local function metatableOf(value)
             if type(getraw) == "function" then
@@ -10384,8 +10281,6 @@ suiteRunners.suiteDetection = function()
                     depth = depth + 1
                 end
                 if depth > deepest then deepest = depth end
-                -- script env -> executor env -> engine globals is normal (depth 2);
-                -- extra proxy tables push this higher.
                 expect(depth < 4, "global table has a deep __index proxy chain (depth " .. tostring(depth) .. ")")
             end
         end
@@ -10625,8 +10520,6 @@ suiteRunners.suiteEnvironmentLoggers = function()
             if okRaw then originalMt = rawMt end
         end
         local hadGlobals = resolve("Instance") ~= nil
-        -- The spy below only proves the test works; the real sign of a logger is
-        -- a hook that was already on the environment.
         local preexisting
         if type(originalMt) == "table" then
             local existingNewindex = rawget(originalMt, "__newindex")
@@ -10685,9 +10578,6 @@ suiteRunners.suiteEnvironmentLoggers = function()
     end)
 
     check("sensitive functions are not secretly wrapped", function()
-        -- Executor natives are C closures. A logger that wraps them normally does
-        -- so with a plain Lua closure, which debug.info reports with a chunk name
-        -- instead of [C]. One that counts as both C and Lua is fake.
         local suspects = { "getgenv", "getgc", "hookfunction", "loadstring", "request" }
         local checked, wrapped, contradictory = 0, {}, {}
         for _, name in ipairs(suspects) do
@@ -10770,7 +10660,6 @@ suiteRunners.suiteEnvironmentLoggers = function()
             pcall(hookmetamethod, gameObj, "__namecall", original)
         end
         expect(ok, "namecall test failed: " .. tostring(err))
-        -- While hooked, getnamecallmethod() must report the method actually called.
         if invoked > 0 then
             local sawGetService = false
             for _, method in ipairs(observed) do
@@ -10780,7 +10669,6 @@ suiteRunners.suiteEnvironmentLoggers = function()
                 "getnamecallmethod() never reported GetService inside the hook (first seen: "
                     .. tostring(observed[1]) .. ")")
         end
-        -- After restoring, the hook must no longer fire.
         local before = invoked
         pcall(function() gameObj:GetService("Workspace") end)
         local leftover = invoked ~= before
@@ -10801,8 +10689,6 @@ suiteRunners.suiteEnvironmentLoggers = function()
         end
         local getgc = resolve("getgc")
         if type(getgc) ~= "function" then skip("getgc unavailable") end
-        -- Build the list without nil holes (ipairs stops at the first nil) and
-        -- tolerate game.HttpGet being absent or erroring on lookup.
         local targets = {}
         local function addTarget(candidate)
             if type(candidate) == "function" then targets[#targets + 1] = candidate end
@@ -11041,7 +10927,6 @@ suiteRunners.suiteSunc = function()
         end)
         local ok1, yielded = coroutine.resume(co)
         if coroutine.status(co) == "suspended" then
-            -- sUNC-style wrappers carry a yield across the C boundary.
             expect(ok1, "newcclosure coroutine first resume failed: " .. tostring(yielded))
             expectEq(yielded, 11, "newcclosure yielded value")
             local ok2, final = coroutine.resume(co, 21)
@@ -11049,7 +10934,6 @@ suiteRunners.suiteSunc = function()
             expectEq(final, 42, "newcclosure resumed return value")
             return "the wrapper can yield (like sUNC)"
         end
-        -- UNC: "Attempting to yield inside a C closure will throw an error."
         expect(not ok1, "newcclosure neither yielded nor raised; the wrapper swallowed the yield")
         expectEq(coroutine.status(co), "dead", "coroutine status after a refused yield")
         return "yielding in the wrapper errors (like UNC)"
@@ -11088,8 +10972,6 @@ suiteRunners.suiteSunc = function()
             skip("could not create a fresh LocalScript for the no-bytecode case")
         end
         trackInstance(blankScript)
-        -- sUNC types the result as string | nil, so hashing empty bytecode into a
-        -- valid SHA-384 digest is fine; so are nil, an empty string and an error.
         local okBlankHash, blankHash = pcall(getscripthash, blankScript)
         local blankIsDigest = okBlankHash and type(blankHash) == "string"
             and #blankHash == 96 and match(blankHash, "^[%x]+$") ~= nil
@@ -11122,7 +11004,6 @@ suiteRunners.suiteSunc = function()
         end
         for _, scriptTarget in ipairs(scriptTargets) do
             local ok, hash = pcall(getscripthash, scriptTarget)
-            -- "" means this script has no bytecode yet; try the next one.
             if ok and hash ~= nil and not (type(hash) == "string" and hash == "") then
                 expect(type(hash) == "string" and #hash == 96,
                     "getscripthash must return a 96-character SHA-384 digest")
@@ -11300,8 +11181,6 @@ suiteRunners.suiteSunc = function()
         expect(typeof(container) == "Instance" or type(container) == "userdata",
             "gethui did not return an Instance-like value")
         if typeof(container) == "Instance" then
-            -- A hidden UI container has to accept a ScreenGui; ClassName/Parent
-            -- are always readable, so they prove nothing.
             local InstanceLib = resolve("Instance")
             if type(InstanceLib) == "table" and type(InstanceLib.new) == "function" then
                 local okGui, gui = pcall(InstanceLib.new, "ScreenGui")
@@ -11361,8 +11240,6 @@ suiteRunners.suiteSunc = function()
 
         local okHidden, hiddenValue, hiddenFlag = pcall(gethidden, part, "DefinesCapabilities")
         if not okHidden and string.find(string.lower(tostring(hiddenValue)), "not a valid member", 1, true) then
-            -- DefinesCapabilities only exists in some client builds; without it there is no
-            -- hidden property to verify, and the Name test above has already run.
             skip("DefinesCapabilities does not exist in this client build, so hidden properties cannot be tested: "
                 .. tostring(hiddenValue))
         end
@@ -11371,8 +11248,6 @@ suiteRunners.suiteSunc = function()
         expectEq(hiddenFlag, true, "DefinesCapabilities hidden flag")
         local okHiddenSet, hiddenSetResult = pcall(sethidden, part, "DefinesCapabilities", not hiddenValue)
         if not okHiddenSet then
-            -- sethiddenproperty documents hidden-property writes, not writes to a
-            -- read-only hidden property; some clients refuse this one.
             skip("sethiddenproperty refused the read-only DefinesCapabilities property: "
                 .. tostring(hiddenSetResult))
         end
@@ -11992,8 +11867,6 @@ suiteRunners.suiteSunc = function()
         if not okList or type(running) ~= "table" or #running == 0 then
             skip("no running script available for getsenv")
         end
-        -- nil is a valid answer for a script in another Luau state, such as an Actor's,
-        -- so use the first script that has an environment here.
         local target, env1, lastError
         for _, candidate in ipairs(running) do
             local okEnv, env = pcall(getsenv, candidate)
@@ -12229,8 +12102,6 @@ suiteRunners.suiteSunc = function()
         local function filtergcNegZeroFn()
             return -0, "3"
         end
-        -- Whether a number is stored as a constant depends on the optimization level
-        -- the executor compiles with, so ask before searching for it.
         local getconstantsFn = resolve("debug.getconstants") or resolve("getconstants")
         local function storesConstant(fn, matches)
             if type(getconstantsFn) ~= "function" then return false end
@@ -12632,7 +12503,6 @@ suiteRunners.suiteSunc = function()
             if okScripts and type(scripts) == "table" and #scripts > 0 then
                 local okClosure, gameClosure = pcall(getscriptclosureFn, scripts[1])
                 if okClosure and type(gameClosure) == "function" then
-                    -- sUNC counts closures made by getscriptclosure as executor closures.
                     expectEq(isexecutorclosure(gameClosure), true,
                         "isexecutorclosure(getscriptclosure result)")
                 end
@@ -12802,7 +12672,6 @@ suiteRunners.suiteSunc = function()
 
     check("request reports Content-Length matching the body and decodes JSON", function()
         local request = need("request")
-        -- The reply to the first network check is used again, which saves a request.
         local response = suiteRunners.testReply
             or suiteRunners.sendRequestWithRetry(request, { Url = config.networkTestUrl, Method = "GET" })
         expectType(response, "table", "request result")
@@ -12811,7 +12680,6 @@ suiteRunners.suiteSunc = function()
         expectType(response.Body, "string", "request Body")
         local reportedLength = response.Headers["Content-Length"] or response.Headers["content-length"]
         local encoding = response.Headers["Content-Encoding"] or response.Headers["content-encoding"]
-        -- For a compressed response the header gives the compressed size.
         if reportedLength ~= nil and (encoding == nil or encoding == "identity") then
             expectEq(tonumber(reportedLength), #response.Body, "Content-Length vs body length")
         end
@@ -12912,7 +12780,6 @@ suiteRunners.suiteSunc = function()
         if localPlayer then
             local idled = getconnections(localPlayer.Idled)
             expectType(idled, "table", "getconnections(Player.Idled)")
-            -- Game scripts may listen too, so only connections made in C are judged.
             for _, wrapper in ipairs(idled) do
                 if wrapper.LuaConnection == false then
                     expectEq(wrapper.Function, nil, "C connection Function")
@@ -12927,7 +12794,6 @@ suiteRunners.suiteSunc = function()
             if backpack then
                 local foreignWrappers = getconnections(backpack.ChildAdded)
                 expectType(foreignWrappers, "table", "getconnections(Backpack.ChildAdded)")
-                -- Not every game has a CoreScript listening here.
                 for _, wrapper in ipairs(foreignWrappers) do
                     if wrapper.ForeignState == true then
                         expectEq(wrapper.Function, nil, "foreign connection Function")
@@ -12943,7 +12809,6 @@ suiteRunners.suiteSunc = function()
         local onceWrappers = getconnections(onceEvent.Event)
         local onceWrapper = type(onceWrappers) == "table" and onceWrappers[1]
         expect(onceWrapper ~= nil and onceWrapper ~= false, ":Once connection missing from getconnections")
-        -- Read these while the connection is live; firing it disconnects it.
         expectEq(onceWrapper.LuaConnection, true, ":Once LuaConnection")
         expectEq(onceWrapper.ForeignState, false, ":Once ForeignState")
         onceEvent:Fire()
@@ -12970,7 +12835,6 @@ suiteRunners.suiteSunc = function()
         local waiter = waitWrappers[1]
         expectEq(waiter.LuaConnection, true, ":Wait LuaConnection")
         expectEq(waiter.ForeignState, false, ":Wait ForeignState")
-        -- :Wait has no callback, so an executor may report none.
         expect(waiter.Function == nil or type(waiter.Function) == "function",
             ":Wait Function must be nil or a function, got " .. type(waiter.Function))
         expectEq(type(waiter.Thread), "thread", ":Wait Thread type")
@@ -12978,7 +12842,6 @@ suiteRunners.suiteSunc = function()
             expectEq(waiter.Thread, waitingThread, ":Wait Thread identity")
         end
         waiter:Disable()
-        -- Disable stops events. What a direct waiter:Fire() does here is not defined.
         waitEvent:Fire()
         taskLib.wait()
         expect(not waitReturned, ":Wait resumed while disabled")
@@ -13297,8 +13160,6 @@ suiteRunners.suiteSunc = function()
         deferCheckCleanup(function()
             pcall(setthreadidentity, originalIdentity)
         end)
-        -- CoreGui is off limits to ordinary scripts and open to identity 8. Reading a
-        -- saved reference to game needs no permission, so that would prove nothing.
         local function readCoreGui(identity)
             setthreadidentity(identity)
             local ok, name = pcall(function() return gameObj:GetService("CoreGui").Name end)
@@ -13378,8 +13239,6 @@ suiteRunners.suiteSunc = function()
             local ok, bytecode = pcall(getscriptbytecode, scriptObj)
             if ok and type(bytecode) == "string" and #bytecode > 0 then
                 local marker = string.byte(bytecode, 1)
-                -- The first byte is the bytecode version. Luau supports 3 and up and
-                -- adds versions often; text or compressed data starts at 32 or above.
                 expect(marker ~= nil and marker >= 3 and marker < 32,
                     "getscriptbytecode first byte out of range: " .. tostring(marker))
                 return fmt("%s -> header byte %d (%d bytes)", scriptObj.ClassName, marker, #bytecode)
@@ -13459,8 +13318,6 @@ suiteRunners.suiteSunc = function()
             deferCheckCleanup(function()
                 pcall(function() genvTable[keyName] = nil end)
             end)
-            -- Chunks must see getgenv(). The reverse is not required: sUNC lets a
-            -- thread keep its own global writes to itself.
             genvTable[keyName] = placeholder
             local envChunk = compile("return " .. keyName)
             expect(type(envChunk) == "function", "loadstring environment chunk failed to compile")
@@ -13655,7 +13512,6 @@ suiteRunners.suiteSunc = function()
             "Drawing Line accepted a function Thickness value")
         local okHi, hiResult = pcall(isrenderobj, "Hi")
         expect(not (okHi and hiResult == true), "isrenderobj returned true for a string")
-        -- isrenderobj takes any value; returning false and raising an error are both fine.
         local okZero, zeroResult = pcall(isrenderobj, -0)
         expect(not (okZero and zeroResult == true), "isrenderobj returned true for -0")
         local gameObj = getGame()
@@ -13670,8 +13526,6 @@ suiteRunners.suiteSunc = function()
             pcall(function() circle:Remove() end)
         end)
         expectEq(isrenderobj(line), true, "isrenderobj for a live Line before clear")
-        -- sUNC documents __OBJECT_EXISTS as the sign that an object was cleared. It
-        -- does not say what isrenderobj returns for one.
         local function exists(object)
             local ok, value = pcall(function() return object.__OBJECT_EXISTS end)
             return ok and value == true
@@ -13818,11 +13672,8 @@ suiteRunners.suiteDebugLibrary = function()
 
             local i = 1
             while true do
-                -- level 1 is pcall's C frame; probe() is level 2.
                 local ok, name, value = pcall(lib.getlocal, 2, i)
                 if not ok or name == nil then break end
-                -- Track both locals independently: getlocal may enumerate slots
-                -- in either order, so the last match must not overwrite the other.
                 if name == "localA" and value == 42 then
                     seenA = true
                     foundSlot = foundSlot or i
@@ -13977,9 +13828,6 @@ suiteRunners.suiteDebugLibrary = function()
                         if type(sets) ~= "function" then
                             return slot
                         end
-                        -- A register holding an equal string is not necessarily the live local
-                        -- (it can be a copy or a temporary), so keep trying matching slots until
-                        -- one actually drives the local.
                         local okSet, setErr = pcall(sets, level, index, "Lumen-stack-mutated")
                         local changed = slot == "Lumen-stack-mutated"
                         local ok2, val2 = pcall(gets, level, index)
@@ -14649,7 +14497,6 @@ suiteRunners.benchmarkFnsSource = [[
         return function() ws:Raycast(origin, direction, params) end
     end
 
-    -- BENCHMARKS registry (moved here to avoid main chunk register limit)
     local BENCHMARKS = {
         { name = "empty call", run = function() return benchmarks.empty_call end },
         { name = "Vector2.new", require = { "Vector2" }, run = function() return benchmarks.Vector2_new end },
@@ -14695,8 +14542,6 @@ suiteRunners.getBenchmarkData = function()
     return suiteRunners.benchmarkFns, suiteRunners.benchmarks
 end
 
--- Benchmarks are scored, and one busy moment on the PC can spoil a measurement.
--- Measures up to five times and keeps the steadiest usable result.
 suiteRunners.runBenchmarkSteady = function(...)
     local best, last, problem
     for _ = 1, 5 do
@@ -14875,7 +14720,6 @@ suiteRunners.suiteBenchmarks = function()
         local a = Vector3Lib and Vector3Lib.new(1, 2, 3)
         if not a then skip("Vector3 not available") end
         local fnUnderTest = function() local _ = a.X + a.Y end
-        -- Three attempts: a pause between the two runs says nothing about the client.
         local drift
         for _ = 1, 3 do
             local first = suiteRunners.runBenchmarkSteady("stability test", fnUnderTest, config.benchmarkBudget, config.benchmarkSamples)
@@ -14901,7 +14745,6 @@ suiteRunners.suiteBenchmarks = function()
             end
         end
         expect(#results.benchmarks > 0, "no benchmark results were recorded")
-        -- One noisy benchmark is a busy PC. Many mean the client cannot time code.
         local allowed = floor(#results.benchmarks * 0.1)
         expect(#noisy <= allowed, fmt("%d of %d benchmarks had >50%% sample spread after retries (limit %d): %s",
             #noisy, #results.benchmarks, allowed, concat(noisy, ", ")))
@@ -14923,15 +14766,9 @@ suiteRunners.suiteBenchmarks = function()
             if lo <= 0 then return math.huge end
             return hi / lo
         end
-        -- Both constructors allocate the same shape, so they should cost the same.
-        -- Arithmetic does not: Vector3 is a native VM value in current clients and
-        -- Vector2 is still a userdata, so Vector2 really does cost several times
-        -- more for identical source. A wrapped datatype shows up as the native side
-        -- losing that advantage, never as the ratio itself.
         local ctor = ratio(v2n.nsPerOp, v3n.nsPerOp)
         expect(ctor <= 8,
             fmt("Vector2.new and Vector3.new diverged %.1fx; one constructor is likely wrapped", ctor))
-        -- Memory cleanup can land on one of the two, so a bad ratio is measured again.
         local v2Ns, v3Ns = v2.nsPerOp, v3.nsPerOp
         local Vector2Lib, Vector3Lib = resolve("Vector2"), resolve("Vector3")
         for _ = 1, 4 do
@@ -15608,7 +15445,6 @@ Lumen.api = {
 suiteRunners.suiteExtendedClosures = function()
     section("Extended Closures", "extended")
 
-    -- Two inner functions, so a hook on the first must leave the second alone.
     local function hookablePair()
         local function outer()
             return function() return "first" end, function() return "second" end
@@ -15618,7 +15454,6 @@ suiteRunners.suiteExtendedClosures = function()
         return outer, proto
     end
 
-    -- Hooks a C function through the oth library and records what the hook saw.
     local function runThreadedHook()
         local newcclosure = need("newcclosure")
         local hook, unhook = need("oth.hook"), need("oth.unhook")
@@ -15862,7 +15697,6 @@ end
 suiteRunners.suiteExtendedThreads = function()
     section("Extended Threads", "extended")
 
-    -- Runs code on a new Actor and returns the attributes it set.
     local function runOnNewActor(code, ...)
         local runonactor = need("runonactor")
         local actor = trackInstance(need("Instance").new("Actor"))
@@ -15873,7 +15707,6 @@ suiteRunners.suiteExtendedThreads = function()
         return actor:GetAttributes()
     end
 
-    -- A live thread that belongs to one of the game's own LocalScripts, if any.
     local function findScriptThread(getscriptthread)
         local candidates = {}
         local player = safeGet(getService("Players"), "LocalPlayer", nil)
@@ -16068,7 +15901,6 @@ end
 suiteRunners.suiteExtendedSignals = function()
     section("Extended Signals", "extended")
 
-    -- Signals may be delivered on a later frame.
     local function settle()
         taskLib.wait()
         taskLib.wait()
@@ -16217,7 +16049,6 @@ end
 suiteRunners.suiteExtendedInstancesFiles = function()
     section("Extended Instances & Files", "extended")
 
-    -- A folder that is deleted when the check ends, and a path inside it.
     local function tempFolderPath(fileName)
         local folder = uniqueName("LumenExt")
         need("makefolder")(folder)
@@ -16454,9 +16285,6 @@ end
 suiteRunners.suiteExecutorSecurity = function()
     section("Executor Security", "extended")
 
-    -- Tells whether scripts can reach an engine function. It is called with no
-    -- arguments, and only functions that need one are listed, so the engine
-    -- refuses the call and nothing is bought, sent or opened.
     local function reachesEngine(serviceName, method)
         local gameObj = getGame()
         local finished, message = false, ""
@@ -16552,10 +16380,8 @@ suiteRunners.suiteExecutorSecurity = function()
         for _, attempt in ipairs(attempts) do
             local ok, body, status = pcall(attempt[2])
             local text = type(body) == "string" and body or ""
-            -- The reply names the account only when the login was sent.
             local leaked = ok and find(text, "\"displayName\"", 1, true) ~= nil
             expect(not leaked, attempt[1] .. " sent your Roblox login with the request")
-            -- Without the login Roblox refuses with 401, which some clients raise as an error.
             if status == 401 or find(text, "%f[%d]401%f[%D]") or find(lower(text), "unauthorized", 1, true) then
                 answered = true
             end
@@ -16633,7 +16459,6 @@ Lumen.suites = {
     { name = "Benchmarks", run = suiteRunners.suiteBenchmarks },
 }
 
--- Private snapshot: editing Lumen.suites cannot change the standard.
 ConfigMgr.suites = {}
 for index, suite in ipairs(Lumen.suites) do
     ConfigMgr.suites[index] = { name = suite.name, run = suite.run }
@@ -16642,10 +16467,7 @@ end
 local RUN_ACTIVE = nil
 
 function Lumen.run(options)
-    -- Two concurrent runs share results, counts and CHECK_LOG, so a second
-    -- entry duplicates every check and can nil another check's cleanup list.
     local currentThread = coroutine.running()
-    -- Includes a nested call on the same thread, which would reset shared results.
     if RUN_ACTIVE
         and coroutine.status(RUN_ACTIVE) ~= "dead" then
         error("Lumen: a run is already in progress; wait for it to finish before starting another", 0)
@@ -16677,9 +16499,6 @@ function Lumen.run(options)
     end
 
     ConfigMgr.applyStandard(config)
-    -- One xpcall covers the whole run so state is restored even if setup or a
-    -- suite throws: config goes back to the persistent table, RUN_ACTIVE clears,
-    -- and the Roblox error capture connection is released.
     RUN_ACTIVE = currentThread
     local finished
     local captureStopped = false
