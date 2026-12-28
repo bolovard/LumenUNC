@@ -1,182 +1,16 @@
 --[[
     Lumen v1.12.6
-    Executor environment surface probe for executor APIs, Luau, the DataModel,
-    Roblox datatypes and enums, integrity surfaces, and environment loggers,
-    hooks, and proxies.
 
     SPDX-License-Identifier: GPL-3.0-only
     Copyright (C) 2026 Lumen project.
     License notice: see LUMEN_SOURCE_LICENSE.txt.
     Full license: https://www.gnu.org/licenses/gpl-3.0.html
-
-    Reports: Lumen_report.json, Lumen_report.txt, and Lumen_crashlog.txt.
-
-    1.12.6 scoring
-    --------------
-    - All 556 checks are scored: benchmarks, UI library downloads and every debug
-      library check included.
-    - There is no skip result. A check that cannot be completed is reported as
-      failed, or as missing when the function or service it needs is absent.
-    - Benchmarks and library downloads are retried before they count as failed.
-    - Scores are not directly comparable with v1.12.5.
-
-    1.12.6 added checks
-    -------------------
-    - 58 checks (LUMEN-T0452..T0509) in five new suites: Extended Closures (18),
-      Extended Threads (12), Extended Signals (8), Extended Instances & Files (14)
-      and Executor Security (6). The security checks never buy, send or open
-      anything.
-    - saveinstance (LUMEN-T0298) saves the place instead of only being looked up.
-
-    1.12.6 check corrections
-    ------------------------
-    Found with the first full run on a real client.
-    - Failed on a correct executor: request Content-Length, decompile, filtergc
-      (two checks), identity limits, bytecode header, connection Thread,
-      getscriptclosure classification, getrenv, getsenv, loadstring environment
-      and isrenderobj. Each now follows the sUNC documentation or Luau source.
-    - cache.invalidate is judged by cache.iscached and a new reference, not getreg.
-    - require falls back to PlayerModule when the client cannot compile Source.
-    - getobjects also tries the executor's own function and a local model file.
-    - Lumen_report.json escapes binary data, so it is always valid JSON.
-
-    1.12.5 added checks
-    -------------------
-    - 50 behavioural checks (LUMEN-T0402..T0451) in three new suites:
-      Runtime Semantics (20), Instance Behaviour (20) and Datatype Math (10).
-      Each compares a live result against an independently computed value.
-
-    1.12.5 runtime fixes
-    --------------------
-    - Lumen.run(options) and Lumen.setConfig validate types and ranges the same
-      way LumenConfig does.
-    - A missing task.wait no longer aborts the run at the first check.
-    - A failed report step now warns instead of silently returning nil.
-    - A nested Lumen.run on the same thread is rejected.
-    - printConfigOnly set through setConfig is honoured.
-    - getConfig returns copies of nested tables.
-    - The stability benchmark no longer writes a global named _.
-    - The report is saved and temporary files are removed before anything is
-      uploaded, and an upload that never answers is abandoned after 20 seconds.
-
-    1.12.4 check corrections
-    ------------------------
-    - ConfigMgr.applyConfigTable accepts maxTests and textReportPath, which both
-      default to nil and were silently dropped. categories, tiers, and maxTests
-      no longer need exact camelCase spelling.
-    - tiers = {} or all-false now runs zero tiers instead of silently enabling
-      all three; normalizeTiers keeps explicit false values.
-    - Removed the unused strict, enableSecurityTests, and enableInteractiveDialogs
-      config keys from DEFAULTS, CONFIG_ALIASES, the header example, and the
-      configurator.
-    - benchmarkBudget and benchmarkSamples are honoured: runBenchmark no longer
-      caps every sample at 2 ms or floors the sample count at 3.
-    - The local assert wrapper is declared after EVIDENCE_STATE, so raw assert()
-      calls record evidence instead of reading an undeclared global.
-    - debug.getlocal / setlocal probes use level 2 (probe(), not pcall's C frame)
-      and track localA/localB independently, so reverse slot order no longer
-      overwrites the observed name.
-    - debug.getconstant restoration checks the string return value instead of the
-      untouched numeric second return.
-    - BackgroundTransparency, IsDescendantOf, and IsAncestorOf assertions are no
-      longer wrapped in pcall, where failures were discarded and the check passed.
-    - The Drawing Line is registered with trackDrawing, so a failed assertion
-      cannot leak the render object.
-    - The debug hook cleanup restores the hook that was installed before the
-      check instead of clearing hooks outright.
-    - enableGcTests = false is now a hard opt-out: Reporting.collectEnvironment
-      and the three Detection / Environment Loggers / sUNC checks no longer call
-      getgc or filtergc.
-    - Lumen.run restores the persistent config, clears RUN_ACTIVE, and releases
-      the Roblox error capture connection when setup or a suite throws.
-    - The 100/100 gate is reachable: saveinstance, queue_on_teleport,
-      rconsoleinput, and cleardrawcache assert presence instead of always
-      skipping, and the gate no longer requires all 7 case-evidence dimensions
-      on all 177 manifest APIs (that metric is still reported separately).
-    - Removed benchmark assertions that could never fail because an identical
-      skip() guard ran first: timer resolution and run-to-run stability now fail
-      through live assertions, and the noise check asserts results exist before
-      its skip guard.
-    - The Luau interpolation probe uses `value={7}` (Luau does not interpolate
-      `${7}`), so the interpolation note is reachable.
-    - collectBaseScripts builds its getter list without nil holes, so a missing
-      getrunningscripts no longer hides getloadedmodules/getscripts/getinstances.
-    - replicatesignal checks the raw error type instead of tostring(error),
-      which was always a string.
-    - Additional check corrections: pairs(game) assertions sit outside the
-      protected iteration pcall; nil getrawmetatable results skip instead of
-      crashing or vacuously passing; loadfile validates invalid syntax even when
-      the marker is not observable; readfile on a missing path must error; empty
-      getscripthash results are treated as no bytecode; enum metadata failures
-      and GetEnumItems errors fail; locked environment metatables use
-      setrawmetatable for the spy; namecall probes fail when the hook never
-      fires; temporary markers register deferred cleanup; rich debug reflection
-      stages assert reachably and guard debug.info, getconstant indices, and
-      setconstant; Studio RunService lookup rejects pcall error strings;
-      DateTime bad-argument notes distinguish unavailable probes; ColorSequence
-      construction is guarded when Color3 or ColorSequenceKeypoint is missing;
-      MemoryStoreService must resolve to an instance.
-
-    1.12.3 check corrections
-    ------------------------
-    - debug library probe no longer passes when a Lua function is reported as [C].
-    - "sensitive API call is not silently wrapped" now flags Lua-closure wrappers.
-    - getgc identity probe no longer skips every target when game.HttpGet is nil.
-    - namecall probe verifies getnamecallmethod() inside the hook.
-    - getrawmetatable probe uses a real __metatable lock and requires the true mt.
-    - marker-chain probe follows the __index chain instead of metatable-of-metatable.
-    - upvalue/stack/local probes avoid Luau constant folding of unreassigned locals.
-    - getfunctionhash, getinstances, GetTagged, gethui and generatebytes assertions
-      no longer pass vacuously.
-    - script hashes follow documented SHA-384 behavior; inactive prototypes are
-      inspected without invocation, and benchmarks cap work and skip async task spawning.
-    - benchmark resolution gate compares the sample budget in seconds against the
-      clock step converted to seconds; the unconverted nanosecond value skipped
-      every benchmark on every client.
-    - benchmark sample budget keeps headroom under the iteration caps so samples
-      reach the budget instead of returning nil for being marginally short.
-    - compareinstances is asserted in both directions, so an implementation that
-      reports every instance pair as identical no longer passes the clone checks.
-    - Enum item labels are built from "Enum." .. type .. "." .. item: a real client's
-      tostring(EnumType) omits the prefix while tostring(EnumItem) keeps it.
-    - Lumen.run rejects a second concurrent run on another thread. Two runs shared the
-      result tables, duplicated every check, and a nil cleanup list crashed one of them.
-    - The rconsole output check reports a missing API instead of passing with no
-      assertions when no console output function exists.
-    - Benchmark sampling no longer discards a complete sample just because it landed
-      below the target budget at the iteration cap, and calibration grows its batch
-      until the sample spans enough clock ticks to measure. The old path skipped
-      benchmark checks on a fast machine and flipped pass/skip between identical runs.
-    - The benchmark timer floor divides clock quantization by the sample's iteration
-      count. It was comparing a per-operation cost against whole clock ticks, which
-      discarded every measurement faster than two ticks (~0.4-0.8 us on a fast clock).
-    - The sibling-datatype benchmark no longer requires Vector3 arithmetic to cost the
-      same as Vector2. Vector3 is a native VM value in current clients and Vector2 is
-      still a userdata, so the check now flags only a wrapped native type.
-
-    LumenUNC standard
-    -----------------
-    Every run uses the same checks, suites, timing and endpoints. An executor or
-    environment logger that cannot complete it has a compatibility problem.
-    Every check counts towards the score, and no check can be skipped.
-    Only output and sharing options can be set in getgenv().LumenConfig:
-    outputPath, saveToDevice, saveTextReport, textReportPath, enableCrashLog,
-    crashLogPath, submitScore, shareResult, copyShareLink, printConfigOnly,
-    printIndividualResults, printSubtests, printDetails, printDiagnostics,
-    printTimings, printCensus. Anything else is ignored.
 ]]
 
 local Lumen = {}
 Lumen.name = "Lumen"
 Lumen.version = "1.12.6"
 Lumen.build = "2026-12-25"
-
- 
- 
- 
- 
- 
- 
 
 if type(typeof) ~= "function" then
     typeof = function(value)
@@ -187,9 +21,9 @@ end
 
 local warnFn = warn or print
 
-local EnvGate = {}
+local RobloxCheck = {}
 
-function EnvGate.isRobloxEnvironment(opts)
+function RobloxCheck.isRobloxEnvironment(opts)
     local okGame, g = pcall(function() return game end)
     if okGame and g ~= nil then
         local okClass, className = pcall(function() return g.ClassName end)
@@ -219,34 +53,24 @@ function EnvGate.isRobloxEnvironment(opts)
     return false
 end
 
-function EnvGate.requireRobloxOrExplain(opts)
+function RobloxCheck.requireRobloxOrExplain(opts)
     opts = opts or {}
-    if EnvGate.isRobloxEnvironment({ shallow = opts.shallow }) then
+    if RobloxCheck.isRobloxEnvironment({ shallow = opts.shallow }) then
         if opts.shallow then
-            pcall(warnFn, "Lumen: shallow environment gate passed (env logger detected) — deep validation will report partial surfaces")
+            pcall(warnFn, "Lumen: this looks like an env logger, so some functions may be missing")
         end
         return true
     end
     local msg = table.concat({
         "Lumen: this does not look like a Roblox environment.",
-        "  Expected a Roblox DataModel (`game`) in Roblox Luau / executor context.",
-        "  You are likely running plain Lua 5.1/5.4 or a non-Roblox Luau host.",
-        "  Run Lumen inside a Roblox client via an executor, Studio plugin context,",
-        "  or an environment logger so `game`, `Instance`, and executor APIs are available.",
+        "  Lumen needs Roblox Luau with a real `game`.",
+        "  This is probably plain Lua or Luau outside of Roblox.",
+        "  Run it in a Roblox client with an executor, in a Studio plugin,",
+        "  or in an environment logger, so `game`, `Instance` and executor functions exist.",
     }, "\n")
     error(msg, 0)
 end
 
-
- 
- 
- 
- 
- 
- 
- 
- 
- 
 local BOOT_READERS = {
     game = function() return game end,
     workspace = function() return workspace end,
@@ -288,10 +112,6 @@ for name, read in pairs(BOOT_READERS) do
     BOOT_VALUES[name] = read()
 end
 
- 
- 
- 
-
 local _G = _G
 local type, tostring, tonumber = type, tostring, tonumber
 local pairs, ipairs, next, select = pairs, ipairs, next, select
@@ -327,22 +147,14 @@ if type(taskLib) ~= "table" then
     }
 end
 
- 
- 
- 
-
- 
- 
- 
- 
-local AMBIENT = {}
+local SCRIPT_GLOBALS = {}
 do
     local function take(name, value)
         if value ~= nil then
-            AMBIENT[name] = value
+            SCRIPT_GLOBALS[name] = value
         end
     end
-     
+
     pcall(function() take("game", game) end)
     pcall(function() take("workspace", workspace) end)
     pcall(function() take("Workspace", Workspace) end)
@@ -370,7 +182,7 @@ do
     pcall(function() take("RaycastParams", RaycastParams) end)
     pcall(function() take("PathWaypoint", PathWaypoint) end)
     pcall(function() take("PhysicalProperties", PhysicalProperties) end)
-     
+
     pcall(function() take("getgenv", getgenv) end)
     pcall(function() take("getrenv", getrenv) end)
     pcall(function() take("getreg", getreg) end)
@@ -384,7 +196,7 @@ do
     pcall(function() take("identifyexecutor", identifyexecutor) end)
     pcall(function() take("getexecutorname", getexecutorname) end)
     pcall(function() take("getexecutor", getexecutor) end)
-     
+
     pcall(function() take("writefile", writefile) end)
     pcall(function() take("readfile", readfile) end)
     pcall(function() take("isfile", isfile) end)
@@ -398,7 +210,7 @@ do
     pcall(function() take("loadfile", loadfile) end)
     pcall(function() take("dofile", dofile) end)
     pcall(function() take("getcustomasset", getcustomasset) end)
-     
+
     pcall(function() take("hookfunction", hookfunction) end)
     pcall(function() take("hookmetamethod", hookmetamethod) end)
     pcall(function() take("newcclosure", newcclosure) end)
@@ -407,7 +219,7 @@ do
     pcall(function() take("islclosure", islclosure) end)
     pcall(function() take("checkcaller", checkcaller) end)
     pcall(function() take("isexecutorclosure", isexecutorclosure) end)
-     
+
     pcall(function() take("setclipboard", setclipboard) end)
     pcall(function() take("toclipboard", toclipboard) end)
     pcall(function() take("set_clipboard", set_clipboard) end)
@@ -454,8 +266,7 @@ do
 end
 
 local function getExecutorEnv()
-     
-    local gFn = AMBIENT.getgenv or rawget(_G, "getgenv")
+    local gFn = SCRIPT_GLOBALS.getgenv or rawget(_G, "getgenv")
     if type(gFn) == "function" then
         local ok, env = pcall(gFn)
         if ok and type(env) == "table" then return env end
@@ -466,11 +277,10 @@ end
 local function resolve(path)
     if type(path) ~= "string" then return nil end
 
-     
     if not find(path, "%.") then
-        local ambient = AMBIENT[path]
+        local ambient = SCRIPT_GLOBALS[path]
         if ambient ~= nil then return ambient end
-         
+
         if BOOT_VALUES and BOOT_VALUES[path] ~= nil then
             return BOOT_VALUES[path]
         end
@@ -482,20 +292,20 @@ local function resolve(path)
     end
     addRoot(getExecutorEnv())
     pcall(function()
-        local gf = AMBIENT.getfenv or rawget(_G, "getfenv")
+        local gf = SCRIPT_GLOBALS.getfenv or rawget(_G, "getfenv")
         if type(gf) == "function" then
             local okF, fenv = pcall(gf, 1)
             if okF then addRoot(fenv) end
         end
     end)
     addRoot(_G)
-    addRoot(AMBIENT)
+    addRoot(SCRIPT_GLOBALS)
     pcall(function()
-        addRoot(AMBIENT.Xeno or rawget(_G, "Xeno"))
-        addRoot(AMBIENT.syn or rawget(_G, "syn"))
-        addRoot(AMBIENT.fluxus or rawget(_G, "fluxus"))
-        addRoot(AMBIENT.Krnl or rawget(_G, "Krnl"))
-        addRoot(AMBIENT.shared or rawget(_G, "shared"))
+        addRoot(SCRIPT_GLOBALS.Xeno or rawget(_G, "Xeno"))
+        addRoot(SCRIPT_GLOBALS.syn or rawget(_G, "syn"))
+        addRoot(SCRIPT_GLOBALS.fluxus or rawget(_G, "fluxus"))
+        addRoot(SCRIPT_GLOBALS.Krnl or rawget(_G, "Krnl"))
+        addRoot(SCRIPT_GLOBALS.shared or rawget(_G, "shared"))
     end)
 
     local seen = {}
@@ -635,8 +445,6 @@ local ALIASES = {
     makereadonly = { "make_readonly" },
     ["debug.getcallstack"] = { "getcallstack" },
     ["debug.isvalidlevel"] = { "isvalidlevel" },
-     
-     
     writefile = { "savefile", "write_file", "syn.write_file", "syn.writefile", "filesystem.writefile" },
     savefile = { "writefile", "write_file", "syn.write_file", "syn.writefile", "filesystem.writefile" },
 }
@@ -669,12 +477,11 @@ local function skip(reason)
     error(setmetatable({ reason = reason, __lumen_skip = true }, SKIP_MT), 0)
 end
 
- 
 local section
 
 local function skipSuite(category, flagName)
     section(category, "extended")
-     
+
     if currentCategory and currentEnabled then
         local reason = "disabled via config (" .. flagName .. " = false)"
         local entry = {
@@ -714,15 +521,10 @@ local function has(path)
     return value ~= nil
 end
 
- 
- 
- 
-
 local function fmt(pattern, ...)
     local ok, result = pcall(format, pattern, ...)
     if ok then return result end
-     
-     
+
     local rendered = {}
     for i = 1, select("#", ...) do
         rendered[#rendered + 1] = tostring((select(i, ...)))
@@ -730,15 +532,11 @@ local function fmt(pattern, ...)
     return tostring(pattern) .. " <" .. concat(rendered, ", ") .. ">"
 end
 
- 
 local function hexOf(text)
     if type(text) ~= "string" then return nil end
     return (gsub(text, ".", function(c) return format("%02x", byte(c)) end))
 end
 
- 
- 
- 
 local function bytesMatch(actual, expected)
     if type(actual) ~= "string" or type(expected) ~= "string" then return false end
     if #actual == #expected then return actual == expected end
@@ -747,19 +545,18 @@ local function bytesMatch(actual, expected)
     return false
 end
 
- 
 local function hexToBytes(hex)
     if type(hex) ~= "string" or #hex % 2 ~= 0 or find(hex, "%X") ~= nil then return nil end
     return (gsub(hex, "%x%x", function(pair) return char(tonumber(pair, 16)) end))
 end
 
-local EVIDENCE_STATE = { active = nil, testId = nil, sequence = 0, dimensions = {
+local CHECK_LOG = { active = nil, testId = nil, sequence = 0, dimensions = {
     validInputs = true, invalidInputs = true, boundaryValues = true,
     returnTypes = true, errorBehavior = true, repeatedCalls = true,
     stateRestoration = true,
 } }
 
-EVIDENCE_STATE.value = function(value)
+CHECK_LOG.value = function(value)
     local valueType = type(value)
     local runtimeType = valueType
     pcall(function() runtimeType = typeof(value) end)
@@ -785,51 +582,51 @@ EVIDENCE_STATE.value = function(value)
     return { type = valueType, runtimeType = tostring(runtimeType), preview = preview }
 end
 
-EVIDENCE_STATE.append = function(record)
-    if type(EVIDENCE_STATE.active) ~= "table" then return nil end
-    EVIDENCE_STATE.sequence = EVIDENCE_STATE.sequence + 1
-    record.id = tostring(EVIDENCE_STATE.testId or "LUMEN-UNKNOWN") .. ":E" .. tostring(EVIDENCE_STATE.sequence)
-    EVIDENCE_STATE.active[#EVIDENCE_STATE.active + 1] = record
+CHECK_LOG.append = function(record)
+    if type(CHECK_LOG.active) ~= "table" then return nil end
+    CHECK_LOG.sequence = CHECK_LOG.sequence + 1
+    record.id = tostring(CHECK_LOG.testId or "LUMEN-UNKNOWN") .. ":E" .. tostring(CHECK_LOG.sequence)
+    CHECK_LOG.active[#CHECK_LOG.active + 1] = record
     return record.id
 end
 
 -- A check that compares thousands of values keeps its first records and every
 -- failure. The rest are only counted: stored, they fill the memory that later
 -- checks have to scan, and make up most of the report.
-EVIDENCE_STATE.LIMIT = 200
-EVIDENCE_STATE.unstored = 0
+CHECK_LOG.LIMIT = 200
+CHECK_LOG.unstored = 0
 
-EVIDENCE_STATE.assertion = function(kind, label, expected, actual, passed, extra)
-    local active = EVIDENCE_STATE.active
-    if passed and type(active) == "table" and #active >= EVIDENCE_STATE.LIMIT then
-        EVIDENCE_STATE.unstored = EVIDENCE_STATE.unstored + 1
+CHECK_LOG.assertion = function(kind, label, expected, actual, passed, extra)
+    local active = CHECK_LOG.active
+    if passed and type(active) == "table" and #active >= CHECK_LOG.LIMIT then
+        CHECK_LOG.unstored = CHECK_LOG.unstored + 1
         return
     end
-    EVIDENCE_STATE.append({
+    CHECK_LOG.append({
         type = "assertion",
         kind = kind,
         label = tostring(label or kind),
-        expected = EVIDENCE_STATE.value(expected),
-        observed = EVIDENCE_STATE.value(actual),
+        expected = CHECK_LOG.value(expected),
+        observed = CHECK_LOG.value(actual),
         passed = passed == true,
         tolerance = extra and extra.tolerance or nil,
     })
 end
 
-EVIDENCE_STATE.case = function(dimension, input, expected, actual, note)
-    if type(EVIDENCE_STATE.active) ~= "table" then
-        error("evidence() must be called from inside an active Lumen check", 2)
+CHECK_LOG.case = function(dimension, input, expected, actual, note)
+    if type(CHECK_LOG.active) ~= "table" then
+        error("evidence() only works inside a running check", 2)
     end
-    if not EVIDENCE_STATE.dimensions[dimension] then
-        error("unknown coverage dimension: " .. tostring(dimension), 2)
+    if not CHECK_LOG.dimensions[dimension] then
+        error("unknown kind of case: " .. tostring(dimension), 2)
     end
     if note == nil or tostring(note) == "" then
-        error("evidence() requires a short note describing the tested case", 2)
+        error("evidence() needs a short note about the case", 2)
     end
-    local observed = EVIDENCE_STATE.value(actual)
+    local observed = CHECK_LOG.value(actual)
     local backedByAssertion = false
-    for index = #EVIDENCE_STATE.active, 1, -1 do
-        local prior = EVIDENCE_STATE.active[index]
+    for index = #CHECK_LOG.active, 1, -1 do
+        local prior = CHECK_LOG.active[index]
         if prior.type == "assertion" and prior.passed == true
             and prior.observed and prior.observed.type == observed.type
             and prior.observed.preview == observed.preview then
@@ -838,37 +635,37 @@ EVIDENCE_STATE.case = function(dimension, input, expected, actual, note)
         end
     end
     if not backedByAssertion then
-        error("evidence() must follow a passing assertion that observed the supplied actual value", 2)
+        error("evidence() must come after a passing comparison of the same value", 2)
     end
-    return EVIDENCE_STATE.append({
+    return CHECK_LOG.append({
         type = "case",
         dimension = dimension,
-        input = EVIDENCE_STATE.value(input),
-        expected = EVIDENCE_STATE.value(expected),
+        input = CHECK_LOG.value(input),
+        expected = CHECK_LOG.value(expected),
         observed = observed,
         passed = true,
         note = sub(tostring(note), 1, 240),
     })
 end
 
--- Defined after EVIDENCE_STATE so the wrapper closes over the real table; a
+-- Defined after CHECK_LOG so the wrapper closes over the real table; a
 -- wrapper declared earlier read an undeclared global and never recorded evidence.
 local assert = function(condition, message)
     local passed = not not condition
-    if type(EVIDENCE_STATE.active) == "table" then
-        EVIDENCE_STATE.assertion("condition", message or "assertion", true, passed, passed)
+    if type(CHECK_LOG.active) == "table" then
+        CHECK_LOG.assertion("condition", message or "assertion", true, passed, passed)
     end
     return builtinAssert(condition, message)
 end
 
 local function expect(condition, message)
-    EVIDENCE_STATE.assertion("condition", message or "condition", true, condition, not not condition)
+    CHECK_LOG.assertion("condition", message or "condition", true, condition, not not condition)
     if not condition then error(message or "expectation failed", 0) end
 end
 
 local function expectEq(actual, expected, label)
     local passed = actual == expected
-    EVIDENCE_STATE.assertion("equal", label or "value", expected, actual, passed)
+    CHECK_LOG.assertion("equal", label or "value", expected, actual, passed)
     if not passed then
         error(fmt("%s: expected %s, got %s", label or "value", tostring(expected), tostring(actual)), 0)
     end
@@ -877,7 +674,7 @@ end
 local function expectNear(actual, expected, epsilon, label)
     epsilon = epsilon or 1e-5
     local passed = type(actual) == "number" and abs(actual - expected) <= epsilon
-    EVIDENCE_STATE.assertion("near", label or "value", expected, actual, passed, { tolerance = epsilon })
+    CHECK_LOG.assertion("near", label or "value", expected, actual, passed, { tolerance = epsilon })
     if not passed then
         error(fmt("%s: expected %.9g (+/- %.9g), got %s", label or "value", expected, epsilon, tostring(actual)), 0)
     end
@@ -886,7 +683,7 @@ end
 local function expectType(value, expected, label)
     local actualType = type(value)
     local passed = actualType == expected
-    EVIDENCE_STATE.assertion("type", label or "value", expected, actualType, passed)
+    CHECK_LOG.assertion("type", label or "value", expected, actualType, passed)
     if not passed then
         error(fmt("%s: expected type %s, got %s", label or "value", expected, actualType), 0)
     end
@@ -895,7 +692,7 @@ end
 local function expectTypeof(value, expected, label)
     local actualType = typeof(value)
     local passed = actualType == expected
-    EVIDENCE_STATE.assertion("typeof", label or "value", expected, actualType, passed)
+    CHECK_LOG.assertion("typeof", label or "value", expected, actualType, passed)
     if not passed then
         error(fmt("%s: expected typeof %s, got %s", label or "value", expected, tostring(actualType)), 0)
     end
@@ -904,7 +701,7 @@ end
 local function expectInstance(value, label)
     local actualType = typeof(value)
     local passed = actualType == "Instance"
-    EVIDENCE_STATE.assertion("instance", label or "value", "Instance", actualType, passed)
+    CHECK_LOG.assertion("instance", label or "value", "Instance", actualType, passed)
     if not passed then
         error(fmt("%s: expected Instance, got %s", label or "value", tostring(actualType)), 0)
     end
@@ -951,7 +748,6 @@ local function cpuNow()
     return value
 end
 
- 
 local uniqueCounter = 0
 local function uniqueName(prefix)
     uniqueCounter = uniqueCounter + 1
@@ -1040,8 +836,6 @@ local function getDebugLib()
     return nil
 end
 
- 
- 
 local cachedInstanceLib = nil
 
 local function isWorkingInstanceLib(lib)
@@ -1116,7 +910,6 @@ local function closureName(fn)
     return nil
 end
 
- 
 local function isCSource(source)
     return source == "[C]" or source == "=[C]"
 end
@@ -1141,10 +934,6 @@ local function isLClosure(fn)
     end
     return false
 end
-
- 
- 
- 
 
 local SCORE_API_URL = "https://lumen-score-api.newtoncero.workers.dev"
 local SCORES_PAGE_URL = "https://lumen-configurator-site.newtoncero.workers.dev/"
@@ -1182,6 +971,7 @@ function ConfigMgr.applyStandard(cfg)
     for key, value in pairs(STANDARD) do cfg[key] = value end
     return cfg
 end
+
 function ConfigMgr.applyConfigTable(cfg, source)
     if type(source) ~= "table" then return cfg end
     for key, value in pairs(source) do
@@ -1200,6 +990,7 @@ function ConfigMgr.applyConfigTable(cfg, source)
     end
     return ConfigMgr.applyStandard(cfg)
 end
+
 function ConfigMgr.readConfig()
     local cfg = {}
     for key, value in pairs(DEFAULTS) do cfg[key] = value end
@@ -1218,12 +1009,9 @@ function ConfigMgr.readConfig()
     end)
     return ConfigMgr.applyStandard(cfg)
 end
+
 local config = ConfigMgr.readConfig()
 Lumen.config = config
-
- 
- 
- 
 
 local STATUS_TAG = { pass = "[PASS]", fail = "[FAIL]", missing = "[MISS]", skip = "[SKIP]" }
 local STATUS_ORDER = { "pass", "fail", "missing", "skip" }
@@ -1248,23 +1036,20 @@ local function deferCheckCleanup(fn)
     insert(activeCheckCleanup, fn)
 end
 
-local function newBucket()
+local function newTally()
     return { pass = 0, fail = 0, missing = 0, skip = 0 }
 end
 
- 
- 
- 
 local yieldAcrossPcall = true
 
-local function probeYieldAcrossPcall()
+local function testYieldAcrossPcall()
     local co = coroutine.create(function()
         local ok = pcall(coroutine.yield, "probe")
         return ok
     end)
     coroutine.resume(co)
     if coroutine.status(co) == "suspended" then
-        coroutine.resume(co, "resumed")  
+        coroutine.resume(co, "resumed")
         return true
     end
     return false
@@ -1311,9 +1096,7 @@ local function runCheck(fn)
         if outcome.done and outcome.ok then return true, outcome.first, outcome.second end
         return false, outcome.error or err, nil, outcome.trace
     end
-     
-     
-     
+
     local deadline = wallNow() + 30
     while coroutine.status(co) ~= "dead" and wallNow() < deadline do
         taskLib.wait(0.01)
@@ -1357,8 +1140,8 @@ local function resetRun()
         scores = nil,
         reportText = "",
     }
-    counts = newBucket()
-    tierCounts = { core = newBucket(), extended = newBucket(), experimental = newBucket() }
+    counts = newTally()
+    tierCounts = { core = newTally(), extended = newTally(), experimental = newTally() }
     categoryStats = {}
     totalTests = 0
     currentCategory = nil
@@ -1366,10 +1149,10 @@ local function resetRun()
     currentEnabled = false
 
     local supported = true
-    pcall(function() supported = probeYieldAcrossPcall() end)
+    pcall(function() supported = testYieldAcrossPcall() end)
     yieldAcrossPcall = supported and not config.forceYieldableFallback
     results.yieldAcrossPcall = yieldAcrossPcall
-    -- A broken xpcall must not change check results, so probe it first.
+    -- A broken xpcall must not change check results, so test it first.
     local traceable = false
     pcall(function()
         local co = coroutine.create(function()
@@ -1388,9 +1171,9 @@ local function resetRun()
         traceable = resumed and result == true
     end)
     results.tracedCalls = traceable
-    EVIDENCE_STATE.active = nil
-    EVIDENCE_STATE.testId = nil
-    EVIDENCE_STATE.sequence = 0
+    CHECK_LOG.active = nil
+    CHECK_LOG.testId = nil
+    CHECK_LOG.sequence = 0
 end
 
 local function closeSection()
@@ -1399,8 +1182,6 @@ local function closeSection()
         if stats then
             local counted = stats.pass + stats.fail + stats.missing + stats.skip
             if counted == 0 then
-                 
-                 
                 categoryStats[currentCategory] = nil
             elseif config.printIndividualResults and config.printDiagnostics then
                 printFn(fmt("  -- %s: %d pass, %d fail, %d missing",
@@ -1417,12 +1198,11 @@ section = function(name, tier)
     if currentCategory then closeSection() end
     currentCategory = name
     currentTier = tier or "core"
-     
-     
+
     currentEnabled = true
     if currentEnabled then
         if not categoryStats[name] then
-            categoryStats[name] = newBucket()
+            categoryStats[name] = newTally()
         end
         categoryStats[name].tier = currentTier
         if config.printIndividualResults then
@@ -1436,13 +1216,10 @@ section = function(name, tier)
     end
 end
 
- 
 local appendCrashLog
 
- 
- 
 local TEST_IDS = { version = 1, registry = {
-    ['API surface: '] = "LUMEN-T0001",
+    ['API functions: '] = "LUMEN-T0001",
     ['BillboardGui and SurfaceGui accept Frame children'] = "LUMEN-T0002",
     ['BindableEvent and BindableFunction work locally'] = "LUMEN-T0003",
     ['BrickColor constructors'] = "LUMEN-T0004",
@@ -1454,33 +1231,33 @@ local TEST_IDS = { version = 1, registry = {
     ['CFrame components and vectors'] = "LUMEN-T0010",
     ['CFrame inverse and multiplication'] = "LUMEN-T0011",
     ['CFrame.new constructors'] = "LUMEN-T0012",
-    ['CollectionService tag lifecycle works'] = "LUMEN-T0013",
+    ['CollectionService adds and removes tags'] = "LUMEN-T0013",
     ['Color3 Lerp and toHSV'] = "LUMEN-T0014",
     ['Color3 constructors and components'] = "LUMEN-T0015",
     ['ColorSequence and Keypoints'] = "LUMEN-T0016",
     ['DataModel is available'] = "LUMEN-T0017",
     ['DateTime construction and methods'] = "LUMEN-T0018",
-    ['DateTime pcall surface is not faked'] = "LUMEN-T0019",
+    ['DateTime errors are not faked'] = "LUMEN-T0019",
     ['Drawing properties reject invalid types'] = "LUMEN-T0020",
-    ['Drawing render-object helpers are consistent'] = "LUMEN-T0021",
-    ['Drawing.Fonts exposes standard font constants'] = "LUMEN-T0022",
+    ['Drawing helper functions agree'] = "LUMEN-T0021",
+    ['Drawing.Fonts has the standard fonts'] = "LUMEN-T0022",
     ['Drawing:Destroy removes the object'] = "LUMEN-T0023",
     ['Drawing.new creates Circle/Square/Image/Quad/Triangle'] = "LUMEN-T0024",
     ['Drawing.new creates a Line'] = "LUMEN-T0025",
     ['Drawing.new creates a Text object'] = "LUMEN-T0026",
-    ['Enum identity: stable item values'] = "LUMEN-T0027",
+    ['Enum items keep the same values'] = "LUMEN-T0027",
     ['Enum is available'] = "LUMEN-T0028",
     ['Enum iteration and GetEnumItems'] = "LUMEN-T0029",
     ['Enum lookups reject unknown names and values'] = "LUMEN-T0030",
-    ['Enum round-trip: every item of every enum'] = "LUMEN-T0031",
+    ['every item of every enum can be looked up'] = "LUMEN-T0031",
     ['Enum:GetEnums returns all enum types'] = "LUMEN-T0032",
     ['Font construction'] = "LUMEN-T0033",
-    ['GUI control property round-trips'] = "LUMEN-T0034",
+    ['GUI properties keep their values'] = "LUMEN-T0034",
     ['GUI hierarchy ScreenGui → Frame → TextLabel parents correctly'] = "LUMEN-T0035",
     ['GetChildren / GetDescendants ordering and counts'] = "LUMEN-T0036",
     ['HttpService JSON helpers work without network'] = "LUMEN-T0037",
-    ['Instance lifecycle and documented signals work'] = "LUMEN-T0038",
-    ['Instance metatable cannot be spoofed'] = "LUMEN-T0039",
+    ['creating, moving and removing Instances fires signals'] = "LUMEN-T0038",
+    ['Instance metatable cannot be faked'] = "LUMEN-T0039",
     ['Instance properties reflect changes'] = "LUMEN-T0040",
     ['Instance.new creates all basic types'] = "LUMEN-T0041",
     ['Instance:Clone produces an identical copy'] = "LUMEN-T0042",
@@ -1488,7 +1265,7 @@ local TEST_IDS = { version = 1, registry = {
     ['Instance:FindFirstChild and :WaitForChild'] = "LUMEN-T0044",
     ['Instance:GetChildren/GetDescendants'] = "LUMEN-T0045",
     ['Instance:IsA matches the inheritance chain'] = "LUMEN-T0046",
-    ['Lighting properties are accessible'] = "LUMEN-T0047",
+    ['Lighting properties can be read'] = "LUMEN-T0047",
     ['Luau syntax features execute'] = "LUMEN-T0048",
     ['NumberRange constructors'] = "LUMEN-T0049",
     ['NumberSequence and Keypoints'] = "LUMEN-T0050",
@@ -1498,13 +1275,13 @@ local TEST_IDS = { version = 1, registry = {
     ['Ray construction and properties'] = "LUMEN-T0054",
     ['Rect construction and properties'] = "LUMEN-T0055",
     ['Region3 construction and properties'] = "LUMEN-T0056",
-    ['ReplicatedStorage and ServerStorage are accessible'] = "LUMEN-T0057",
+    ['ReplicatedStorage and ServerStorage can be reached'] = "LUMEN-T0057",
     ['RunService events fire'] = "LUMEN-T0058",
-    ['RunService identity and frame events are accessible'] = "LUMEN-T0059",
+    ['RunService knows the client and fires frame events'] = "LUMEN-T0059",
     ['StarterGui / PlayerGui style containers accept ScreenGui'] = "LUMEN-T0060",
     ['Studio-only services are not exposed to a client'] = "LUMEN-T0061",
     ['TweenInfo construction'] = "LUMEN-T0062",
-    ['TweenService reads easing metadata'] = "LUMEN-T0063",
+    ['TweenInfo keeps its settings and tweens play'] = "LUMEN-T0063",
     ['UDim and UDim2 constructors'] = "LUMEN-T0064",
     ['UI layout objects parent under Frame'] = "LUMEN-T0065",
     ['getsenv reads an active script environment'] = "LUMEN-T0066",
@@ -1522,142 +1299,142 @@ local TEST_IDS = { version = 1, registry = {
     ['Workspace:GetPartBoundsInBox finds a known part'] = "LUMEN-T0078",
     ['Workspace:GetPartBoundsInRadius finds a known part'] = "LUMEN-T0079",
     ['Workspace:Raycast hits a known part'] = "LUMEN-T0080",
-    ['Workspace:Raycast honours Exclude filters and misses'] = "LUMEN-T0081",
+    ['Workspace:Raycast respects Exclude filters and misses'] = "LUMEN-T0081",
     ['Workspace:Spherecast hits a known part'] = "LUMEN-T0082",
-    ['all available enums expose round-trippable items'] = "LUMEN-T0083",
+    ['enum items match their name and value'] = "LUMEN-T0083",
     ['appendfile appends to an existing file'] = "LUMEN-T0084",
-    ['base64 round-trips binary and multi-byte data'] = "LUMEN-T0085",
-    ['base64decode matches RFC 4648 vectors'] = "LUMEN-T0086",
-    ['base64encode matches RFC 4648 vectors'] = "LUMEN-T0087",
+    ['base64 handles binary and multi-byte data'] = "LUMEN-T0085",
+    ['base64decode matches the RFC 4648 examples'] = "LUMEN-T0086",
+    ['base64encode matches the RFC 4648 examples'] = "LUMEN-T0087",
     ['benchmark: '] = "LUMEN-T0088",
     ['benchmark: loadstring unavailable'] = "LUMEN-T0089",
-    ['benchmark: noise across all results'] = "LUMEN-T0090",
+    ['benchmark: results are not too noisy'] = "LUMEN-T0090",
     ['benchmark: pure-Luau control loop'] = "LUMEN-T0091",
     ['benchmark: results are stable run to run'] = "LUMEN-T0092",
-    ['benchmark: sibling datatypes cost the same order of magnitude'] = "LUMEN-T0093",
-    ['benchmark: timer resolution is adequate'] = "LUMEN-T0094",
+    ['benchmark: Vector2 and Vector3 speeds are close'] = "LUMEN-T0093",
+    ['benchmark: timer is precise enough'] = "LUMEN-T0094",
     ['benchmarks enabled'] = "LUMEN-T0095",
     ['bit32 bit operations'] = "LUMEN-T0096",
-    ['boot-time print/warn/error globals remain stable'] = "LUMEN-T0097",
+    ['print, warn and error were not replaced'] = "LUMEN-T0097",
     ['buffer fill/fromstring/tostring'] = "LUMEN-T0098",
-    ['buffer read/write round-trip'] = "LUMEN-T0099",
-    ['cache identity APIs round-trip'] = "LUMEN-T0100",
-    ['cached global references are stable'] = "LUMEN-T0101",
+    ['buffer read and write'] = "LUMEN-T0099",
+    ['cache functions work together'] = "LUMEN-T0100",
+    ['globals saved at the start did not change'] = "LUMEN-T0101",
     ['checkcaller is true on the executor thread'] = "LUMEN-T0102",
-    ['cloned or wrapped functions remain distinguishable from originals'] = "LUMEN-T0103",
-    ['clonefunction creates an independent callable'] = "LUMEN-T0104",
-    ['cloneref and compareinstances preserve identity semantics'] = "LUMEN-T0105",
+    ['cloned and wrapped functions differ from the original'] = "LUMEN-T0103",
+    ['clonefunction creates a separate function'] = "LUMEN-T0104",
+    ['compareinstances matches a cloneref to its original'] = "LUMEN-T0105",
     ['cloneref and compareinstances share instance state'] = "LUMEN-T0106",
-    ['common client service methods are callable'] = "LUMEN-T0107",
-    ['connection Fire invokes the callback'] = "LUMEN-T0108",
+    ['common client service methods can be called'] = "LUMEN-T0107",
+    ['connection Fire calls the function'] = "LUMEN-T0108",
     ['core datatypes are available'] = "LUMEN-T0109",
     ['coroutine create/resume/yield'] = "LUMEN-T0110",
-    ['coroutine environment remains isolated'] = "LUMEN-T0111",
+    ['coroutine environment stays separate'] = "LUMEN-T0111",
     ['coroutine yield/resume passes values and reports status'] = "LUMEN-T0112",
     ['coroutine.isyieldable inside a coroutine'] = "LUMEN-T0113",
     ['coroutine.isyieldable reflects the running thread'] = "LUMEN-T0114",
     ['coroutine.running returns the main thread or a coroutine'] = "LUMEN-T0115",
-    ['coroutine.wrap propagates values'] = "LUMEN-T0116",
+    ['coroutine.wrap passes values'] = "LUMEN-T0116",
     ['crypt.base64encode/decode agree with base64encode/decode'] = "LUMEN-T0117",
     ['crypt.encrypt output depends on key'] = "LUMEN-T0118",
-    ['crypt.encrypt/crypt.decrypt round-trip'] = "LUMEN-T0119",
-    ['crypt.generatebytes produces fresh output of the requested size'] = "LUMEN-T0120",
-    ['crypt.generatekey returns distinct non-empty keys'] = "LUMEN-T0121",
-    ['crypt.hash is deterministic and input-sensitive'] = "LUMEN-T0122",
-    ['crypt.hash matches known-answer vectors'] = "LUMEN-T0123",
-    ['curated enum coverage'] = "LUMEN-T0124",
-    ['debug library is a populated table'] = "LUMEN-T0125",
+    ['crypt.decrypt undoes crypt.encrypt'] = "LUMEN-T0119",
+    ['crypt.generatebytes returns new bytes of the right size'] = "LUMEN-T0120",
+    ['crypt.generatekey returns a different key each time'] = "LUMEN-T0121",
+    ['crypt.hash is repeatable and changes with the input'] = "LUMEN-T0122",
+    ['crypt.hash matches known hashes'] = "LUMEN-T0123",
+    ['common enums have their items'] = "LUMEN-T0124",
+    ['debug library has its functions'] = "LUMEN-T0125",
     ['debug library is not replaced by a logging proxy'] = "LUMEN-T0126",
-    ['debug library members are stable across repeated access'] = "LUMEN-T0127",
+    ['debug library functions stay the same'] = "LUMEN-T0127",
     ['debug profile and memory category calls'] = "LUMEN-T0128",
-    ['debug traceback and source remain available'] = "LUMEN-T0129",
-    ['debug.getconstant / setconstant / getconstants round-trip'] = "LUMEN-T0130",
+    ['debug traceback and source still work'] = "LUMEN-T0129",
+    ['debug.getconstant / setconstant / getconstants'] = "LUMEN-T0130",
     ['debug.getfenv / setfenv control a function environment'] = "LUMEN-T0131",
-    ['debug.getlocal / setlocal inspect call-frame locals'] = "LUMEN-T0132",
-    ['debug.getmetatable / setmetatable operate on tables'] = "LUMEN-T0133",
-    ['debug.getproto / getprotos inspect nested closures'] = "LUMEN-T0134",
+    ['debug.getlocal / setlocal read and write locals'] = "LUMEN-T0132",
+    ['debug.getmetatable / setmetatable work on tables'] = "LUMEN-T0133",
+    ['debug.getproto / getprotos find inner functions'] = "LUMEN-T0134",
     ['debug.getregistry returns a table'] = "LUMEN-T0135",
-    ['debug.getstack / setstack read and write frame slots'] = "LUMEN-T0136",
-    ['debug.getupvalue / setupvalue / getupvalues round-trip'] = "LUMEN-T0137",
+    ['debug.getstack / setstack read and write the stack'] = "LUMEN-T0136",
+    ['debug.getupvalue / setupvalue / getupvalues'] = "LUMEN-T0137",
     ['debug.getuservalue / setuservalue on userdata'] = "LUMEN-T0138",
-    ['debug.info / debug.getinfo report function metadata'] = "LUMEN-T0139",
+    ['debug.info / debug.getinfo describe a function'] = "LUMEN-T0139",
     ['debug.info reports correct line numbers'] = "LUMEN-T0140",
     ['debug.info reports source and line'] = "LUMEN-T0141",
-    ['debug.info source distinguishes C and Lua'] = "LUMEN-T0142",
+    ['debug.info source tells C and Lua apart'] = "LUMEN-T0142",
     ['debug.profilebegin / profileend and memory categories'] = "LUMEN-T0143",
     ['debug.traceback contains a stack trace'] = "LUMEN-T0145",
-    ['debug.traceback produces a usable stack string'] = "LUMEN-T0146",
+    ['debug.traceback returns a usable stack trace'] = "LUMEN-T0146",
     ['decompile returns source for a script'] = "LUMEN-T0147",
     ['delfile removes a file'] = "LUMEN-T0148",
-    ['documented Axes and Faces datatypes work'] = "LUMEN-T0149",
-    ['documented DataModel services are discoverable'] = "LUMEN-T0150",
-    ['documented container and value classes instantiate'] = "LUMEN-T0151",
-    ['documented datatype families are constructible'] = "LUMEN-T0152",
-    ['documented service property and method census'] = "LUMEN-T0153",
+    ['Axes and Faces datatypes work'] = "LUMEN-T0149",
+    ['Roblox services can be found'] = "LUMEN-T0150",
+    ['container and value classes can be created'] = "LUMEN-T0151",
+    ['other datatypes can be created'] = "LUMEN-T0152",
+    ['service properties and methods can be read'] = "LUMEN-T0153",
     ['dofile executes a file immediately'] = "LUMEN-T0154",
-    ['engine closures remain distinguishable from Lua closures'] = "LUMEN-T0155",
-    ['environment marker does not leak through pcall'] = "LUMEN-T0156",
-    ['environment marker survives a round-trip through pcall and coroutine'] = "LUMEN-T0157",
-    ['error and stack trace fingerprints are consistent'] = "LUMEN-T0158",
+    ['engine and Lua functions can be told apart'] = "LUMEN-T0155",
+    ['environment is the same inside pcall'] = "LUMEN-T0156",
+    ['environment changes survive pcall and coroutines'] = "LUMEN-T0157",
+    ['errors and stack traces look real'] = "LUMEN-T0158",
     ['error levels and stack information'] = "LUMEN-T0159",
-    ['errors inside coroutines are captured by resume'] = "LUMEN-T0160",
-    ['executor and game globals are numerically distinguishable'] = "LUMEN-T0161",
-    ['executor environment is isolated from the game'] = "LUMEN-T0162",
+    ['coroutine.resume catches errors'] = "LUMEN-T0160",
+    ['executor and game have different globals'] = "LUMEN-T0161",
+    ['executor environment is separate from the game'] = "LUMEN-T0162",
     ['executor environment is not a proxy of _G'] = "LUMEN-T0163",
-    ['expanded Instance class census (client-constructible)'] = "LUMEN-T0164",
-    ['filtergc accepts structured function filter options'] = "LUMEN-T0165",
-    ['filtergc returns filtered collections'] = "LUMEN-T0166",
+    ['Instance classes can be created on the client'] = "LUMEN-T0164",
+    ['filtergc accepts function filters'] = "LUMEN-T0165",
+    ['filtergc returns filtered results'] = "LUMEN-T0166",
     ['fireclickdetector fires MouseClick'] = "LUMEN-T0167",
-    ['fireclickdetector is callable when ClickDetector exists'] = "LUMEN-T0168",
+    ['fireclickdetector runs on a ClickDetector'] = "LUMEN-T0168",
     ['fireproximityprompt fires Triggered'] = "LUMEN-T0169",
-    ['fireproximityprompt is callable when ProximityPrompt exists'] = "LUMEN-T0170",
-    ['firesignal invokes a connected callback with arguments'] = "LUMEN-T0171",
-    ['firesignal invokes connected callbacks'] = "LUMEN-T0172",
+    ['fireproximityprompt runs on a ProximityPrompt'] = "LUMEN-T0170",
+    ['firesignal calls a connected function with arguments'] = "LUMEN-T0171",
+    ['firesignal calls connected functions'] = "LUMEN-T0172",
     ['firetouchinterest fires Touched'] = "LUMEN-T0173",
-    ['game metatable proxies are detectable'] = "LUMEN-T0174",
+    ['metatable of game is not wrapped'] = "LUMEN-T0174",
     ['game:GetService errors for invalid names'] = "LUMEN-T0175",
     ['game:GetService returns same instance on repeated calls'] = "LUMEN-T0176",
     ['game:GetService returns valid services'] = "LUMEN-T0177",
     ['game:HttpGet returns the response body'] = "LUMEN-T0178",
-    ['getactors and runonactor handle Actor threads'] = "LUMEN-T0179",
+    ['getactors and runonactor work with Actors'] = "LUMEN-T0179",
     ['getcallbackvalue reads BindableFunction.OnInvoke'] = "LUMEN-T0180",
     ['getcallbackvalue returns a stored callback'] = "LUMEN-T0181",
     ['getcallingscript returns nil or a BaseScript'] = "LUMEN-T0182",
-    ['getconnections exposes a live connection'] = "LUMEN-T0183",
+    ['getconnections lists a live connection'] = "LUMEN-T0183",
     ['getconnections returns an empty list for a fresh signal'] = "LUMEN-T0184",
     ['getconnections returns live connections'] = "LUMEN-T0185",
-    ['getconstant/setconstant read and write literals'] = "LUMEN-T0186",
-    ['getconstants exposes literals in a function'] = "LUMEN-T0187",
+    ['getconstant/setconstant read and write constants'] = "LUMEN-T0186",
+    ['getconstants lists a function\'s constants'] = "LUMEN-T0187",
     ['getcustomasset maps a file to an asset URL'] = "LUMEN-T0188",
-    ['getexecutorname and getexecutor alias identifyexecutor'] = "LUMEN-T0189",
+    ['getexecutorname and getexecutor match identifyexecutor'] = "LUMEN-T0189",
     ['getfenv returns usable environments'] = "LUMEN-T0190",
     ['getfenv(0) is an environment table'] = "LUMEN-T0191",
     ['getfpscap and setfpscap read and restore the frame cap'] = "LUMEN-T0192",
-    ['getfunctionhash is stable and discriminates'] = "LUMEN-T0193",
+    ['getfunctionhash is stable and unique per function'] = "LUMEN-T0193",
     ['getfunctionhash is stable for identical bytecode'] = "LUMEN-T0194",
-    ['getgc can observe a just-created closure'] = "LUMEN-T0195",
+    ['getgc sees a new function'] = "LUMEN-T0195",
     ['getgc includes closures created by this script'] = "LUMEN-T0196",
     ['getgc returns live values'] = "LUMEN-T0197",
-    ['getgenv exposes the DataModel'] = "LUMEN-T0198",
-    ['getgenv persists globals'] = "LUMEN-T0199",
+    ['getgenv has game'] = "LUMEN-T0198",
+    ['getgenv keeps globals'] = "LUMEN-T0199",
     ['getgenv returns a table'] = "LUMEN-T0200",
     ['getgenv returns the same table on every call'] = "LUMEN-T0201",
-    ['getgenv table identity is stable across calls'] = "LUMEN-T0202",
-    ['gethui returns a container suitable for UI'] = "LUMEN-T0203",
+    ['getgenv table is the same one between calls'] = "LUMEN-T0202",
+    ['gethui returns a container that accepts UI'] = "LUMEN-T0203",
     ['gethui returns a hidden UI container'] = "LUMEN-T0204",
-    ['gethwid returns a stable non-empty identifier'] = "LUMEN-T0205",
+    ['gethwid returns the same ID each time'] = "LUMEN-T0205",
     ['getinstances includes a newly parented instance'] = "LUMEN-T0206",
     ['getinstances returns a table containing live instances'] = "LUMEN-T0207",
     ['getloadedmodules returns ModuleScripts'] = "LUMEN-T0208",
-    ['getnamecallmethod is callable outside namecall'] = "LUMEN-T0209",
+    ['getnamecallmethod can be called outside a namecall'] = "LUMEN-T0209",
     ['getnilinstances includes an unparented instance'] = "LUMEN-T0210",
     ['getnilinstances includes unparented instances'] = "LUMEN-T0211",
-    ['getobjects loads or validates asset requests'] = "LUMEN-T0212",
-    ['getproto/getprotos inspect nested closures'] = "LUMEN-T0213",
-    ['getrawmetatable exposes a distinct metatable for locked tables'] = "LUMEN-T0214",
-    ['getrawmetatable exposes the DataModel metatable'] = "LUMEN-T0215",
+    ['getobjects loads an asset'] = "LUMEN-T0212",
+    ['getproto/getprotos find inner functions'] = "LUMEN-T0213",
+    ['getrawmetatable returns the real metatable of locked tables'] = "LUMEN-T0214",
+    ['getrawmetatable returns the metatable of game'] = "LUMEN-T0215",
     ['getrawmetatable returns the real table metatable'] = "LUMEN-T0216",
-    ['getreg returns a populated registry'] = "LUMEN-T0217",
+    ['getreg returns a filled registry'] = "LUMEN-T0217",
     ['getrenv returns the game environment'] = "LUMEN-T0218",
     ['getrunningscripts returns BaseScripts'] = "LUMEN-T0219",
     ['getscriptbytecode returns bytecode'] = "LUMEN-T0220",
@@ -1665,27 +1442,27 @@ local TEST_IDS = { version = 1, registry = {
     ['getscriptfromthread returns the script for the running thread'] = "LUMEN-T0222",
     ['getscripthash returns a SHA-384 digest for compiled scripts'] = "LUMEN-T0223",
     ['getscripts includes a Script instance'] = "LUMEN-T0224",
-    ['getstack/setstack read and write call-frame locals'] = "LUMEN-T0225",
+    ['getstack/setstack read and write locals'] = "LUMEN-T0225",
     ['getthreadidentity returns a number'] = "LUMEN-T0226",
-    ['getupvalue/setupvalue read and write captured locals'] = "LUMEN-T0227",
-    ['getupvalues lists every captured local'] = "LUMEN-T0228",
-    ['global API enumeration is stable'] = "LUMEN-T0229",
+    ['getupvalue/setupvalue read and write upvalues'] = "LUMEN-T0227",
+    ['getupvalues lists every upvalue'] = "LUMEN-T0228",
+    ['list of globals stays the same'] = "LUMEN-T0229",
     ['global constructors are C closures'] = "LUMEN-T0230",
-    ['global tables have no marker-chain proxy'] = "LUMEN-T0231",
-    ['global write is not silently intercepted'] = "LUMEN-T0232",
-    ['setscriptable toggles and restores an Instance property'] = "LUMEN-T0233",
-    ['gethiddenproperty and sethiddenproperty round-trip'] = "LUMEN-T0234",
-    ['getfunctionhash remains callable around hookfunction'] = "LUMEN-T0235",
+    ['global tables have no proxy chain'] = "LUMEN-T0231",
+    ['global writes are not secretly intercepted'] = "LUMEN-T0232",
+    ['setscriptable changes and restores an Instance property'] = "LUMEN-T0233",
+    ['gethiddenproperty reads what sethiddenproperty set'] = "LUMEN-T0234",
+    ['getfunctionhash works before and after hookfunction'] = "LUMEN-T0235",
     ['hookfunction forwards arguments and multiple returns'] = "LUMEN-T0236",
     ['hookfunction hooks and restores a C function'] = "LUMEN-T0237",
-    ['hookfunction leaves a restorable original'] = "LUMEN-T0238",
-    ['hookfunction original is not a hook trampoline'] = "LUMEN-T0239",
+    ['hookfunction can be undone'] = "LUMEN-T0238",
+    ['hookfunction returns the real original'] = "LUMEN-T0239",
     ['hookfunction replaces and restores a Lua function'] = "LUMEN-T0240",
-    ['hookmetamethod intercepts __index and restores it'] = "LUMEN-T0241",
+    ['hookmetamethod hooks __index and restores it'] = "LUMEN-T0241",
     ['identifyexecutor returns a name and optional version'] = "LUMEN-T0242",
-    ['iscclosure and islclosure distinguish closures'] = "LUMEN-T0243",
-    ['isexecutorclosure separates executor and engine closures'] = "LUMEN-T0244",
-    ['isfile distinguishes files and folders'] = "LUMEN-T0245",
+    ['iscclosure and islclosure tell C and Lua apart'] = "LUMEN-T0243",
+    ['isexecutorclosure tells executor and engine functions apart'] = "LUMEN-T0244",
+    ['isfile tells files and folders apart'] = "LUMEN-T0245",
     ['isrbxactive returns a boolean'] = "LUMEN-T0246",
     ['isrenderobj and render properties work on Drawing objects'] = "LUMEN-T0247",
     ['keypress/keyrelease pair'] = "LUMEN-T0248",
@@ -1694,11 +1471,11 @@ local TEST_IDS = { version = 1, registry = {
     ['loadfile compiles a file without executing it'] = "LUMEN-T0251",
     ['loadstring chunks see the executor environment'] = "LUMEN-T0252",
     ['loadstring compiles and runs a chunk'] = "LUMEN-T0253",
-    ['lz4 compression round-trips'] = "LUMEN-T0254",
-    ['makefolder/isfolder/delfolder lifecycle'] = "LUMEN-T0255",
+    ['lz4decompress undoes lz4compress'] = "LUMEN-T0254",
+    ['makefolder, isfolder and delfolder'] = "LUMEN-T0255",
     ['math.fmod/modf and modulo operator'] = "LUMEN-T0256",
-    ['math.noise is deterministic and bounded'] = "LUMEN-T0257",
-    ['math.random range and seed determinism'] = "LUMEN-T0258",
+    ['math.noise is repeatable and in range'] = "LUMEN-T0257",
+    ['math.random range and seeds'] = "LUMEN-T0258",
     ['math.round/sign/clamp'] = "LUMEN-T0259",
     ['metatable metamethods'] = "LUMEN-T0260",
     ['missing children are nil, not stand-in instances'] = "LUMEN-T0261",
@@ -1708,52 +1485,52 @@ local TEST_IDS = { version = 1, registry = {
     ['mousemoveabs moves the mouse absolutely'] = "LUMEN-T0265",
     ['mousemoverel moves the mouse relatively'] = "LUMEN-T0266",
     ['mousescroll scrolls the mouse wheel'] = "LUMEN-T0267",
-    ['namecall hook observes and forwards GetService'] = "LUMEN-T0268",
-    ['namecall logging does not alter observed method'] = "LUMEN-T0269",
-    ['network round trips have plausible latency'] = "LUMEN-T0270",
-    ['newcclosure preserves varargs'] = "LUMEN-T0271",
+    ['namecall hook sees GetService and passes it on'] = "LUMEN-T0268",
+    ['namecall logging does not change the method name'] = "LUMEN-T0269",
+    ['web requests take a realistic time'] = "LUMEN-T0270",
+    ['newcclosure keeps varargs'] = "LUMEN-T0271",
     ['newcclosure produces a callable C closure'] = "LUMEN-T0272",
-    ['newcclosure wrapper is detectable as a C closure'] = "LUMEN-T0273",
-    ['no known logger fingerprints are visible'] = "LUMEN-T0274",
+    ['newcclosure wrapper counts as a C closure'] = "LUMEN-T0273",
+    ['no known logger globals are visible'] = "LUMEN-T0274",
     ['original __namecall is an engine C closure'] = "LUMEN-T0275",
     ['os.clock/os.time/os.date'] = "LUMEN-T0276",
-    ['pairs/ipairs on game and Instance are consistent'] = "LUMEN-T0277",
-    ['parent/child lifecycle: reparent, destroy, ancestry'] = "LUMEN-T0278",
-    ['pcall and xpcall error semantics'] = "LUMEN-T0279",
-    ['persistent store services are discoverable'] = "LUMEN-T0280",
-    ['queue_on_teleport is present (deferred execution not invoked)'] = "LUMEN-T0281",
-    ['raw and normal global resolution agree'] = "LUMEN-T0282",
+    ['pairs and ipairs on game return instances'] = "LUMEN-T0277",
+    ['changing parents, destroying and ancestry'] = "LUMEN-T0278",
+    ['pcall and xpcall errors'] = "LUMEN-T0279",
+    ['data store services can be found'] = "LUMEN-T0280",
+    ['queue_on_teleport exists (not called)'] = "LUMEN-T0281",
+    ['raw and normal global lookups match'] = "LUMEN-T0282",
     ['rawequal/rawget/rawset bypass metamethods'] = "LUMEN-T0283",
-    ['rawget and normal access agree on executor globals'] = "LUMEN-T0284",
-    ['rconsolecreate/rconsoledestroy lifecycle'] = "LUMEN-T0285",
-    ['rconsoleinfo/rconsolewarn/rconsoleerr output calls'] = "LUMEN-T0286",
-    ['rconsoleinput is exposed as a callable'] = "LUMEN-T0287",
+    ['rawget and normal access match on executor globals'] = "LUMEN-T0284",
+    ['rconsolecreate and rconsoledestroy'] = "LUMEN-T0285",
+    ['rconsoleinfo, rconsolewarn and rconsoleerr'] = "LUMEN-T0286",
+    ['rconsoleinput exists (not called)'] = "LUMEN-T0287",
     ['rconsoleprint writes without error'] = "LUMEN-T0288",
     ['rconsolesettitle updates the title'] = "LUMEN-T0289",
     ['readfile errors for a missing file'] = "LUMEN-T0290",
-    ['replicatesignal validates signal arguments'] = "LUMEN-T0291",
-    ['request rejects malformed arguments'] = "LUMEN-T0292",
-    ['request returns a well-formed response table'] = "LUMEN-T0293",
+    ['replicatesignal checks signal arguments'] = "LUMEN-T0291",
+    ['request rejects bad arguments'] = "LUMEN-T0292",
+    ['request returns a full response table'] = "LUMEN-T0293",
     ['request sends a custom header and a POST body'] = "LUMEN-T0294",
     ['require on a ModuleScript returns a table'] = "LUMEN-T0295",
     ['restorefunction restores the first original across stacked hooks'] = "LUMEN-T0296",
-    ['rich debug reflection APIs expose closure metadata'] = "LUMEN-T0297",
-    ['cleardrawcache is exposed as a callable'] = "LUMEN-T0336",
+    ['debug functions return function details'] = "LUMEN-T0297",
+    ['cleardrawcache exists'] = "LUMEN-T0336",
     ['saveinstance saves the running place'] = "LUMEN-T0298",
     ['select and varargs'] = "LUMEN-T0299",
-    ['sensitive API call is not silently wrapped'] = "LUMEN-T0300",
-    ['setclipboard/getclipboard round-trip'] = "LUMEN-T0301",
+    ['sensitive functions are not secretly wrapped'] = "LUMEN-T0300",
+    ['getclipboard returns what setclipboard copied'] = "LUMEN-T0301",
     ['setfenv/getfenv control a function environment'] = "LUMEN-T0302",
     ['setfenv/getfenv(0) does not leak into other closures'] = "LUMEN-T0303",
-    ['setnamecallmethod redirects the active namecall'] = "LUMEN-T0304",
+    ['setnamecallmethod changes the active namecall'] = "LUMEN-T0304",
     ['setrawmetatable replaces a locked metatable'] = "LUMEN-T0305",
-    ['setreadonly toggles write protection'] = "LUMEN-T0306",
-    ['setthreadidentity round-trips'] = "LUMEN-T0307",
-    ['shared behaves as a plain table'] = "LUMEN-T0308",
+    ['setreadonly turns write protection on and off'] = "LUMEN-T0306",
+    ['setthreadidentity changes the identity and back'] = "LUMEN-T0307",
+    ['shared is a plain table'] = "LUMEN-T0308",
     ['shared table is not a proxy of the executor environment'] = "LUMEN-T0309",
-    ['side-effectful documented services are discoverable'] = "LUMEN-T0310",
-    ['silent logger does not change function identity under getgc'] = "LUMEN-T0311",
-    ['string.byte/string.char round-trip'] = "LUMEN-T0312",
+    ['services with side effects can be found'] = "LUMEN-T0310",
+    ['logged functions stay the same in getgc'] = "LUMEN-T0311",
+    ['string.byte and string.char'] = "LUMEN-T0312",
     ['string.find/match/gmatch/gsub'] = "LUMEN-T0313",
     ['string.format specifiers'] = "LUMEN-T0314",
     ['string.split handles empty fields'] = "LUMEN-T0315",
@@ -1761,89 +1538,89 @@ local TEST_IDS = { version = 1, registry = {
     ['suite completed without crashing'] = "LUMEN-T0317",
     ['table.clear and table.clone'] = "LUMEN-T0318",
     ['table.find and table.create'] = "LUMEN-T0319",
-    ['table.freeze prevents mutation'] = "LUMEN-T0320",
+    ['table.freeze blocks changes'] = "LUMEN-T0320",
     ['table.insert/remove/concat/sort'] = "LUMEN-T0321",
     ['task.cancel stops a delayed thread'] = "LUMEN-T0322",
     ['task.delay respects its schedule'] = "LUMEN-T0323",
     ['task.spawn and task.defer run'] = "LUMEN-T0324",
     ['task.wait returns a number'] = "LUMEN-T0325",
-    ['temporary global marker leaves no residue'] = "LUMEN-T0326",
-    ['temporary metamethod instrumentation leaves no residue'] = "LUMEN-T0327",
+    ['temporary global is fully removed'] = "LUMEN-T0326",
+    ['temporary metamethod hook is fully removed'] = "LUMEN-T0327",
     ['tonumber parsing'] = "LUMEN-T0328",
-    ['utf8 encode/decode round-trip'] = "LUMEN-T0329",
+    ['utf8 encode and decode'] = "LUMEN-T0329",
     ['vector library operations'] = "LUMEN-T0335",
-    ['vector, CFrame, and UI datatypes cover their core variants'] = "LUMEN-T0330",
-    ['well-known executor libraries remain stable'] = "LUMEN-T0331",
-    ['well-known globals have canonical types'] = "LUMEN-T0332",
-    ['writefile/readfile round-trip'] = "LUMEN-T0333",
-    ['newcclosure yield behavior follows a documented contract'] = "LUMEN-T0334",
-    ['crypt.random returns fresh random bytes of the requested size'] = "LUMEN-T0337",
-    ['crypt.hmac matches the reference HMAC-SHA256 vector'] = "LUMEN-T0338",
+    ['vector, CFrame and UI datatypes have their constructors'] = "LUMEN-T0330",
+    ['common executor functions were not replaced'] = "LUMEN-T0331",
+    ['common globals have the right types'] = "LUMEN-T0332",
+    ['readfile returns what writefile saved'] = "LUMEN-T0333",
+    ['newcclosure yields the way UNC or sUNC describes'] = "LUMEN-T0334",
+    ['crypt.random returns new bytes of the right size'] = "LUMEN-T0337",
+    ['crypt.hmac matches a known HMAC-SHA256'] = "LUMEN-T0338",
     ['isfunctionhooked reports hook state'] = "LUMEN-T0339",
-    ['getconnections exposes connection state fields and Defer'] = "LUMEN-T0340",
+    ['getconnections entries have state fields and Defer'] = "LUMEN-T0340",
     ['cache.replace swaps name-lookup results'] = "LUMEN-T0341",
     ['getrenv writes reach game globals'] = "LUMEN-T0342",
     ['request rejects non-http schemes'] = "LUMEN-T0343",
-    ['clearqueueonteleport is exposed as a callable'] = "LUMEN-T0344",
+    ['clearqueueonteleport exists (not called)'] = "LUMEN-T0344",
     ['getfunctionhash throws for C closures'] = "LUMEN-T0345",
-    ["hookfunction preserves the hooked function's debug info"] = "LUMEN-T0346",
+    ["hookfunction keeps the function's debug info"] = "LUMEN-T0346",
     ['hookfunction swaps upvalues with the hook'] = "LUMEN-T0347",
     ['hookfunction passes nil arguments through'] = "LUMEN-T0348",
-    ['cache.invalidate removes the instance from the registry until reacquired'] = "LUMEN-T0349",
+    ['cache.invalidate forgets an instance until it is found again'] = "LUMEN-T0349",
     ['cache.iscached is false after invalidate and true for a cached instance'] = "LUMEN-T0350",
     ['getcallbackvalue rejects invalid instances and returns the assigned callback'] = "LUMEN-T0351",
-    ['cloneref preserves type and traverses the game tree'] = "LUMEN-T0352",
-    ['compareinstances resolves nested cloneref aliases and rejects Instance clones'] = "LUMEN-T0353",
-    ['getrenv exposes _G and stable primitive members distinct from getgenv'] = "LUMEN-T0354",
-    ['firesignal forwards arguments to GUI and property signals without leaking the caller'] = "LUMEN-T0355",
-    ['base64encode of long input has no trailing newline and round-trips'] = "LUMEN-T0356",
-    ['lz4compress frames small input with byte 48 and shrinks repetitive input'] = "LUMEN-T0357",
+    ['cloneref keeps the type and can reach the game tree'] = "LUMEN-T0352",
+    ['compareinstances matches nested clonerefs but not Instance clones'] = "LUMEN-T0353",
+    ['getrenv has its own _G and globals, separate from getgenv'] = "LUMEN-T0354",
+    ['firesignal passes arguments to GUI and property signals and hides the caller'] = "LUMEN-T0355",
+    ['base64encode of long input adds no newline and decodes back'] = "LUMEN-T0356",
+    ['lz4compress starts small input with byte 48 and shrinks repeated input'] = "LUMEN-T0357",
     ['getgc(true) contains function, table, and userdata values'] = "LUMEN-T0358",
     ['getgenv shares globals with the current environment but not its function env'] = "LUMEN-T0359",
     ['getloadedmodules returns no duplicate modules'] = "LUMEN-T0360",
-    ['setrawmetatable returns the object and transfers metatables faithfully'] = "LUMEN-T0361",
+    ['setrawmetatable returns the object and sets the exact metatable'] = "LUMEN-T0361",
     ['getscripts excludes CoreGui and CorePackages descendants'] = "LUMEN-T0362",
-    ['getsenv returns a stable environment carrying the script global'] = "LUMEN-T0363",
-    ['debug.getproto rejects invalid indices and inactive protos are not callable'] = "LUMEN-T0364",
+    ['getsenv returns the same environment and it has script'] = "LUMEN-T0363",
+    ['debug.getproto rejects bad indexes and inactive functions cannot be called'] = "LUMEN-T0364",
     ['debug constant and upvalue APIs reject invalid arguments'] = "LUMEN-T0365",
     ['debug.getinfo reports typed fields for a Lua function'] = "LUMEN-T0366",
-    ['debug.getstack reads a foreign thread frame and rejects huge indices'] = "LUMEN-T0367",
-    ['getfunctionhash discriminates vararg, instructions, and empty functions'] = "LUMEN-T0368",
+    ['debug.getstack reads another thread and rejects huge indexes'] = "LUMEN-T0367",
+    ['getfunctionhash differs for vararg, changed and empty functions'] = "LUMEN-T0368",
     ['filtergc default options return a table and returnOne returns the function'] = "LUMEN-T0369",
     ['filtergc matches tables and functions by keys, values, hash, and NaN constants'] = "LUMEN-T0370",
     ['hookfunction rejects one argument and supports Lua-to-C replacement'] = "LUMEN-T0371",
     ['hookfunction supports newcclosure replacements in both directions'] = "LUMEN-T0372",
-    ['hookfunction exact replacement matrix restores cleanly'] = "LUMEN-T0373",
-    ['clonefunction preserves environment and stays independent of later hooks'] = "LUMEN-T0374",
+    ['hookfunction restores every kind of replacement'] = "LUMEN-T0373",
+    ['clonefunction keeps its environment and ignores later hooks'] = "LUMEN-T0374",
     ['restorefunction restores Lua, C, and native replacements'] = "LUMEN-T0375",
-    ['closure classification covers native wraps and script closures'] = "LUMEN-T0376",
-    ['firetouchinterest synthesizes contact at a distance'] = "LUMEN-T0377",
-    ['newcclosure preserves running thread identity and reports line -1'] = "LUMEN-T0378",
-    ['newcclosure yields through clone nestings and preserves typed arguments'] = "LUMEN-T0379",
+    ['closure checks handle wrapped and script functions'] = "LUMEN-T0376",
+    ['firetouchinterest works from a distance'] = "LUMEN-T0377",
+    ['newcclosure keeps the running thread and reports line -1'] = "LUMEN-T0378",
+    ['newcclosure yields through nested clones and keeps argument types'] = "LUMEN-T0379",
     ['getscripthash changes with source and hashes client scripts'] = "LUMEN-T0380",
     ['request reports Content-Length matching the body and decodes JSON'] = "LUMEN-T0381",
     ['fireclickdetector fires unparented detectors and selects events by third argument'] = "LUMEN-T0382",
-    ['getconnections exposes lifecycle, C, and foreign connection state'] = "LUMEN-T0383",
-    ['connection Fire preserves binary arguments and hides the caller'] = "LUMEN-T0384",
+    ['getconnections handles Once, Wait, C and foreign connections'] = "LUMEN-T0383",
+    ['connection Fire keeps binary arguments and hides the caller'] = "LUMEN-T0384",
     ['filesystem creates nested folders and files and lists the root'] = "LUMEN-T0385",
     ['writefile rejects dangerous extensions and appendfile/loadfile handle data and arguments'] = "LUMEN-T0386",
     ['gethiddenproperty reads specific hidden values and rejects invalid names'] = "LUMEN-T0387",
     ['setscriptable makes hidden properties indexable by name'] = "LUMEN-T0388",
-    ['isscriptable reports initially-hidden and toggled properties'] = "LUMEN-T0389",
+    ['isscriptable reports hidden and changed properties'] = "LUMEN-T0389",
     ['isreadonly detects table.freeze'] = "LUMEN-T0390",
-    ['setthreadidentity applies capability limits at identities 0, 2, 6, and 8'] = "LUMEN-T0391",
+    ['setthreadidentity changes what identities 0, 2, 6 and 8 can do'] = "LUMEN-T0391",
     ['gethui returns a stable hidden container outside CoreGui'] = "LUMEN-T0392",
     ['getscriptbytecode returns bytecode with a valid header byte'] = "LUMEN-T0393",
     ['decompile output recompiles'] = "LUMEN-T0394",
     ['loadstring chunks see the executor environment and world'] = "LUMEN-T0395",
     ['loadstring rejects raw bytecode'] = "LUMEN-T0396",
     ['WebSocket rejects invalid URLs and fires OnClose when closed'] = "LUMEN-T0397",
-    ['Drawing render properties round-trip exact values'] = "LUMEN-T0398",
-    ['Drawing rejects proxies and spoofed values and cleardrawcache invalidates objects'] = "LUMEN-T0399",
-    ['call context APIs tolerate repeated calls'] = "LUMEN-T0400",
+    ['Drawing render properties keep exact values'] = "LUMEN-T0398",
+    ['Drawing rejects fake values and cleardrawcache removes objects'] = "LUMEN-T0399",
+    ['checkcaller and similar functions can be called repeatedly'] = "LUMEN-T0400",
     ['getrawmetatable(game) exposes a table while getmetatable(game) is non-nil'] = "LUMEN-T0401",
-    ['string.pack round-trips random integers and doubles'] = "LUMEN-T0402",
-    ['string.pack honours endianness and string formats'] = "LUMEN-T0403",
+    ['string.unpack reads what string.pack wrote'] = "LUMEN-T0402",
+    ['string.pack follows byte order and string formats'] = "LUMEN-T0403",
     ['utf8.offset finds character boundaries in multi-byte text'] = "LUMEN-T0404",
     ['utf8.len reports the first invalid byte'] = "LUMEN-T0405",
     ['bit32 rotates match arithmetic on random words'] = "LUMEN-T0406",
@@ -1853,34 +1630,34 @@ local TEST_IDS = { version = 1, registry = {
     ['buffer strings keep NUL bytes and enforce bounds'] = "LUMEN-T0410",
     ['table.move copies overlapping ranges safely'] = "LUMEN-T0411",
     ['table.pack and table.unpack keep nil holes and ranges'] = "LUMEN-T0412",
-    ['table.sort orders random data with a custom comparator'] = "LUMEN-T0413",
-    ['table.isfrozen reports shallow freezing and unfrozen clones'] = "LUMEN-T0414",
-    ['coroutine.close finalises a suspended coroutine'] = "LUMEN-T0415",
+    ['table.sort sorts random data with a custom function'] = "LUMEN-T0413",
+    ['table.isfrozen is false for inner tables and clones'] = "LUMEN-T0414",
+    ['coroutine.close ends a suspended coroutine'] = "LUMEN-T0415",
     ['coroutine errors keep the original error object'] = "LUMEN-T0416",
     ['xpcall hands table errors to its handler and returns the result'] = "LUMEN-T0417",
-    ['__iter drives generalized iteration'] = "LUMEN-T0418",
-    ['length, unary, division, concat and order metamethods dispatch'] = "LUMEN-T0419",
-    ['math.noise is zero on the integer lattice only'] = "LUMEN-T0420",
-    ['os.date and os.time round-trip a UTC timestamp'] = "LUMEN-T0421",
-    ['attributes round-trip typed values and clear with nil'] = "LUMEN-T0422",
+    ['__iter controls for loops'] = "LUMEN-T0418",
+    ['length, unary, division, concat and order metamethods run'] = "LUMEN-T0419",
+    ['math.noise is zero only at whole numbers'] = "LUMEN-T0420",
+    ['os.date and os.time agree on a UTC time'] = "LUMEN-T0421",
+    ['attributes keep typed values and clear with nil'] = "LUMEN-T0422",
     ['attributes reject over-long names and table values'] = "LUMEN-T0423",
     ['attribute change signals report the attribute name'] = "LUMEN-T0424",
     ['GetPropertyChangedSignal fires only for its own property'] = "LUMEN-T0425",
     ['ValueBase.Changed passes the new value'] = "LUMEN-T0426",
     ['ChildAdded and ChildRemoved report the moved instance'] = "LUMEN-T0427",
-    ['descendant signals observe nested instances'] = "LUMEN-T0428",
+    ['descendant signals see nested instances'] = "LUMEN-T0428",
     ['AncestryChanged reports the child and its new parent'] = "LUMEN-T0429",
     ['ancestor lookups walk up by name, class and inheritance'] = "LUMEN-T0430",
-    ['child lookups distinguish exact class from inheritance'] = "LUMEN-T0431",
+    ['child lookups tell exact class and inherited class apart'] = "LUMEN-T0431",
     ['GetFullName joins ancestor names with dots'] = "LUMEN-T0432",
     ['ClearAllChildren destroys every child'] = "LUMEN-T0433",
     ['Destroy permanently locks the Parent property'] = "LUMEN-T0434",
     ['Clone skips instances that are not Archivable'] = "LUMEN-T0435",
-    ['Clone remaps references inside the copied tree'] = "LUMEN-T0436",
+    ['Clone updates references inside the copied tree'] = "LUMEN-T0436",
     ['instances reject unknown members and wrong property types'] = "LUMEN-T0437",
     ['BasePart CFrame, Position and Orientation stay linked'] = "LUMEN-T0438",
     ['Model:PivotTo moves parts and keeps their offsets'] = "LUMEN-T0439",
-    ['HttpService:GenerateGUID returns unique well-formed ids'] = "LUMEN-T0440",
+    ['HttpService:GenerateGUID returns unique valid IDs'] = "LUMEN-T0440",
     ['TweenService:GetValue matches the easing formulas'] = "LUMEN-T0441",
     ['Vector3 per-component helpers match scalar math'] = "LUMEN-T0442",
     ['Vector3:Angle is signed only when given an axis'] = "LUMEN-T0443",
@@ -1889,14 +1666,14 @@ local TEST_IDS = { version = 1, registry = {
     ['CFrame point transforms match its component matrix'] = "LUMEN-T0446",
     ['CFrame.fromMatrix rebuilds a CFrame from its basis'] = "LUMEN-T0447",
     ['UDim2 addition, subtraction and Lerp work per component'] = "LUMEN-T0448",
-    ['Color3 hex conversion round-trips random colours'] = "LUMEN-T0449",
+    ['Color3 hex conversion works both ways'] = "LUMEN-T0449",
     ['Random streams repeat for the same seed and clone'] = "LUMEN-T0450",
     ['DateTime ISO 8601 conversion matches os.date'] = "LUMEN-T0451",
     ['hookproto replaces new closures of a function prototype'] = "LUMEN-T0452",
     ['isprotohooked follows hookproto and restoreproto'] = "LUMEN-T0453",
     ['restoreproto brings back the original prototype'] = "LUMEN-T0454",
     ['setstackhidden hides a function from the call stack'] = "LUMEN-T0455",
-    ['isnewcclosure recognises only newcclosure results'] = "LUMEN-T0456",
+    ['isnewcclosure is true only for newcclosure results'] = "LUMEN-T0456",
     ['newlclosure wraps a function in a Lua closure'] = "LUMEN-T0457",
     ['getfunctionbytecode returns a function\'s own bytecode'] = "LUMEN-T0458",
     ['trampolinecall runs a function under a chosen call stack'] = "LUMEN-T0459",
@@ -1915,7 +1692,7 @@ local TEST_IDS = { version = 1, registry = {
     ['getactorthreads lists threads running on an Actor'] = "LUMEN-T0472",
     ['getactorfromthread maps a thread to its Actor'] = "LUMEN-T0473",
     ['isparallel follows task.desynchronize'] = "LUMEN-T0474",
-    ['isexecutorthread separates executor and game threads'] = "LUMEN-T0475",
+    ['isexecutorthread tells executor and game threads apart'] = "LUMEN-T0475",
     ['getscriptthread returns a script\'s running thread'] = "LUMEN-T0476",
     ['createcommchannel carries values from an Actor'] = "LUMEN-T0477",
     ['getcommchannel finds a channel by its id'] = "LUMEN-T0478",
@@ -1934,7 +1711,7 @@ local TEST_IDS = { version = 1, registry = {
     ['gethiddenproperties returns only hidden properties'] = "LUMEN-T0491",
     ['getmodules lists every ModuleScript'] = "LUMEN-T0492",
     ['getrendersteppedlist finds a bound render step'] = "LUMEN-T0493",
-    ['iscorescript recognises Roblox\'s own scripts'] = "LUMEN-T0494",
+    ['iscorescript is true for Roblox\'s own scripts'] = "LUMEN-T0494",
     ['isnetworkowner matches physics ownership'] = "LUMEN-T0495",
     ['getfflag reads FastFlags'] = "LUMEN-T0496",
     ['writecustomasset writes a file and returns its asset URL'] = "LUMEN-T0497",
@@ -1966,7 +1743,7 @@ local function check(name, fn, options)
         error("Lumen internal error: check() called outside a section", 0)
     end
     options = options or {}
-    -- Harness failures bypass the section guard so a crash is never hidden.
+    -- Crashes are always reported, even when the suite is turned off.
     if not options.always then
         if not currentEnabled then return end
     end
@@ -1974,7 +1751,7 @@ local function check(name, fn, options)
     if not tierCounts[tier] then tier = "core" end
 
     if not categoryStats[currentCategory] then
-        categoryStats[currentCategory] = newBucket()
+        categoryStats[currentCategory] = newTally()
         categoryStats[currentCategory].tier = tier
     end
 
@@ -1983,15 +1760,14 @@ local function check(name, fn, options)
         testId, idSource = TEST_IDS.get(name)
     end
 
-     
     if config.enableCrashLog ~= false and type(appendCrashLog) == "function" then
         pcall(appendCrashLog, "  check: " .. tostring(testId) .. " | " .. tostring(currentCategory) .. " / " .. tostring(name))
     end
 
     local started = cpuNow()
-    EVIDENCE_STATE.testId = testId
-    EVIDENCE_STATE.active = {}
-    EVIDENCE_STATE.unstored = 0
+    CHECK_LOG.testId = testId
+    CHECK_LOG.active = {}
+    CHECK_LOG.unstored = 0
     activeCheckCleanup = {}
     local ok, value, detail, stack = runCheck(fn)
     local cleanupActions = activeCheckCleanup
@@ -2007,22 +1783,22 @@ local function check(name, fn, options)
         ok = false
         value = "cleanup/restoration failed: " .. concat(cleanupErrors, " | ")
         stack = nil
-        EVIDENCE_STATE.append({ type = "cleanup", actionCount = #cleanupActions,
-            passed = false, observed = EVIDENCE_STATE.value(value) })
+        CHECK_LOG.append({ type = "cleanup", actionCount = #cleanupActions,
+            passed = false, observed = CHECK_LOG.value(value) })
     else
-        EVIDENCE_STATE.append({ type = "cleanup", actionCount = #cleanupActions,
-            passed = true, observed = EVIDENCE_STATE.value("all registered cleanup actions completed") })
+        CHECK_LOG.append({ type = "cleanup", actionCount = #cleanupActions,
+            passed = true, observed = CHECK_LOG.value("all registered cleanup actions completed") })
     end
     if ok then
-        local evidenceAssertionCount = 0
-        for _, evidence in ipairs(EVIDENCE_STATE.active or {}) do
+        local comparisonCount = 0
+        for _, evidence in ipairs(CHECK_LOG.active or {}) do
             if evidence.type == "assertion" or evidence.type == "case" then
-                evidenceAssertionCount = evidenceAssertionCount + 1
+                comparisonCount = comparisonCount + 1
             end
         end
-        if evidenceAssertionCount == 0 then
+        if comparisonCount == 0 then
             ok = false
-            value = "check returned without assertion or case evidence"
+            value = "check finished without comparing anything"
         end
     end
     local elapsed = cpuNow() - started
@@ -2046,13 +1822,13 @@ local function check(name, fn, options)
         message = tostring(value)
     end
 
-    EVIDENCE_STATE.append({ type = "result", status = status, passed = status == "pass",
+    CHECK_LOG.append({ type = "result", status = status, passed = status == "pass",
         message = message and sub(tostring(message), 1, 240) or nil })
-    local checkEvidence = EVIDENCE_STATE.active or {}
-    EVIDENCE_STATE.active = nil
-    EVIDENCE_STATE.testId = nil
-    local assertionCount, caseCount, evidenceCoverage = EVIDENCE_STATE.unstored, 0, {}
-    for _, evidence in ipairs(checkEvidence) do
+    local checkRecords = CHECK_LOG.active or {}
+    CHECK_LOG.active = nil
+    CHECK_LOG.testId = nil
+    local assertionCount, caseCount, evidenceCoverage = CHECK_LOG.unstored, 0, {}
+    for _, evidence in ipairs(checkRecords) do
         if evidence.type == "assertion" then assertionCount = assertionCount + 1 end
         if evidence.type == "case" then
             caseCount = caseCount + 1
@@ -2071,13 +1847,13 @@ local function check(name, fn, options)
         detail = detail,
         expectedBehavior = options.expectedBehavior or name,
         apiRefs = type(options.apis) == "table" and options.apis or {},
-        coverage = evidenceCoverage,  
+        coverage = evidenceCoverage,
         declaredCoverage = type(options.coverage) == "table" and options.coverage or {},
         evidenceCoverage = evidenceCoverage,
         assertionCount = assertionCount,
         caseEvidenceCount = caseCount,
         cleanupActionCount = #cleanupActions,
-        evidence = checkEvidence,
+        evidence = checkRecords,
         duration = elapsed,
     }
     insert(results.tests, entry)
@@ -2102,9 +1878,9 @@ local function check(name, fn, options)
             printFn("        " .. tostring(detail))
         end
         if config.printSubtests then
-            for _, ev in ipairs(checkEvidence) do
+            for _, ev in ipairs(checkRecords) do
                 if ev.type == "assertion" then
-                    printFn(fmt("        [subtest] %s: %s (expected=%s, observed=%s)",
+                    printFn(fmt("        [subtest] %s: %s (expected=%s, got=%s)",
                         ev.passed and "PASS" or "FAIL",
                         tostring(ev.label),
                         ev.expected and tostring(ev.expected.preview) or "?",
@@ -2126,11 +1902,6 @@ local function check(name, fn, options)
     end
 end
 
- 
- 
- 
- 
- 
 local ReportExport = {}
 
 local CrashLog = {
@@ -2164,7 +1935,7 @@ function CrashLog.reset()
 end
 
 function CrashLog.resolveFunction(name)
-    local fn = AMBIENT and AMBIENT[name]
+    local fn = SCRIPT_GLOBALS and SCRIPT_GLOBALS[name]
     if type(fn) ~= "function" then
         fn = resolveApi and select(1, resolveApi(name))
     end
@@ -2359,10 +2130,10 @@ CrashLog.stopRobloxErrorCapture = function()
         capture.status = "complete"
     end
 
-    appendCrashLog(fmt("Roblox error capture: status=%s captured=%d dropped=%d truncated=%d callbackErrors=%d",
+    appendCrashLog(fmt("Roblox errors: status=%s saved=%d dropped=%d shortened=%d errors while saving=%d",
         capture.status, capture.captured, capture.dropped, capture.truncated, capture.callbackErrors))
     if capture.reason then
-        appendCrashLog("Roblox error capture unavailable: " .. tostring(capture.reason))
+        appendCrashLog("Roblox errors cannot be recorded: " .. tostring(capture.reason))
     end
     local logCount = #results.robloxErrorLogs
     for index = 1, logCount do
@@ -2401,7 +2172,7 @@ local function runSuite(name, fn)
         section(name, "core")
     end
     if not categoryStats[name] then
-        categoryStats[name] = newBucket()
+        categoryStats[name] = newTally()
         categoryStats[name].tier = currentTier or "core"
     end
     check("suite completed without crashing", function()
@@ -2413,7 +2184,7 @@ end
 
 local Reporting = {}
 
-function Reporting.collectEnvironment()
+function Reporting.readEnvironment()
     local env = {}
     local gameObj = resolve("game")
 
@@ -2463,7 +2234,7 @@ function Reporting.collectEnvironment()
         env.executorGlobals = injected
     end
 
-    -- enableGcTests=false is a hard opt-out from heap walks: getgc/getreg can crash
+    -- enableGcTests=false turns off everything that walks the heap: getgc/getreg can crash
     -- weak clients, so the environment summary must not call them either.
     if config.enableGcTests ~= false then
         local getgc = resolveApi("getgc")
@@ -2550,7 +2321,7 @@ Reporting.ENGINE_COST_LIMITS = {
 
 -- Labels what ran the suite: "executor", "env logger", or "unknown" when the run
 -- does not settle it. The label is not a check and never changes the score.
-function Reporting.classifyEnvironment()
+function Reporting.labelEnvironment()
     local name = lower(tostring(results.environment and results.environment.executor or ""))
     for _, word in ipairs({ "envlog", "logger", "envdump" }) do
         if find(name, word, 1, true) then return "env logger" end
@@ -2587,7 +2358,7 @@ function Reporting.printHeader()
     local env = results.environment
     if config.printDiagnostics then
         printFn(rep("=", 62))
-        printFn(" Lumen v" .. Lumen.version .. " - Executor environment surface probe")
+        printFn(" Lumen v" .. Lumen.version .. " - Executor and env logger test")
         printFn(rep("=", 62))
         printFn(fmt(" %-13s: %s%s", "Executor", env.executor,
             env.executorVersion ~= "" and (" " .. env.executorVersion) or ""))
@@ -2605,7 +2376,7 @@ function Reporting.printHeader()
         end
         printFn(fmt(" %-13s: %s", "Globals", fmt("executor=%d game=%s",
             env.executorGlobalCount or 0, env.gameGlobalCount ~= nil and tostring(env.gameGlobalCount) or "n/a")))
-        printFn(fmt(" %-13s: %s", "Fingerprint", fmt("%s/%s",
+        printFn(fmt(" %-13s: %s", "Globals hash", fmt("%s/%s",
             tostring(env.executorGlobalHash), tostring(env.gameGlobalHash or "n/a"))))
         printFn(" Mode         : LumenUNC standard")
 
@@ -2615,19 +2386,19 @@ function Reporting.printHeader()
         }
         local found, miss = {}, {}
         for _, name in ipairs(probes) do
-            if AMBIENT[name] ~= nil then
+            if SCRIPT_GLOBALS[name] ~= nil then
                 found[#found + 1] = name
             else
                 miss[#miss + 1] = name
             end
         end
-        printFn(fmt(" %-13s: %s", "Ambient OK",
+        printFn(fmt(" %-13s: %s", "Found",
             #found > 0 and concat(found, ", ") or "(none)"))
         if #miss > 0 then
-            printFn(fmt(" %-13s: %s", "Ambient miss", concat(miss, ", ")))
+            printFn(fmt(" %-13s: %s", "Not found", concat(miss, ", ")))
         end
-        if AMBIENT.game == nil then
-            printFn(" WARNING: ambient `game` is nil — script is not seeing the DataModel.")
+        if SCRIPT_GLOBALS.game == nil then
+            printFn(" WARNING: `game` is nil, so the script cannot see the game.")
         end
         printFn(rep("-", 62))
         return
@@ -2637,17 +2408,17 @@ function Reporting.printHeader()
     if env.executorVersion ~= nil and env.executorVersion ~= "" then
         executor = executor .. " " .. tostring(env.executorVersion)
     end
-    printFn("[Lumen] v" .. tostring(Lumen.version) .. " - Executor surface probe")
+    printFn("[Lumen] v" .. tostring(Lumen.version) .. " - Executor and env logger test")
     printFn("[Lumen] Executor: " .. executor)
     printFn("[Lumen] Mode: LumenUNC standard")
 end
 
-function Reporting.scoreBucket(bucket)
-    local expected = bucket.pass + bucket.fail + bucket.missing + bucket.skip
-    local implemented = bucket.pass + bucket.fail
-    local strict = expected > 0 and (bucket.pass / expected * 100) or 0
+function Reporting.scoreFor(tally)
+    local expected = tally.pass + tally.fail + tally.missing + tally.skip
+    local implemented = tally.pass + tally.fail
+    local strict = expected > 0 and (tally.pass / expected * 100) or 0
     local coverage = expected > 0 and (implemented / expected * 100) or 0
-    local correctness = implemented > 0 and (bucket.pass / implemented * 100) or 0
+    local correctness = implemented > 0 and (tally.pass / implemented * 100) or 0
     return {
         total = expected,
         expected = expected,
@@ -2660,7 +2431,7 @@ function Reporting.scoreBucket(bucket)
 end
 
 function Reporting.scoredCounts()
-    local out = newBucket()
+    local out = newTally()
     local seen = {}
     for _, test in ipairs(results.tests) do
         local key = tostring(test.category) .. "\0" .. tostring(test.name)
@@ -2672,125 +2443,125 @@ function Reporting.scoredCounts()
     return out
 end
 
--- Manifest links must only name API-specific behavioral checks: broad
--- availability sentinels ("Enum is available") and experimental-tier
--- checks ("benchmark: loadstring unavailable" is excluded from inventory
--- matching) should not be linked as API-level manifest tests.
-local API_MANIFEST = {
-    { name = "appendfile", context = "Executor", required = true, tests = {"appendfile appends to an existing file", "writefile rejects dangerous extensions and appendfile/loadfile handle data and arguments"} },
-    { name = "Axes", context = "Roblox client/Studio", required = true, tests = { "documented Axes and Faces datatypes work" } },
-    { name = "base64decode", context = "Executor", required = true, tests = { "base64decode matches RFC 4648 vectors" } },
-    { name = "base64encode", context = "Executor", required = true, tests = {"base64encode matches RFC 4648 vectors", "crypt.base64encode/decode agree with base64encode/decode", "base64encode of long input has no trailing newline and round-trips"} },
+-- Only link checks that test one API: broad
+-- ones ("Enum is available") and experimental
+-- ones ("benchmark: loadstring unavailable" is left out of the
+-- list) do not belong here.
+local API_LIST = {
+    { name = "appendfile", context = "Executor", required = true, tests = { "appendfile appends to an existing file", "writefile rejects dangerous extensions and appendfile/loadfile handle data and arguments" } },
+    { name = "Axes", context = "Roblox client/Studio", required = true, tests = { "Axes and Faces datatypes work" } },
+    { name = "base64decode", context = "Executor", required = true, tests = { "base64decode matches the RFC 4648 examples" } },
+    { name = "base64encode", context = "Executor", required = true, tests = { "base64encode matches the RFC 4648 examples", "crypt.base64encode/decode agree with base64encode/decode", "base64encode of long input adds no newline and decodes back" } },
     { name = "BrickColor", context = "Roblox client/Studio", required = true, tests = { "BrickColor constructors" } },
-    { name = "cache.invalidate", context = "Executor", required = true, tests = {"cache identity APIs round-trip", "cache.invalidate removes the instance from the registry until reacquired", "cache.iscached is false after invalidate and true for a cached instance"} },
-    { name = "cache.iscached", context = "Executor", required = true, tests = {"cache identity APIs round-trip", "cache.iscached is false after invalidate and true for a cached instance"} },
-    { name = "cache.replace", context = "Executor", required = true, tests = { "cache identity APIs round-trip" } },
-    { name = "CFrame", context = "Roblox client/Studio", required = true, tests = { "CFrame.new constructors", "CFrame components and vectors", "CFrame inverse and multiplication", "CFrame Lerp and Orthonormalize", "CFrame ToWorldSpace/ToObjectSpace", "CFrame PointToWorldSpace/VectorToWorldSpace", "CFrame ToEulerAngles and ToAxisAngle", "CFrame FuzzyEq", "vector, CFrame, and UI datatypes cover their core variants" } },
-    { name = "checkcaller", context = "Executor", required = true, tests = {"checkcaller is true on the executor thread", "call context APIs tolerate repeated calls"} },
-    { name = "checkclosure", context = "Executor", required = true, tests = { "iscclosure and islclosure distinguish closures" } },
-    { name = "cleardrawcache", context = "Executor", required = true, tests = {"cleardrawcache is exposed as a callable", "Drawing rejects proxies and spoofed values and cleardrawcache invalidates objects"} },
-    { name = "clonefunction", context = "Executor", required = true, tests = {"clonefunction creates an independent callable", "clonefunction preserves environment and stays independent of later hooks"} },
-    { name = "cloneref", context = "Executor", required = true, tests = {"cloneref and compareinstances preserve identity semantics", "cloneref and compareinstances share instance state", "cloneref preserves type and traverses the game tree", "compareinstances resolves nested cloneref aliases and rejects Instance clones"} },
+    { name = "cache.invalidate", context = "Executor", required = true, tests = { "cache functions work together", "cache.invalidate forgets an instance until it is found again", "cache.iscached is false after invalidate and true for a cached instance" } },
+    { name = "cache.iscached", context = "Executor", required = true, tests = { "cache functions work together", "cache.iscached is false after invalidate and true for a cached instance" } },
+    { name = "cache.replace", context = "Executor", required = true, tests = { "cache functions work together" } },
+    { name = "CFrame", context = "Roblox client/Studio", required = true, tests = { "CFrame.new constructors", "CFrame components and vectors", "CFrame inverse and multiplication", "CFrame Lerp and Orthonormalize", "CFrame ToWorldSpace/ToObjectSpace", "CFrame PointToWorldSpace/VectorToWorldSpace", "CFrame ToEulerAngles and ToAxisAngle", "CFrame FuzzyEq", "vector, CFrame and UI datatypes have their constructors" } },
+    { name = "checkcaller", context = "Executor", required = true, tests = { "checkcaller is true on the executor thread", "checkcaller and similar functions can be called repeatedly" } },
+    { name = "checkclosure", context = "Executor", required = true, tests = { "iscclosure and islclosure tell C and Lua apart" } },
+    { name = "cleardrawcache", context = "Executor", required = true, tests = { "cleardrawcache exists", "Drawing rejects fake values and cleardrawcache removes objects" } },
+    { name = "clonefunction", context = "Executor", required = true, tests = { "clonefunction creates a separate function", "clonefunction keeps its environment and ignores later hooks" } },
+    { name = "cloneref", context = "Executor", required = true, tests = { "compareinstances matches a cloneref to its original", "cloneref and compareinstances share instance state", "cloneref keeps the type and can reach the game tree", "compareinstances matches nested clonerefs but not Instance clones" } },
     { name = "Color3", context = "Roblox client/Studio", required = true, tests = { "Color3 constructors and components", "Color3 Lerp and toHSV" } },
     { name = "ColorSequence", context = "Roblox client/Studio", required = true, tests = { "ColorSequence and Keypoints" } },
     { name = "ColorSequenceKeypoint", context = "Roblox client/Studio", required = true, tests = { "ColorSequence and Keypoints" } },
-    { name = "compareinstances", context = "Executor", required = true, tests = {"cloneref and compareinstances preserve identity semantics", "cloneref and compareinstances share instance state", "cloneref preserves type and traverses the game tree", "compareinstances resolves nested cloneref aliases and rejects Instance clones"} },
+    { name = "compareinstances", context = "Executor", required = true, tests = { "compareinstances matches a cloneref to its original", "cloneref and compareinstances share instance state", "cloneref keeps the type and can reach the game tree", "compareinstances matches nested clonerefs but not Instance clones" } },
     { name = "crypt.base64decode", context = "Executor", required = true, tests = { "crypt.base64encode/decode agree with base64encode/decode" } },
     { name = "crypt.base64encode", context = "Executor", required = true, tests = { "crypt.base64encode/decode agree with base64encode/decode" } },
-    { name = "crypt.decrypt", context = "Executor", required = true, tests = { "crypt.encrypt/crypt.decrypt round-trip" } },
-    { name = "crypt.encrypt", context = "Executor", required = true, tests = { "crypt.encrypt/crypt.decrypt round-trip", "crypt.encrypt output depends on key" } },
-    { name = "crypt.generatebytes", context = "Executor", required = true, tests = { "crypt.generatebytes produces fresh output of the requested size" } },
-    { name = "crypt.generatekey", context = "Executor", required = true, tests = { "crypt.generatekey returns distinct non-empty keys" } },
-    { name = "crypt.hash", context = "Executor", required = true, tests = { "crypt.hash matches known-answer vectors", "crypt.hash is deterministic and input-sensitive" } },
-    { name = "DateTime", context = "Roblox client/Studio", required = true, tests = { "DateTime construction and methods", "DateTime pcall surface is not faked" } },
-    { name = "debug", context = "Luau runtime", required = true, tests = { "debug.info reports source and line", "debug.traceback contains a stack trace", "debug profile and memory category calls", "debug.info reports correct line numbers", "debug.info source distinguishes C and Lua", "rich debug reflection APIs expose closure metadata", "debug traceback and source remain available", "debug library is not replaced by a logging proxy", "debug library is a populated table", "debug.info / debug.getinfo report function metadata", "debug.traceback produces a usable stack string", "debug.getupvalue / setupvalue / getupvalues round-trip", "debug.getconstant / setconstant / getconstants round-trip", "debug.getstack / setstack read and write frame slots", "debug.getproto / getprotos inspect nested closures", "debug.getmetatable / setmetatable operate on tables", "debug.getfenv / setfenv control a function environment", "debug.profilebegin / profileend and memory categories", "debug library members are stable across repeated access" } },
-    { name = "debug.getconstant", context = "Executor", required = true, tests = {"debug.getconstant / setconstant / getconstants round-trip", "rich debug reflection APIs expose closure metadata", "debug constant and upvalue APIs reject invalid arguments"} },
-    { name = "debug.getconstants", context = "Executor", required = true, tests = {"rich debug reflection APIs expose closure metadata", "debug constant and upvalue APIs reject invalid arguments"} },
-    { name = "debug.getinfo", context = "Executor", required = true, tests = {"debug.info / debug.getinfo report function metadata", "rich debug reflection APIs expose closure metadata", "debug.getinfo reports typed fields for a Lua function"} },
-    { name = "debug.getproto", context = "Executor", required = true, tests = {"debug.getproto / getprotos inspect nested closures", "rich debug reflection APIs expose closure metadata", "debug.getproto rejects invalid indices and inactive protos are not callable"} },
-    { name = "debug.getprotos", context = "Executor", required = true, tests = { "rich debug reflection APIs expose closure metadata" } },
-    { name = "debug.getstack", context = "Executor", required = true, tests = {"debug.getstack / setstack read and write frame slots", "rich debug reflection APIs expose closure metadata", "debug.getstack reads a foreign thread frame and rejects huge indices"} },
-    { name = "debug.getupvalue", context = "Executor", required = true, tests = { "debug.getupvalue / setupvalue / getupvalues round-trip", "rich debug reflection APIs expose closure metadata" } },
-    { name = "debug.getupvalues", context = "Executor", required = true, tests = { "rich debug reflection APIs expose closure metadata" } },
-    { name = "debug.setconstant", context = "Executor", required = true, tests = { "rich debug reflection APIs expose closure metadata" } },
-    { name = "debug.setstack", context = "Executor", required = true, tests = { "rich debug reflection APIs expose closure metadata" } },
-    { name = "debug.setupvalue", context = "Executor", required = true, tests = {"rich debug reflection APIs expose closure metadata", "debug constant and upvalue APIs reject invalid arguments"} },
-    { name = "decompile", context = "Executor", required = true, tests = {"decompile returns source for a script", "decompile output recompiles"} },
+    { name = "crypt.decrypt", context = "Executor", required = true, tests = { "crypt.decrypt undoes crypt.encrypt" } },
+    { name = "crypt.encrypt", context = "Executor", required = true, tests = { "crypt.decrypt undoes crypt.encrypt", "crypt.encrypt output depends on key" } },
+    { name = "crypt.generatebytes", context = "Executor", required = true, tests = { "crypt.generatebytes returns new bytes of the right size" } },
+    { name = "crypt.generatekey", context = "Executor", required = true, tests = { "crypt.generatekey returns a different key each time" } },
+    { name = "crypt.hash", context = "Executor", required = true, tests = { "crypt.hash matches known hashes", "crypt.hash is repeatable and changes with the input" } },
+    { name = "DateTime", context = "Roblox client/Studio", required = true, tests = { "DateTime construction and methods", "DateTime errors are not faked" } },
+    { name = "debug", context = "Luau runtime", required = true, tests = { "debug.info reports source and line", "debug.traceback contains a stack trace", "debug profile and memory category calls", "debug.info reports correct line numbers", "debug.info source tells C and Lua apart", "debug functions return function details", "debug traceback and source still work", "debug library is not replaced by a logging proxy", "debug library has its functions", "debug.info / debug.getinfo describe a function", "debug.traceback returns a usable stack trace", "debug.getupvalue / setupvalue / getupvalues", "debug.getconstant / setconstant / getconstants", "debug.getstack / setstack read and write the stack", "debug.getproto / getprotos find inner functions", "debug.getmetatable / setmetatable work on tables", "debug.getfenv / setfenv control a function environment", "debug.profilebegin / profileend and memory categories", "debug library functions stay the same" } },
+    { name = "debug.getconstant", context = "Executor", required = true, tests = { "debug.getconstant / setconstant / getconstants", "debug functions return function details", "debug constant and upvalue APIs reject invalid arguments" } },
+    { name = "debug.getconstants", context = "Executor", required = true, tests = { "debug functions return function details", "debug constant and upvalue APIs reject invalid arguments" } },
+    { name = "debug.getinfo", context = "Executor", required = true, tests = { "debug.info / debug.getinfo describe a function", "debug functions return function details", "debug.getinfo reports typed fields for a Lua function" } },
+    { name = "debug.getproto", context = "Executor", required = true, tests = { "debug.getproto / getprotos find inner functions", "debug functions return function details", "debug.getproto rejects bad indexes and inactive functions cannot be called" } },
+    { name = "debug.getprotos", context = "Executor", required = true, tests = { "debug functions return function details" } },
+    { name = "debug.getstack", context = "Executor", required = true, tests = { "debug.getstack / setstack read and write the stack", "debug functions return function details", "debug.getstack reads another thread and rejects huge indexes" } },
+    { name = "debug.getupvalue", context = "Executor", required = true, tests = { "debug.getupvalue / setupvalue / getupvalues", "debug functions return function details" } },
+    { name = "debug.getupvalues", context = "Executor", required = true, tests = { "debug functions return function details" } },
+    { name = "debug.setconstant", context = "Executor", required = true, tests = { "debug functions return function details" } },
+    { name = "debug.setstack", context = "Executor", required = true, tests = { "debug functions return function details" } },
+    { name = "debug.setupvalue", context = "Executor", required = true, tests = { "debug functions return function details", "debug constant and upvalue APIs reject invalid arguments" } },
+    { name = "decompile", context = "Executor", required = true, tests = { "decompile returns source for a script", "decompile output recompiles" } },
     { name = "delfile", context = "Executor", required = true, tests = { "delfile removes a file" } },
-    { name = "delfolder", context = "Executor", required = true, tests = { "makefolder/isfolder/delfolder lifecycle" } },
+    { name = "delfolder", context = "Executor", required = true, tests = { "makefolder, isfolder and delfolder" } },
     { name = "dofile", context = "Executor", required = true, tests = { "dofile executes a file immediately" } },
-    { name = "Drawing", context = "Executor", required = true, tests = { "Drawing.new creates a Line", "Drawing.new creates a Text object", "Drawing.new creates Circle/Square/Image/Quad/Triangle", "Drawing properties reject invalid types", "Drawing:Destroy removes the object", "Drawing.Fonts exposes standard font constants", "Drawing render-object helpers are consistent", "isrenderobj and render properties work on Drawing objects", "cleardrawcache is exposed as a callable", "Drawing rejects proxies and spoofed values and cleardrawcache invalidates objects" } },
-    { name = "Drawing.Fonts", context = "Executor", required = true, tests = { "Drawing.Fonts exposes standard font constants" } },
-    { name = "Enum", context = "Roblox client/Studio", required = true, tests = { "Enum:GetEnums returns all enum types", "Enum round-trip: every item of every enum", "Enum lookups reject unknown names and values", "Enum identity: stable item values", "Enum iteration and GetEnumItems", "curated enum coverage" } },
-    { name = "Faces", context = "Roblox client/Studio", required = true, tests = { "documented Axes and Faces datatypes work" } },
-    { name = "filtergc", context = "Executor", required = true, tests = {"filtergc returns filtered collections", "filtergc accepts structured function filter options", "filtergc default options return a table and returnOne returns the function", "filtergc matches tables and functions by keys, values, hash, and NaN constants"} },
-    { name = "fireclickdetector", context = "Executor", required = true, tests = {"fireclickdetector fires MouseClick", "fireclickdetector is callable when ClickDetector exists", "fireclickdetector fires unparented detectors and selects events by third argument"} },
-    { name = "fireproximityprompt", context = "Executor", required = true, tests = { "fireproximityprompt fires Triggered", "fireproximityprompt is callable when ProximityPrompt exists" } },
-    { name = "firesignal", context = "Executor", required = true, tests = {"firesignal invokes a connected callback with arguments", "firesignal invokes connected callbacks", "firesignal forwards arguments to GUI and property signals without leaking the caller"} },
-    { name = "firetouchinterest", context = "Executor", required = true, tests = {"firetouchinterest fires Touched", "firetouchinterest synthesizes contact at a distance"} },
-    { name = "Font", context = "Roblox client/Studio", required = true, tests = { "Drawing.Fonts exposes standard font constants", "Font construction" } },
-    { name = "game", context = "Roblox client/Studio", required = true, tests = { "getrenv returns the game environment", "executor environment is isolated from the game", "game:HttpGet returns the response body", "game metatable proxies are detectable", "pairs/ipairs on game and Instance are consistent", "game:GetService returns valid services", "game:GetService returns same instance on repeated calls", "game:GetService errors for invalid names", "executor and game globals are numerically distinguishable" } },
-    { name = "getactors", context = "Executor", required = true, tests = { "getactors and runonactor handle Actor threads" } },
-    { name = "getcallbackvalue", context = "Executor", required = true, tests = {"getcallbackvalue returns a stored callback", "getcallbackvalue reads BindableFunction.OnInvoke", "getcallbackvalue rejects invalid instances and returns the assigned callback"} },
-    { name = "getcallingscript", context = "Executor", required = true, tests = {"getcallingscript returns nil or a BaseScript", "call context APIs tolerate repeated calls"} },
-    { name = "getclipboard", context = "Executor", required = false, tests = { "setclipboard/getclipboard round-trip" } },
-    { name = "getconnections", context = "Executor", required = true, tests = {"getconnections exposes a live connection", "getconnections returns an empty list for a fresh signal", "getconnections returns live connections", "getconnections exposes lifecycle, C, and foreign connection state", "connection Fire preserves binary arguments and hides the caller"} },
-    { name = "getconstant", context = "Executor", required = true, tests = { "getconstant/setconstant read and write literals", "debug.getconstant / setconstant / getconstants round-trip" } },
-    { name = "getconstants", context = "Executor", required = true, tests = { "getconstants exposes literals in a function", "debug.getconstant / setconstant / getconstants round-trip" } },
+    { name = "Drawing", context = "Executor", required = true, tests = { "Drawing.new creates a Line", "Drawing.new creates a Text object", "Drawing.new creates Circle/Square/Image/Quad/Triangle", "Drawing properties reject invalid types", "Drawing:Destroy removes the object", "Drawing.Fonts has the standard fonts", "Drawing helper functions agree", "isrenderobj and render properties work on Drawing objects", "cleardrawcache exists", "Drawing rejects fake values and cleardrawcache removes objects" } },
+    { name = "Drawing.Fonts", context = "Executor", required = true, tests = { "Drawing.Fonts has the standard fonts" } },
+    { name = "Enum", context = "Roblox client/Studio", required = true, tests = { "Enum:GetEnums returns all enum types", "every item of every enum can be looked up", "Enum lookups reject unknown names and values", "Enum items keep the same values", "Enum iteration and GetEnumItems", "common enums have their items" } },
+    { name = "Faces", context = "Roblox client/Studio", required = true, tests = { "Axes and Faces datatypes work" } },
+    { name = "filtergc", context = "Executor", required = true, tests = { "filtergc returns filtered results", "filtergc accepts function filters", "filtergc default options return a table and returnOne returns the function", "filtergc matches tables and functions by keys, values, hash, and NaN constants" } },
+    { name = "fireclickdetector", context = "Executor", required = true, tests = { "fireclickdetector fires MouseClick", "fireclickdetector runs on a ClickDetector", "fireclickdetector fires unparented detectors and selects events by third argument" } },
+    { name = "fireproximityprompt", context = "Executor", required = true, tests = { "fireproximityprompt fires Triggered", "fireproximityprompt runs on a ProximityPrompt" } },
+    { name = "firesignal", context = "Executor", required = true, tests = { "firesignal calls a connected function with arguments", "firesignal calls connected functions", "firesignal passes arguments to GUI and property signals and hides the caller" } },
+    { name = "firetouchinterest", context = "Executor", required = true, tests = { "firetouchinterest fires Touched", "firetouchinterest works from a distance" } },
+    { name = "Font", context = "Roblox client/Studio", required = true, tests = { "Drawing.Fonts has the standard fonts", "Font construction" } },
+    { name = "game", context = "Roblox client/Studio", required = true, tests = { "getrenv returns the game environment", "executor environment is separate from the game", "game:HttpGet returns the response body", "metatable of game is not wrapped", "pairs and ipairs on game return instances", "game:GetService returns valid services", "game:GetService returns same instance on repeated calls", "game:GetService errors for invalid names", "executor and game have different globals" } },
+    { name = "getactors", context = "Executor", required = true, tests = { "getactors and runonactor work with Actors" } },
+    { name = "getcallbackvalue", context = "Executor", required = true, tests = { "getcallbackvalue returns a stored callback", "getcallbackvalue reads BindableFunction.OnInvoke", "getcallbackvalue rejects invalid instances and returns the assigned callback" } },
+    { name = "getcallingscript", context = "Executor", required = true, tests = { "getcallingscript returns nil or a BaseScript", "checkcaller and similar functions can be called repeatedly" } },
+    { name = "getclipboard", context = "Executor", required = false, tests = { "getclipboard returns what setclipboard copied" } },
+    { name = "getconnections", context = "Executor", required = true, tests = { "getconnections lists a live connection", "getconnections returns an empty list for a fresh signal", "getconnections returns live connections", "getconnections handles Once, Wait, C and foreign connections", "connection Fire keeps binary arguments and hides the caller" } },
+    { name = "getconstant", context = "Executor", required = true, tests = { "getconstant/setconstant read and write constants", "debug.getconstant / setconstant / getconstants" } },
+    { name = "getconstants", context = "Executor", required = true, tests = { "getconstants lists a function's constants", "debug.getconstant / setconstant / getconstants" } },
     { name = "getcustomasset", context = "Executor", required = true, tests = { "getcustomasset maps a file to an asset URL" } },
-    { name = "getexecutor", context = "Executor", required = false, tests = { "getexecutorname and getexecutor alias identifyexecutor" } },
-    { name = "getexecutorname", context = "Executor", required = true, tests = { "getexecutorname and getexecutor alias identifyexecutor" } },
+    { name = "getexecutor", context = "Executor", required = false, tests = { "getexecutorname and getexecutor match identifyexecutor" } },
+    { name = "getexecutorname", context = "Executor", required = true, tests = { "getexecutorname and getexecutor match identifyexecutor" } },
     { name = "getfenv", context = "Luau runtime", required = true, tests = { "getfenv(0) is an environment table", "setfenv/getfenv control a function environment", "getfenv returns usable environments", "setfenv/getfenv(0) does not leak into other closures", "debug.getfenv / setfenv control a function environment" } },
     { name = "getfpscap", context = "Executor", required = true, tests = { "getfpscap and setfpscap read and restore the frame cap" } },
-    { name = "getfunctionhash", context = "Executor", required = true, tests = {"getfunctionhash is stable and discriminates", "getfunctionhash is stable for identical bytecode", "getfunctionhash discriminates vararg, instructions, and empty functions"} },
-    { name = "getgc", context = "Executor", required = true, tests = {"getgc returns live values", "getgc includes closures created by this script", "getgc can observe a just-created closure", "silent logger does not change function identity under getgc", "getgc(true) contains function, table, and userdata values"} },
-    { name = "getgenv", context = "Executor", required = true, tests = {"getgenv returns a table", "getgenv persists globals", "getgenv exposes the DataModel", "getgenv returns the same table on every call", "getgenv table identity is stable across calls", "getgenv shares globals with the current environment but not its function env"} },
-    { name = "gethiddenproperty", context = "Executor", required = true, tests = {"gethiddenproperty and sethiddenproperty round-trip", "gethiddenproperty reads specific hidden values and rejects invalid names"} },
-    { name = "gethui", context = "Executor", required = true, tests = {"gethui returns a hidden UI container", "gethui returns a container suitable for UI", "gethui returns a stable hidden container outside CoreGui"} },
-    { name = "gethwid", context = "Executor", required = true, tests = { "gethwid returns a stable non-empty identifier" } },
+    { name = "getfunctionhash", context = "Executor", required = true, tests = { "getfunctionhash is stable and unique per function", "getfunctionhash is stable for identical bytecode", "getfunctionhash differs for vararg, changed and empty functions" } },
+    { name = "getgc", context = "Executor", required = true, tests = { "getgc returns live values", "getgc includes closures created by this script", "getgc sees a new function", "logged functions stay the same in getgc", "getgc(true) contains function, table, and userdata values" } },
+    { name = "getgenv", context = "Executor", required = true, tests = { "getgenv returns a table", "getgenv keeps globals", "getgenv has game", "getgenv returns the same table on every call", "getgenv table is the same one between calls", "getgenv shares globals with the current environment but not its function env" } },
+    { name = "gethiddenproperty", context = "Executor", required = true, tests = { "gethiddenproperty reads what sethiddenproperty set", "gethiddenproperty reads specific hidden values and rejects invalid names" } },
+    { name = "gethui", context = "Executor", required = true, tests = { "gethui returns a hidden UI container", "gethui returns a container that accepts UI", "gethui returns a stable hidden container outside CoreGui" } },
+    { name = "gethwid", context = "Executor", required = true, tests = { "gethwid returns the same ID each time" } },
     { name = "getinstances", context = "Executor", required = true, tests = { "getinstances includes a newly parented instance", "getinstances returns a table containing live instances" } },
-    { name = "getloadedmodules", context = "Executor", required = true, tests = {"getloadedmodules returns ModuleScripts", "getloadedmodules returns no duplicate modules"} },
-    { name = "getnamecallmethod", context = "Executor", required = true, tests = {"getnamecallmethod is callable outside namecall", "namecall hook observes and forwards GetService", "call context APIs tolerate repeated calls"} },
+    { name = "getloadedmodules", context = "Executor", required = true, tests = { "getloadedmodules returns ModuleScripts", "getloadedmodules returns no duplicate modules" } },
+    { name = "getnamecallmethod", context = "Executor", required = true, tests = { "getnamecallmethod can be called outside a namecall", "namecall hook sees GetService and passes it on", "checkcaller and similar functions can be called repeatedly" } },
     { name = "getnilinstances", context = "Executor", required = true, tests = { "getnilinstances includes an unparented instance", "getnilinstances includes unparented instances" } },
-    { name = "getobjects", context = "Executor", required = false, tests = { "getobjects loads or validates asset requests" } },
-    { name = "getproto", context = "Executor", required = true, tests = { "getproto/getprotos inspect nested closures", "debug.getproto / getprotos inspect nested closures" } },
-    { name = "getprotos", context = "Executor", required = true, tests = { "getproto/getprotos inspect nested closures", "debug.getproto / getprotos inspect nested closures" } },
-    { name = "getrawmetatable", context = "Executor", required = true, tests = {"getrawmetatable returns the real table metatable", "getrawmetatable exposes the DataModel metatable", "getrawmetatable exposes a distinct metatable for locked tables", "getrawmetatable(game) exposes a table while getmetatable(game) is non-nil"} },
-    { name = "getreg", context = "Executor", required = true, tests = { "getreg returns a populated registry" } },
-    { name = "getrenderproperty", context = "Executor", required = true, tests = {"isrenderobj and render properties work on Drawing objects", "Drawing render-object helpers are consistent", "Drawing render properties round-trip exact values"} },
-    { name = "getrenv", context = "Executor", required = true, tests = {"getrenv returns the game environment", "getrenv exposes _G and stable primitive members distinct from getgenv"} },
+    { name = "getobjects", context = "Executor", required = false, tests = { "getobjects loads an asset" } },
+    { name = "getproto", context = "Executor", required = true, tests = { "getproto/getprotos find inner functions", "debug.getproto / getprotos find inner functions" } },
+    { name = "getprotos", context = "Executor", required = true, tests = { "getproto/getprotos find inner functions", "debug.getproto / getprotos find inner functions" } },
+    { name = "getrawmetatable", context = "Executor", required = true, tests = { "getrawmetatable returns the real table metatable", "getrawmetatable returns the metatable of game", "getrawmetatable returns the real metatable of locked tables", "getrawmetatable(game) exposes a table while getmetatable(game) is non-nil" } },
+    { name = "getreg", context = "Executor", required = true, tests = { "getreg returns a filled registry" } },
+    { name = "getrenderproperty", context = "Executor", required = true, tests = { "isrenderobj and render properties work on Drawing objects", "Drawing helper functions agree", "Drawing render properties keep exact values" } },
+    { name = "getrenv", context = "Executor", required = true, tests = { "getrenv returns the game environment", "getrenv has its own _G and globals, separate from getgenv" } },
     { name = "getrunningscripts", context = "Executor", required = true, tests = { "getrunningscripts returns BaseScripts" } },
-    { name = "getscriptbytecode", context = "Executor", required = true, tests = {"getscriptbytecode returns bytecode", "getscriptbytecode returns bytecode with a valid header byte"} },
+    { name = "getscriptbytecode", context = "Executor", required = true, tests = { "getscriptbytecode returns bytecode", "getscriptbytecode returns bytecode with a valid header byte" } },
     { name = "getscriptclosure", context = "Executor", required = true, tests = { "getscriptclosure returns a Lua closure" } },
     { name = "getscriptfromthread", context = "Executor", required = true, tests = { "getscriptfromthread returns the script for the running thread" } },
-    { name = "getscripthash", context = "Executor", required = true, tests = {"getscripthash returns a SHA-384 digest for compiled scripts", "getscripthash changes with source and hashes client scripts"} },
-    { name = "getscripts", context = "Executor", required = true, tests = {"getscripts includes a Script instance", "getscripts excludes CoreGui and CorePackages descendants"} },
-    { name = "getsenv", context = "Executor", required = true, tests = {"getsenv reads an active script environment", "getsenv returns a stable environment carrying the script global"} },
-    { name = "getstack", context = "Executor", required = true, tests = { "getstack/setstack read and write call-frame locals", "debug.getstack / setstack read and write frame slots" } },
-    { name = "getthreadidentity", context = "Executor", required = true, tests = { "getthreadidentity returns a number", "setthreadidentity round-trips" } },
-    { name = "getupvalue", context = "Executor", required = true, tests = { "getupvalue/setupvalue read and write captured locals", "debug.getupvalue / setupvalue / getupvalues round-trip" } },
-    { name = "getupvalues", context = "Executor", required = true, tests = { "getupvalues lists every captured local", "debug.getupvalue / setupvalue / getupvalues round-trip" } },
-    { name = "hookfunction", context = "Executor", required = true, tests = {"hookfunction replaces and restores a Lua function", "hookfunction forwards arguments and multiple returns", "getfunctionhash remains callable around hookfunction", "hookfunction hooks and restores a C function", "hookfunction original is not a hook trampoline", "hookfunction leaves a restorable original", "hookfunction rejects one argument and supports Lua-to-C replacement", "hookfunction supports newcclosure replacements in both directions", "hookfunction exact replacement matrix restores cleanly"} },
-    { name = "hookmetamethod", context = "Executor", required = true, tests = { "hookmetamethod intercepts __index and restores it" } },
-    { name = "identifyexecutor", context = "Executor", required = true, tests = { "identifyexecutor returns a name and optional version", "getexecutorname and getexecutor alias identifyexecutor" } },
-    { name = "Instance", context = "Roblox client/Studio", required = true, tests = { "getinstances includes a newly parented instance", "getnilinstances includes an unparented instance", "getscripts includes a Script instance", "Instance metatable cannot be spoofed", "pairs/ipairs on game and Instance are consistent", "game:GetService returns same instance on repeated calls", "Instance.new creates all basic types", "Instance:Clone produces an identical copy", "Instance:IsA matches the inheritance chain", "Instance:FindFirstChild and :WaitForChild", "Instance:GetChildren/GetDescendants", "Instance:Destroy removes from parent and disconnects", "Instance properties reflect changes", "setscriptable toggles and restores an Instance property", "gethiddenproperty and sethiddenproperty round-trip", "Instance lifecycle and documented signals work", "cloneref and compareinstances share instance state", "expanded Instance class census (client-constructible)" } },
-    { name = "iscclosure", context = "Executor", required = true, tests = {"iscclosure and islclosure distinguish closures", "closure classification covers native wraps and script closures"} },
-    { name = "isexecutorclosure", context = "Executor", required = true, tests = {"isexecutorclosure separates executor and engine closures", "closure classification covers native wraps and script closures"} },
-    { name = "isfile", context = "Executor", required = true, tests = { "isfile distinguishes files and folders" } },
-    { name = "isfolder", context = "Executor", required = true, tests = { "makefolder/isfolder/delfolder lifecycle" } },
-    { name = "islclosure", context = "Executor", required = true, tests = { "iscclosure and islclosure distinguish closures" } },
+    { name = "getscripthash", context = "Executor", required = true, tests = { "getscripthash returns a SHA-384 digest for compiled scripts", "getscripthash changes with source and hashes client scripts" } },
+    { name = "getscripts", context = "Executor", required = true, tests = { "getscripts includes a Script instance", "getscripts excludes CoreGui and CorePackages descendants" } },
+    { name = "getsenv", context = "Executor", required = true, tests = { "getsenv reads an active script environment", "getsenv returns the same environment and it has script" } },
+    { name = "getstack", context = "Executor", required = true, tests = { "getstack/setstack read and write locals", "debug.getstack / setstack read and write the stack" } },
+    { name = "getthreadidentity", context = "Executor", required = true, tests = { "getthreadidentity returns a number", "setthreadidentity changes the identity and back" } },
+    { name = "getupvalue", context = "Executor", required = true, tests = { "getupvalue/setupvalue read and write upvalues", "debug.getupvalue / setupvalue / getupvalues" } },
+    { name = "getupvalues", context = "Executor", required = true, tests = { "getupvalues lists every upvalue", "debug.getupvalue / setupvalue / getupvalues" } },
+    { name = "hookfunction", context = "Executor", required = true, tests = { "hookfunction replaces and restores a Lua function", "hookfunction forwards arguments and multiple returns", "getfunctionhash works before and after hookfunction", "hookfunction hooks and restores a C function", "hookfunction returns the real original", "hookfunction can be undone", "hookfunction rejects one argument and supports Lua-to-C replacement", "hookfunction supports newcclosure replacements in both directions", "hookfunction restores every kind of replacement" } },
+    { name = "hookmetamethod", context = "Executor", required = true, tests = { "hookmetamethod hooks __index and restores it" } },
+    { name = "identifyexecutor", context = "Executor", required = true, tests = { "identifyexecutor returns a name and optional version", "getexecutorname and getexecutor match identifyexecutor" } },
+    { name = "Instance", context = "Roblox client/Studio", required = true, tests = { "getinstances includes a newly parented instance", "getnilinstances includes an unparented instance", "getscripts includes a Script instance", "Instance metatable cannot be faked", "pairs and ipairs on game return instances", "game:GetService returns same instance on repeated calls", "Instance.new creates all basic types", "Instance:Clone produces an identical copy", "Instance:IsA matches the inheritance chain", "Instance:FindFirstChild and :WaitForChild", "Instance:GetChildren/GetDescendants", "Instance:Destroy removes from parent and disconnects", "Instance properties reflect changes", "setscriptable changes and restores an Instance property", "gethiddenproperty reads what sethiddenproperty set", "creating, moving and removing Instances fires signals", "cloneref and compareinstances share instance state", "Instance classes can be created on the client" } },
+    { name = "iscclosure", context = "Executor", required = true, tests = { "iscclosure and islclosure tell C and Lua apart", "closure checks handle wrapped and script functions" } },
+    { name = "isexecutorclosure", context = "Executor", required = true, tests = { "isexecutorclosure tells executor and engine functions apart", "closure checks handle wrapped and script functions" } },
+    { name = "isfile", context = "Executor", required = true, tests = { "isfile tells files and folders apart" } },
+    { name = "isfolder", context = "Executor", required = true, tests = { "makefolder, isfolder and delfolder" } },
+    { name = "islclosure", context = "Executor", required = true, tests = { "iscclosure and islclosure tell C and Lua apart" } },
     { name = "isrbxactive", context = "Executor", required = true, tests = { "isrbxactive returns a boolean" } },
-    { name = "isreadonly", context = "Executor", required = true, tests = {"setreadonly toggles write protection", "isreadonly detects table.freeze"} },
-    { name = "isrenderobj", context = "Executor", required = true, tests = {"isrenderobj and render properties work on Drawing objects", "Drawing render-object helpers are consistent", "Drawing rejects proxies and spoofed values and cleardrawcache invalidates objects"} },
-    { name = "isscriptable", context = "Executor", required = true, tests = {"setscriptable toggles and restores an Instance property", "setscriptable makes hidden properties indexable by name", "isscriptable reports initially-hidden and toggled properties"} },
+    { name = "isreadonly", context = "Executor", required = true, tests = { "setreadonly turns write protection on and off", "isreadonly detects table.freeze" } },
+    { name = "isrenderobj", context = "Executor", required = true, tests = { "isrenderobj and render properties work on Drawing objects", "Drawing helper functions agree", "Drawing rejects fake values and cleardrawcache removes objects" } },
+    { name = "isscriptable", context = "Executor", required = true, tests = { "setscriptable changes and restores an Instance property", "setscriptable makes hidden properties indexable by name", "isscriptable reports hidden and changed properties" } },
     { name = "keypress", context = "Executor", required = true, tests = { "keypress/keyrelease pair" } },
     { name = "keyrelease", context = "Executor", required = true, tests = { "keypress/keyrelease pair" } },
-    { name = "listfiles", context = "Executor", required = true, tests = {"listfiles lists created files", "listfiles returns an empty table for an empty folder", "filesystem creates nested folders and files and lists the root"} },
-    { name = "loadfile", context = "Executor", required = true, tests = {"loadfile compiles a file without executing it", "writefile rejects dangerous extensions and appendfile/loadfile handle data and arguments"} },
-    { name = "loadstring", context = "Luau runtime", required = true, tests = {"loadstring compiles and runs a chunk", "loadstring chunks see the executor environment", "loadstring chunks see the executor environment and world", "loadstring rejects raw bytecode"} },
-    { name = "lz4compress", context = "Executor", required = true, tests = {"lz4 compression round-trips", "lz4compress frames small input with byte 48 and shrinks repetitive input"} },
-    { name = "lz4decompress", context = "Executor", required = true, tests = {"lz4 compression round-trips", "lz4compress frames small input with byte 48 and shrinks repetitive input"} },
-    { name = "makefolder", context = "Executor", required = true, tests = {"makefolder/isfolder/delfolder lifecycle", "filesystem creates nested folders and files and lists the root"} },
+    { name = "listfiles", context = "Executor", required = true, tests = { "listfiles lists created files", "listfiles returns an empty table for an empty folder", "filesystem creates nested folders and files and lists the root" } },
+    { name = "loadfile", context = "Executor", required = true, tests = { "loadfile compiles a file without executing it", "writefile rejects dangerous extensions and appendfile/loadfile handle data and arguments" } },
+    { name = "loadstring", context = "Luau runtime", required = true, tests = { "loadstring compiles and runs a chunk", "loadstring chunks see the executor environment", "loadstring chunks see the executor environment and world", "loadstring rejects raw bytecode" } },
+    { name = "lz4compress", context = "Executor", required = true, tests = { "lz4decompress undoes lz4compress", "lz4compress starts small input with byte 48 and shrinks repeated input" } },
+    { name = "lz4decompress", context = "Executor", required = true, tests = { "lz4decompress undoes lz4compress", "lz4compress starts small input with byte 48 and shrinks repeated input" } },
+    { name = "makefolder", context = "Executor", required = true, tests = { "makefolder, isfolder and delfolder", "filesystem creates nested folders and files and lists the root" } },
     { name = "mouse1click", context = "Executor", required = true, tests = { "mouse1click/mouse2click fire" } },
     { name = "mouse1press", context = "Executor", required = true, tests = { "mouse1press/mouse1release pair" } },
     { name = "mouse1release", context = "Executor", required = true, tests = { "mouse1press/mouse1release pair" } },
@@ -2800,65 +2571,65 @@ local API_MANIFEST = {
     { name = "mousemoveabs", context = "Executor", required = true, tests = { "mousemoveabs moves the mouse absolutely" } },
     { name = "mousemoverel", context = "Executor", required = true, tests = { "mousemoverel moves the mouse relatively" } },
     { name = "mousescroll", context = "Executor", required = true, tests = { "mousescroll scrolls the mouse wheel" } },
-    { name = "newcclosure", context = "Executor", required = true, tests = {"newcclosure produces a callable C closure", "newcclosure preserves varargs", "newcclosure wrapper is detectable as a C closure", "newcclosure yield behavior follows a documented contract", "newcclosure preserves running thread identity and reports line -1", "newcclosure yields through clone nestings and preserves typed arguments"} },
+    { name = "newcclosure", context = "Executor", required = true, tests = { "newcclosure produces a callable C closure", "newcclosure keeps varargs", "newcclosure wrapper counts as a C closure", "newcclosure yields the way UNC or sUNC describes", "newcclosure keeps the running thread and reports line -1", "newcclosure yields through nested clones and keeps argument types" } },
     { name = "NumberRange", context = "Roblox client/Studio", required = true, tests = { "NumberRange constructors" } },
     { name = "NumberSequence", context = "Roblox client/Studio", required = true, tests = { "NumberSequence and Keypoints" } },
     { name = "NumberSequenceKeypoint", context = "Roblox client/Studio", required = true, tests = { "NumberSequence and Keypoints" } },
     { name = "OverlapParams", context = "Roblox client/Studio", required = true, tests = { "Workspace:GetPartBoundsInRadius finds a known part", "Workspace:GetPartBoundsInBox finds a known part" } },
     { name = "PhysicalProperties", context = "Roblox client/Studio", required = true, tests = { "PhysicalProperties construction" } },
-    { name = "queue_on_teleport", context = "Executor", required = true, tests = { "queue_on_teleport is present (deferred execution not invoked)" } },
-    { name = "Random", context = "Roblox client/Studio", required = true, tests = { "math.random range and seed determinism", "Random construction and methods" } },
+    { name = "queue_on_teleport", context = "Executor", required = true, tests = { "queue_on_teleport exists (not called)" } },
+    { name = "Random", context = "Roblox client/Studio", required = true, tests = { "math.random range and seeds", "Random construction and methods" } },
     { name = "Ray", context = "Roblox client/Studio", required = true, tests = { "Ray construction and properties" } },
-    { name = "RaycastParams", context = "Roblox client/Studio", required = true, tests = { "Workspace:Raycast hits a known part", "Workspace:Raycast honours Exclude filters and misses", "Workspace:Spherecast hits a known part", "Workspace:Blockcast hits a known part" } },
-    { name = "rconsolecreate", context = "Executor", required = true, tests = { "rconsolecreate/rconsoledestroy lifecycle" } },
-    { name = "rconsoledestroy", context = "Executor", required = true, tests = { "rconsolecreate/rconsoledestroy lifecycle" } },
-    { name = "rconsoleerr", context = "Executor", required = true, tests = { "rconsoleinfo/rconsolewarn/rconsoleerr output calls" } },
-    { name = "rconsoleinfo", context = "Executor", required = true, tests = { "rconsoleinfo/rconsolewarn/rconsoleerr output calls" } },
-    { name = "rconsoleinput", context = "Executor", required = true, tests = { "rconsoleinput is exposed as a callable" } },
+    { name = "RaycastParams", context = "Roblox client/Studio", required = true, tests = { "Workspace:Raycast hits a known part", "Workspace:Raycast respects Exclude filters and misses", "Workspace:Spherecast hits a known part", "Workspace:Blockcast hits a known part" } },
+    { name = "rconsolecreate", context = "Executor", required = true, tests = { "rconsolecreate and rconsoledestroy" } },
+    { name = "rconsoledestroy", context = "Executor", required = true, tests = { "rconsolecreate and rconsoledestroy" } },
+    { name = "rconsoleerr", context = "Executor", required = true, tests = { "rconsoleinfo, rconsolewarn and rconsoleerr" } },
+    { name = "rconsoleinfo", context = "Executor", required = true, tests = { "rconsoleinfo, rconsolewarn and rconsoleerr" } },
+    { name = "rconsoleinput", context = "Executor", required = true, tests = { "rconsoleinput exists (not called)" } },
     { name = "rconsoleprint", context = "Executor", required = true, tests = { "rconsoleprint writes without error" } },
     { name = "rconsolesettitle", context = "Executor", required = true, tests = { "rconsolesettitle updates the title" } },
-    { name = "rconsolewarn", context = "Executor", required = true, tests = { "rconsoleinfo/rconsolewarn/rconsoleerr output calls" } },
-    { name = "readfile", context = "Executor", required = true, tests = { "writefile/readfile round-trip", "readfile errors for a missing file" } },
+    { name = "rconsolewarn", context = "Executor", required = true, tests = { "rconsoleinfo, rconsolewarn and rconsoleerr" } },
+    { name = "readfile", context = "Executor", required = true, tests = { "readfile returns what writefile saved", "readfile errors for a missing file" } },
     { name = "Rect", context = "Roblox client/Studio", required = true, tests = { "Rect construction and properties" } },
     { name = "Region3", context = "Roblox client/Studio", required = true, tests = { "Region3 construction and properties" } },
-    { name = "replicatesignal", context = "Executor", required = true, tests = { "replicatesignal validates signal arguments" } },
-    { name = "request", context = "Executor", required = true, tests = {"request returns a well-formed response table", "request sends a custom header and a POST body", "request rejects malformed arguments", "request reports Content-Length matching the body and decodes JSON"} },
-    { name = "restorefunction", context = "Executor", required = true, tests = {"restorefunction restores the first original across stacked hooks", "restorefunction restores Lua, C, and native replacements"} },
-    { name = "runonactor", context = "Executor", required = true, tests = { "getactors and runonactor handle Actor threads" } },
-    { name = "RunService", context = "Roblox client/Studio", required = true, tests = { "RunService events fire", "RunService identity and frame events are accessible" } },
+    { name = "replicatesignal", context = "Executor", required = true, tests = { "replicatesignal checks signal arguments" } },
+    { name = "request", context = "Executor", required = true, tests = { "request returns a full response table", "request sends a custom header and a POST body", "request rejects bad arguments", "request reports Content-Length matching the body and decodes JSON" } },
+    { name = "restorefunction", context = "Executor", required = true, tests = { "restorefunction restores the first original across stacked hooks", "restorefunction restores Lua, C, and native replacements" } },
+    { name = "runonactor", context = "Executor", required = true, tests = { "getactors and runonactor work with Actors" } },
+    { name = "RunService", context = "Roblox client/Studio", required = true, tests = { "RunService events fire", "RunService knows the client and fires frame events" } },
     { name = "saveinstance", context = "Executor", required = true, tests = { "saveinstance saves the running place" } },
-    { name = "setclipboard", context = "Executor", required = true, tests = { "setclipboard/getclipboard round-trip" } },
-    { name = "setconstant", context = "Executor", required = true, tests = { "getconstant/setconstant read and write literals", "debug.getconstant / setconstant / getconstants round-trip" } },
+    { name = "setclipboard", context = "Executor", required = true, tests = { "getclipboard returns what setclipboard copied" } },
+    { name = "setconstant", context = "Executor", required = true, tests = { "getconstant/setconstant read and write constants", "debug.getconstant / setconstant / getconstants" } },
     { name = "setfenv", context = "Luau runtime", required = true, tests = { "setfenv/getfenv control a function environment", "setfenv/getfenv(0) does not leak into other closures", "debug.getfenv / setfenv control a function environment" } },
     { name = "setfpscap", context = "Executor", required = true, tests = { "getfpscap and setfpscap read and restore the frame cap" } },
-    { name = "sethiddenproperty", context = "Executor", required = true, tests = {"gethiddenproperty and sethiddenproperty round-trip", "gethiddenproperty reads specific hidden values and rejects invalid names"} },
-    { name = "setnamecallmethod", context = "Executor", required = true, tests = { "setnamecallmethod redirects the active namecall", "namecall hook observes and forwards GetService" } },
-    { name = "setrawmetatable", context = "Executor", required = true, tests = {"setrawmetatable replaces a locked metatable", "setrawmetatable returns the object and transfers metatables faithfully"} },
-    { name = "setreadonly", context = "Executor", required = true, tests = { "setreadonly toggles write protection" } },
-    { name = "setrenderproperty", context = "Executor", required = true, tests = {"isrenderobj and render properties work on Drawing objects", "Drawing render-object helpers are consistent", "Drawing render properties round-trip exact values"} },
-    { name = "setscriptable", context = "Executor", required = true, tests = {"setscriptable toggles and restores an Instance property", "setscriptable makes hidden properties indexable by name", "isscriptable reports initially-hidden and toggled properties"} },
-    { name = "setstack", context = "Executor", required = true, tests = { "getstack/setstack read and write call-frame locals", "debug.getstack / setstack read and write frame slots" } },
-    { name = "setthreadidentity", context = "Executor", required = true, tests = {"setthreadidentity round-trips", "setthreadidentity applies capability limits at identities 0, 2, 6, and 8"} },
-    { name = "setupvalue", context = "Executor", required = true, tests = { "getupvalue/setupvalue read and write captured locals", "debug.getupvalue / setupvalue / getupvalues round-trip" } },
-    { name = "shared", context = "Luau runtime", required = true, tests = { "shared behaves as a plain table", "shared table is not a proxy of the executor environment" } },
+    { name = "sethiddenproperty", context = "Executor", required = true, tests = { "gethiddenproperty reads what sethiddenproperty set", "gethiddenproperty reads specific hidden values and rejects invalid names" } },
+    { name = "setnamecallmethod", context = "Executor", required = true, tests = { "setnamecallmethod changes the active namecall", "namecall hook sees GetService and passes it on" } },
+    { name = "setrawmetatable", context = "Executor", required = true, tests = { "setrawmetatable replaces a locked metatable", "setrawmetatable returns the object and sets the exact metatable" } },
+    { name = "setreadonly", context = "Executor", required = true, tests = { "setreadonly turns write protection on and off" } },
+    { name = "setrenderproperty", context = "Executor", required = true, tests = { "isrenderobj and render properties work on Drawing objects", "Drawing helper functions agree", "Drawing render properties keep exact values" } },
+    { name = "setscriptable", context = "Executor", required = true, tests = { "setscriptable changes and restores an Instance property", "setscriptable makes hidden properties indexable by name", "isscriptable reports hidden and changed properties" } },
+    { name = "setstack", context = "Executor", required = true, tests = { "getstack/setstack read and write locals", "debug.getstack / setstack read and write the stack" } },
+    { name = "setthreadidentity", context = "Executor", required = true, tests = { "setthreadidentity changes the identity and back", "setthreadidentity changes what identities 0, 2, 6 and 8 can do" } },
+    { name = "setupvalue", context = "Executor", required = true, tests = { "getupvalue/setupvalue read and write upvalues", "debug.getupvalue / setupvalue / getupvalues" } },
+    { name = "shared", context = "Luau runtime", required = true, tests = { "shared is a plain table", "shared table is not a proxy of the executor environment" } },
     { name = "tostring", context = "Luau runtime", required = true, tests = { "buffer fill/fromstring/tostring" } },
     { name = "TweenInfo", context = "Roblox client/Studio", required = true, tests = { "TweenInfo construction" } },
     { name = "UDim", context = "Roblox client/Studio", required = true, tests = { "UDim and UDim2 constructors" } },
     { name = "UDim2", context = "Roblox client/Studio", required = true, tests = { "UDim and UDim2 constructors" } },
-    { name = "UserInputService", context = "Roblox client/Studio", required = true, tests = { "common client service methods are callable" } },
+    { name = "UserInputService", context = "Roblox client/Studio", required = true, tests = { "common client service methods can be called" } },
     { name = "vector", context = "Luau runtime", required = true, tests = { "vector library operations" } },
     { name = "Vector2", context = "Roblox client/Studio", required = true, tests = { "Vector2.new and components", "Vector2 arithmetic", "Vector2 math operations" } },
     { name = "Vector2int16", context = "Roblox client/Studio", required = true, tests = { "Vector2int16 construction" } },
     { name = "Vector3", context = "Roblox client/Studio", required = true, tests = { "Vector3.new and components", "Vector3 arithmetic", "Vector3 math operations", "Vector3 FuzzyEq and component access" } },
     { name = "Vector3int16", context = "Roblox client/Studio", required = true, tests = { "Vector3int16 construction" } },
-    { name = "WebSocket.connect", context = "Executor", required = true, tests = {"WebSocket.connect echoes a message", "WebSocket rejects invalid URLs and fires OnClose when closed"} },
-    { name = "Workspace", context = "Roblox client/Studio", required = true, tests = { "Workspace:Raycast hits a known part", "Workspace:Raycast honours Exclude filters and misses", "Workspace:GetPartBoundsInRadius finds a known part", "Workspace:GetPartBoundsInBox finds a known part", "Workspace:Spherecast hits a known part", "Workspace:Blockcast hits a known part" } },
-    { name = "writefile", context = "Executor", required = true, tests = {"writefile/readfile round-trip", "filesystem creates nested folders and files and lists the root", "writefile rejects dangerous extensions and appendfile/loadfile handle data and arguments"} },
+    { name = "WebSocket.connect", context = "Executor", required = true, tests = { "WebSocket.connect echoes a message", "WebSocket rejects invalid URLs and fires OnClose when closed" } },
+    { name = "Workspace", context = "Roblox client/Studio", required = true, tests = { "Workspace:Raycast hits a known part", "Workspace:Raycast respects Exclude filters and misses", "Workspace:GetPartBoundsInRadius finds a known part", "Workspace:GetPartBoundsInBox finds a known part", "Workspace:Spherecast hits a known part", "Workspace:Blockcast hits a known part" } },
+    { name = "writefile", context = "Executor", required = true, tests = { "readfile returns what writefile saved", "filesystem creates nested folders and files and lists the root", "writefile rejects dangerous extensions and appendfile/loadfile handle data and arguments" } },
     { name = "hookproto", context = "Executor", required = true, tests = { "hookproto replaces new closures of a function prototype" } },
     { name = "isprotohooked", context = "Executor", required = true, tests = { "isprotohooked follows hookproto and restoreproto" } },
     { name = "restoreproto", context = "Executor", required = true, tests = { "restoreproto brings back the original prototype" } },
     { name = "setstackhidden", context = "Executor", required = true, tests = { "setstackhidden hides a function from the call stack" } },
-    { name = "isnewcclosure", context = "Executor", required = true, tests = { "isnewcclosure recognises only newcclosure results" } },
+    { name = "isnewcclosure", context = "Executor", required = true, tests = { "isnewcclosure is true only for newcclosure results" } },
     { name = "newlclosure", context = "Executor", required = true, tests = { "newlclosure wraps a function in a Lua closure" } },
     { name = "getfunctionbytecode", context = "Executor", required = true, tests = { "getfunctionbytecode returns a function's own bytecode" } },
     { name = "trampolinecall", context = "Executor", required = true, tests = { "trampolinecall runs a function under a chosen call stack" } },
@@ -2877,7 +2648,7 @@ local API_MANIFEST = {
     { name = "getactorthreads", context = "Executor", required = true, tests = { "getactorthreads lists threads running on an Actor" } },
     { name = "getactorfromthread", context = "Executor", required = true, tests = { "getactorfromthread maps a thread to its Actor" } },
     { name = "isparallel", context = "Executor", required = true, tests = { "isparallel follows task.desynchronize" } },
-    { name = "isexecutorthread", context = "Executor", required = true, tests = { "isexecutorthread separates executor and game threads" } },
+    { name = "isexecutorthread", context = "Executor", required = true, tests = { "isexecutorthread tells executor and game threads apart" } },
     { name = "getscriptthread", context = "Executor", required = true, tests = { "getscriptthread returns a script's running thread" } },
     { name = "createcommchannel", context = "Executor", required = true, tests = { "createcommchannel carries values from an Actor" } },
     { name = "getcommchannel", context = "Executor", required = true, tests = { "getcommchannel finds a channel by its id" } },
@@ -2896,7 +2667,7 @@ local API_MANIFEST = {
     { name = "gethiddenproperties", context = "Executor", required = true, tests = { "gethiddenproperties returns only hidden properties" } },
     { name = "getmodules", context = "Executor", required = true, tests = { "getmodules lists every ModuleScript" } },
     { name = "getrendersteppedlist", context = "Executor", required = true, tests = { "getrendersteppedlist finds a bound render step" } },
-    { name = "iscorescript", context = "Executor", required = true, tests = { "iscorescript recognises Roblox's own scripts" } },
+    { name = "iscorescript", context = "Executor", required = true, tests = { "iscorescript is true for Roblox's own scripts" } },
     { name = "isnetworkowner", context = "Executor", required = true, tests = { "isnetworkowner matches physics ownership" } },
     { name = "getfflag", context = "Executor", required = true, tests = { "getfflag reads FastFlags" } },
     { name = "writecustomasset", context = "Executor", required = true, tests = { "writecustomasset writes a file and returns its asset URL" } },
@@ -2908,10 +2679,8 @@ local API_MANIFEST = {
     { name = "HttpPost", context = "Executor", required = true, tests = { "game:HttpPost sends a body and returns the response" } },
 }
 
- 
- 
 Lumen.validateDefinitions = function()
-    local report = { valid = true, testIds = 0, apiRecords = #API_MANIFEST,
+    local report = { valid = true, testIds = 0, apiRecords = #API_LIST,
         expectedLinks = 0, uniqueExpectedLinks = 0, duplicateIds = {},
         duplicateApiNames = {}, danglingReferences = {}, duplicateReferences = {} }
     local seenIds, seenApiNames = {}, {}
@@ -2924,7 +2693,7 @@ Lumen.validateDefinitions = function()
         end
     end
     local allLinks = {}
-    for _, api in ipairs(API_MANIFEST) do
+    for _, api in ipairs(API_LIST) do
         if seenApiNames[api.name] then
             report.duplicateApiNames[#report.duplicateApiNames + 1] = api.name
         end
@@ -2949,7 +2718,7 @@ Lumen.validateDefinitions = function()
     return report
 end
 
-function Reporting.buildApiInventory()
+function Reporting.buildApiList()
     local dimensions = { "validInputs", "invalidInputs", "boundaryValues", "returnTypes",
         "errorBehavior", "repeatedCalls", "stateRestoration" }
     local inventory = {
@@ -2960,7 +2729,7 @@ function Reporting.buildApiInventory()
         coverageDimensions = {},
         assertionBackedDimensions = {},
         declaredDimensions = {},
-        total = #API_MANIFEST,
+        total = #API_LIST,
         integrity = { valid = true, duplicateApiNames = {}, duplicateTestIds = {},
             unregisteredTestIds = {}, derivedTestIds = {}, danglingTestRefs = {}, duplicateManifestRefs = {} },
     }
@@ -3002,7 +2771,7 @@ function Reporting.buildApiInventory()
         return status, c
     end
 
-    for _, api in ipairs(API_MANIFEST) do
+    for _, api in ipairs(API_LIST) do
         if seenApis[api.name] then
             inventory.integrity.duplicateApiNames[#inventory.integrity.duplicateApiNames + 1] = api.name
         end
@@ -3046,7 +2815,7 @@ function Reporting.buildApiInventory()
             coverage = {}, coverageComplete = false, assertionBackedCoverageComplete = false,
             assertionCount = 0, caseEvidenceCount = 0,
             expectedBehavior = #expectedNames > 0 and concat(expectedNames, "; ")
-                or "No linked behavioral assertion; coverage is unverified.",
+                or "No check covers this yet.",
         }
         for _, dimension in ipairs(dimensions) do
             entry.declaredCoverage[dimension] = false
@@ -3122,10 +2891,10 @@ function Reporting.buildApiInventory()
             end
         end
 
-        -- Behavioural evidence outranks an UNKNOWN heuristic context: an API
-        -- that resolves and passes every linked test is PASS even when the
-        -- heuristic context (identifyexecutor name, _VERSION) is
-        -- indeterminate. A proven-inactive context (NOT_ACTIVE) still wins.
+        -- Test results count for more than the guessed context: an API
+        -- that exists and passes every linked check is PASS even when
+        -- the guess (identifyexecutor name, _VERSION) could not decide.
+        -- A context known to be inactive (NOT_ACTIVE) still wins.
         if contextStatus == "NOT_ACTIVE" then
             entry.status = "UNAVAILABLE_CONTEXT"
             inventory.counts.unavailableContext = inventory.counts.unavailableContext + 1
@@ -3172,15 +2941,16 @@ function Reporting.buildApiInventory()
     return inventory
 end
 
-function Reporting.hasFullAuditScope()
+function Reporting.ranEverything()
     return true
 end
-function Reporting.applyPerfectScoreGate(overall, inventory)
+
+function Reporting.capPerfectScore(overall, inventory)
     local definitions = Lumen.validateDefinitions()
-    -- A manifest record is complete when every linked behavioural test ran and
-    -- passed. The 7-dimension evidence counts are reported separately: only a
-    -- few checks emit explicit evidence() cases, so requiring all dimensions on
-    -- every API made fullAuditEligible unreachable.
+    -- An API is complete when every check linked to it ran and
+    -- passed. The 7 kinds of cases are counted separately: only a
+    -- few checks report evidence() cases, so requiring all of them for
+    -- every API made a perfect score impossible.
     local allApisPass = inventory and inventory.total > 0
         and inventory.counts.pass == inventory.total
         and inventory.integrity and inventory.integrity.valid == true
@@ -3188,7 +2958,7 @@ function Reporting.applyPerfectScoreGate(overall, inventory)
     local allChecksPass = results.scoredCounts
         and results.scoredCounts.skip == 0
         and results.scoredCounts.pass == overall.total
-    local completeScope = Reporting.hasFullAuditScope()
+    local completeScope = Reporting.ranEverything()
     overall.fullAuditEligible = completeScope and allApisPass and allChecksPass
     overall.apiInventoryComplete = allApisPass
     overall.auditScopeComplete = completeScope
@@ -3208,10 +2978,10 @@ function Reporting.categoryScoreSummary()
     local summary = { pass = 0, expected = 0, mean = 0, categoryCount = 0 }
     local meanSum = 0
     for _, name in ipairs(Reporting.sortedCategoryNames()) do
-        local bucket = categoryStats[name]
-        local score = Reporting.scoreBucket(bucket)
+        local tally = categoryStats[name]
+        local score = Reporting.scoreFor(tally)
         if score.expected > 0 then
-            summary.pass = summary.pass + bucket.pass
+            summary.pass = summary.pass + tally.pass
             summary.expected = summary.expected + score.expected
             meanSum = meanSum + score.strict
             summary.categoryCount = summary.categoryCount + 1
@@ -3222,15 +2992,15 @@ function Reporting.categoryScoreSummary()
     return summary
 end
 
-Reporting.COVERAGE_DIMENSIONS = {
+Reporting.COVERAGE_KINDS = {
     "validInputs", "invalidInputs", "boundaryValues", "returnTypes",
     "errorBehavior", "repeatedCalls", "stateRestoration",
 }
 
-function Reporting.formatCoverageDimensions(inventory, fieldName)
+function Reporting.formatCoverage(inventory, fieldName)
     local parts = {}
     local totals = inventory and inventory[fieldName or "coverageDimensions"] or {}
-    for _, dimension in ipairs(Reporting.COVERAGE_DIMENSIONS) do
+    for _, dimension in ipairs(Reporting.COVERAGE_KINDS) do
         parts[#parts + 1] = dimension .. "=" .. tostring(totals[dimension] or 0) .. "/" ..
             tostring(inventory and inventory.total or 0)
     end
@@ -3293,14 +3063,14 @@ end
 
 function Reporting.buildJsonReport()
     local categories = {}
-    for name, bucket in pairs(categoryStats) do
+    for name, tally in pairs(categoryStats) do
         categories[name] = {
-            tier = bucket.tier,
-            pass = bucket.pass,
-            fail = bucket.fail,
-            missing = bucket.missing,
-            skip = bucket.skip,
-            score = Reporting.scoreBucket(bucket).strict,
+            tier = tally.tier,
+            pass = tally.pass,
+            fail = tally.fail,
+            missing = tally.missing,
+            skip = tally.skip,
+            score = Reporting.scoreFor(tally).strict,
         }
     end
     local tests = {}
@@ -3344,7 +3114,7 @@ function Reporting.buildJsonReport()
     end
     local evidenceSummary = { assertions = 0, cases = 0, testsWithAssertions = 0,
         testsWithoutAssertions = 0, explicitDimensions = {} }
-    for _, dimension in ipairs(Reporting.COVERAGE_DIMENSIONS) do
+    for _, dimension in ipairs(Reporting.COVERAGE_KINDS) do
         evidenceSummary.explicitDimensions[dimension] = 0
     end
     for _, test in ipairs(results.tests) do
@@ -3389,9 +3159,9 @@ function Reporting.printBenchmarks()
     if #results.benchmarks == 0 then return end
     printFn("")
     printFn(rep("=", 62))
-    printFn(" BENCHMARKS (median; NET ns per operation, harness call cost removed)")
-    printFn(" Speed does not affect the score. Flags: ~ = at/below noise floor (ns/op is an upper")
-    printFn(" bound), ! = noisy (sample spread > 50%).")
+    printFn(" BENCHMARKS (median time per operation, without the cost of the call itself)")
+    printFn(" Speed does not affect the score. Flags: ~ = too fast to time exactly,")
+    printFn(" ! = results varied by more than 50%.")
     printFn(rep("=", 62))
     printFn(fmt(" %-28s %11s %11s %9s %6s %s", "Benchmark", "ns/op", "ops/sec", "relative", "noise", "flag"))
     for _, benchmark in ipairs(results.benchmarks) do
@@ -3428,8 +3198,8 @@ function Reporting.printFailedChecksIndex()
     end
 end
 
-function Reporting.printDiagnosticSummary(scored, overall)
-    local executed = newBucket()
+function Reporting.printFullSummary(scored, overall)
+    local executed = newTally()
     for _, test in ipairs(results.tests) do
         if executed[test.status] ~= nil then
             executed[test.status] = executed[test.status] + 1
@@ -3453,57 +3223,57 @@ function Reporting.printDiagnosticSummary(scored, overall)
     printFn(" Missing checks count as not passed.")
     if results.apiInventory then
         local ai = results.apiInventory.counts
-        printFn(fmt(" API inventory: %d/%d PASS; %d fail, %d missing, %d skipped, %d unverified, %d partial, %d unavailable-context",
+        printFn(fmt(" APIs working: %d/%d; %d failed, %d missing, %d skipped, %d not tested, %d partly tested, %d not usable here",
             ai.pass, results.apiInventory.total, ai.fail, ai.missing, ai.skipped, ai.unverified, ai.partial, ai.unavailableContext))
-        printFn(fmt(" API case-evidenced coverage: %d/%d complete", ai.coverageComplete, results.apiInventory.total))
-        printFn(fmt(" API assertion-backed coverage: %d/%d complete", ai.assertionBackedComplete, results.apiInventory.total))
-        printFn(" API case evidence: " .. Reporting.formatCoverageDimensions(results.apiInventory, "coverageDimensions"))
-        printFn(" API declarations: " .. Reporting.formatCoverageDimensions(results.apiInventory, "declaredDimensions"))
+        printFn(fmt(" APIs with every kind of case tested: %d/%d", ai.coverageComplete, results.apiInventory.total))
+        printFn(fmt(" APIs with every comparison done: %d/%d", ai.assertionBackedComplete, results.apiInventory.total))
+        printFn(" Cases tested: " .. Reporting.formatCoverage(results.apiInventory, "coverageDimensions"))
+        printFn(" Cases declared: " .. Reporting.formatCoverage(results.apiInventory, "declaredDimensions"))
         local definitionAudit = Lumen.validateDefinitions()
-        printFn(fmt(" Definition audit: %s (%d IDs, %d APIs, %d links / %d unique)",
+        printFn(fmt(" Check list: %s (%d IDs, %d APIs, %d links, %d of them unique)",
             definitionAudit.valid and "VALID" or "INVALID", definitionAudit.testIds,
             definitionAudit.apiRecords, definitionAudit.expectedLinks, definitionAudit.uniqueExpectedLinks))
-        printFn(fmt(" Evidence captured: %d assertions, %d explicit cases",
+        printFn(fmt(" Comparisons made: %d, cases tested: %d",
             results.evidenceSummary and results.evidenceSummary.assertions or 0,
             results.evidenceSummary and results.evidenceSummary.cases or 0))
     end
-    printFn(fmt(" Full audit scope: %s", tostring(results.auditScopeComplete == true)))
-    printFn(fmt(" Strict: %.2f%% | Coverage: %.2f%% | Correctness: %.2f%%",
+    printFn(fmt(" Every check ran: %s", tostring(results.auditScopeComplete == true)))
+    printFn(fmt(" Passed: %.2f%% | Finished: %.2f%% | Passed of finished: %.2f%%",
         overall.strict, overall.coverage, overall.correctness))
-    printFn(fmt(" 100/100 gate: %s", overall.fullAuditEligible and "ELIGIBLE" or "NOT MET"))
+    printFn(fmt(" All APIs confirmed: %s", overall.fullAuditEligible and "yes" or "no"))
 
     local detection = categoryStats["Detection"]
     if detection then
-        local detectionScore = Reporting.scoreBucket(detection)
-        printFn(fmt(" DETECTION: %d/%d tamper probes passed%s",
+        local detectionScore = Reporting.scoreFor(detection)
+        printFn(fmt(" DETECTION: %d/%d tampering checks passed%s",
             detection.pass, detectionScore.expected,
             detectionScore.strict < 100 and " (tampering was detected)" or " (environment looks clean)"))
     end
     printFn("")
-    printFn(" TIER EXECUTION COUNTS (not deduplicated)")
+    printFn(" CHECKS RUN PER TIER (repeats included)")
     for _, tier in ipairs({ "core", "extended", "experimental" }) do
-        local tierScore = Reporting.scoreBucket(tierCounts[tier])
+        local tierScore = Reporting.scoreFor(tierCounts[tier])
         printFn(fmt(" %-13s: %.2f%% (%d/%d passed)", upper(tier), tierScore.strict,
             tierCounts[tier].pass, tierScore.expected))
     end
 
     printFn("")
-    printFn(" CATEGORY EXECUTION COUNTS (not deduplicated)")
+    printFn(" CHECKS RUN PER SUITE (repeats included)")
     printFn(fmt(" %-26s %-12s %5s %5s %5s %9s", "Category", "Tier", "Pass", "Fail", "Miss", "Score"))
     printFn(rep("-", 78))
     for _, name in ipairs(categoryNames) do
-        local bucket = categoryStats[name]
-        local score = Reporting.scoreBucket(bucket)
+        local tally = categoryStats[name]
+        local score = Reporting.scoreFor(tally)
         local display = name
         if #display > 26 then display = sub(display, 1, 25) .. "~" end
         printFn(fmt(" %-26s %-12s %5d %5d %5d %9s",
-            display, bucket.tier, bucket.pass, bucket.fail, bucket.missing,
-            fmt("%d/%d", bucket.pass, score.expected)))
+            display, tally.tier, tally.pass, tally.fail, tally.missing,
+            fmt("%d/%d", tally.pass, score.expected)))
     end
     printFn(rep("-", 78))
-    printFn(fmt(" Weighted category score: %.2f%% (%d/%d scored executions)",
+    printFn(fmt(" Average over all checks: %.2f%% (%d/%d checks run)",
         categorySummary.weighted, categorySummary.pass, categorySummary.expected))
-    printFn(fmt(" Category mean (unweighted): %.2f%% across %d categories",
+    printFn(fmt(" Average over suites: %.2f%% across %d suites",
         categorySummary.mean, categorySummary.categoryCount))
 end
 
@@ -3520,7 +3290,7 @@ end
 
 -- Failure text is uploaded and can be seen by others, so personal values are
 -- removed before it leaves this machine.
-function ScoreApi.cleanDiagnostic(value, limit)
+function ScoreApi.cleanErrorText(value, limit)
     if type(value) ~= "string" or limit <= 0 then return nil end
     local text = sub(value, 1, 8000)
     text = gsub(text, "[%z\1-\8\11-\31]", "")
@@ -3563,9 +3333,9 @@ function ScoreApi.buildScoreDetails()
                     status = test.status,
                 }
                 if test.status == "fail" or test.status == "missing" then
-                    record.error = ScoreApi.cleanDiagnostic(test.message, math.min(300, budget))
+                    record.error = ScoreApi.cleanErrorText(test.message, math.min(300, budget))
                     budget = budget - #(record.error or "")
-                    record.traceback = ScoreApi.cleanDiagnostic(test.traceback, math.min(1200, budget))
+                    record.traceback = ScoreApi.cleanErrorText(test.traceback, math.min(1200, budget))
                     budget = budget - #(record.traceback or "")
                 end
                 tests[#tests + 1] = record
@@ -3580,7 +3350,7 @@ function ScoreApi.buildScoreDetails()
     return tests, categories, detailsTruncated
 end
 
-function ScoreApi.buildScorePayload()
+function ScoreApi.buildUpload()
     local tests, categories, detailsTruncated = ScoreApi.buildScoreDetails()
     local scored = results.scoredCounts
     local overall = results.scores.overall
@@ -3600,7 +3370,7 @@ function ScoreApi.buildScorePayload()
     })
 end
 
-function ScoreApi.decodeScoreApiResponse(responseBody)
+function ScoreApi.readScoreReply(responseBody)
     local gameObj = resolve("game")
     if gameObj == nil then return nil end
     local serviceOk, httpService = pcall(function() return gameObj:GetService("HttpService") end)
@@ -3641,14 +3411,14 @@ function ScoreApi.sendWithTimeout(requestFn, options)
     return outcome.ok, outcome.value
 end
 
-function ScoreApi.postScorePayload(path)
+function ScoreApi.sendUpload(path)
     local requestFn = resolveApi("request")
     if type(requestFn) ~= "function" then
         return nil, nil, "executor request API is unavailable"
     end
 
-    local okPayload, payload = pcall(ScoreApi.buildScorePayload)
-    if not okPayload then return nil, nil, "could not build the upload: " .. tostring(payload) end
+    local okBuildUpload, payload = pcall(ScoreApi.buildUpload)
+    if not okBuildUpload then return nil, nil, "could not build the upload: " .. tostring(payload) end
     local ok, response = ScoreApi.sendWithTimeout(requestFn, {
         Url = SCORE_API_URL .. path,
         Method = "POST",
@@ -3662,7 +3432,7 @@ function ScoreApi.postScorePayload(path)
     if status == 0 then return nil, nil, "no reply from the score server", true end
     local responseBody = safeGet(response, "Body", "")
     if type(responseBody) ~= "string" then responseBody = "" end
-    local decoded = ScoreApi.decodeScoreApiResponse(responseBody)
+    local decoded = ScoreApi.readScoreReply(responseBody)
     if status < 200 or status >= 300 then
         local message = decoded and decoded.error
         if type(message) ~= "string" then
@@ -3711,7 +3481,7 @@ function ScoreApi.submitScore()
         return { ok = false, error = "no checks ran, so there is nothing to score" }
     end
 
-    local decoded, responseBody, err, noReply = ScoreApi.postScorePayload("/scores")
+    local decoded, responseBody, err, noReply = ScoreApi.sendUpload("/scores")
     if not decoded then
         return { ok = false, error = err, expectedUrl = noReply and ScoreApi.expectedUrl("score") or nil }
     end
@@ -3736,7 +3506,7 @@ function ScoreApi.createUnlistedShare()
     if not ScoreApi.hasScoredChecks() then
         return { ok = false, error = "no checks ran, so there is nothing to share" }
     end
-    local decoded, responseBody, err, noReply = ScoreApi.postScorePayload("/shares")
+    local decoded, responseBody, err, noReply = ScoreApi.sendUpload("/shares")
     if not decoded then
         return { ok = false, error = err, expectedUrl = noReply and ScoreApi.expectedUrl("share") or nil }
     end
@@ -3753,7 +3523,7 @@ end
 
 function Reporting.printSummary()
     local scored = results.scoredCounts or Reporting.scoredCounts()
-    local overall = (results.scores and results.scores.overall) or Reporting.scoreBucket(scored)
+    local overall = (results.scores and results.scores.overall) or Reporting.scoreFor(scored)
     Reporting.printBenchmarks()
     Reporting.printFailedChecksIndex()
     printFn("")
@@ -3784,7 +3554,7 @@ function Reporting.printSummary()
         printFn("[Lumen] Slowest checks: " .. concat(slowest, "; ", 1, min(3, #tests)))
     end
     if config.printDiagnostics then
-        Reporting.printDiagnosticSummary(scored, overall)
+        Reporting.printFullSummary(scored, overall)
     else
         printFn("----------------------------------------")
         printFn(fmt("[Lumen] Score: %d/100 (%d/%d checks passed)",
@@ -3793,11 +3563,11 @@ function Reporting.printSummary()
             scored.pass, scored.fail, scored.missing))
         if results.apiInventory then
             local ai = results.apiInventory.counts
-            printFn(fmt("[Lumen] API inventory: %d/%d PASS",
+            printFn(fmt("[Lumen] APIs working: %d/%d",
                 ai.pass, results.apiInventory.total))
         end
-        printFn(fmt("[Lumen] Full audit gate: %s",
-            overall.fullAuditEligible and "ELIGIBLE" or "NOT MET"))
+        printFn(fmt("[Lumen] All APIs confirmed: %s",
+            overall.fullAuditEligible and "yes" or "no"))
     end
     printFn("----------------------------------------")
 end
@@ -3847,13 +3617,13 @@ function Reporting.buildReportText()
     add(fmt("Environment  : %s", results.environmentLabel))
     add(fmt("PlaceId      : %s", tostring(env.placeId)))
     add(fmt("JobId        : %s", tostring(env.jobId)))
-    add(fmt("Fingerprint  : %s/%s", tostring(env.executorGlobalHash), tostring(env.gameGlobalHash)))
+    add(fmt("Globals hash : %s/%s", tostring(env.executorGlobalHash), tostring(env.gameGlobalHash)))
     local scored = Reporting.scoredCounts()
     local executedTotal = counts.pass + counts.fail + counts.missing + counts.skip
     add(fmt("SCORE        : %d/100 (passed %d/%d checks)", overall.scoreOutOf100, scored.pass, overall.expected))
     add(fmt("Scored total : %d", overall.total))
-    add(fmt("Executed     : %d (all check executions)", executedTotal))
-    add(fmt("100/100 gate : %s", overall.fullAuditEligible and "ELIGIBLE" or "NOT MET"))
+    add(fmt("Checks run   : %d (repeats included)", executedTotal))
+    add(fmt("All APIs OK  : %s", overall.fullAuditEligible and "yes" or "no"))
     if results.scoreSubmission then
         if results.scoreSubmission.localOnly then
             add("Leaderboard  : posting disabled")
@@ -3880,30 +3650,30 @@ function Reporting.buildReportText()
             add("Unlisted share failed: " .. results.scoreShare.error)
         end
     end
-    add(fmt("Audit scope  : %s", tostring(results.auditScopeComplete == true)))
+    add(fmt("All checks ran: %s", tostring(results.auditScopeComplete == true)))
     if results.apiInventory then
         local ai = results.apiInventory.counts
-        add(fmt("API inventory: %d/%d PASS; %d fail, %d missing, %d skipped, %d unverified, %d partial, %d unavailable-context",
+        add(fmt("APIs working: %d/%d; %d failed, %d missing, %d skipped, %d not tested, %d partly tested, %d not usable here",
             ai.pass, results.apiInventory.total, ai.fail, ai.missing, ai.skipped, ai.unverified, ai.partial, ai.unavailableContext))
-        add(fmt("API case-evidenced coverage: %d/%d fully evidenced", ai.coverageComplete, results.apiInventory.total))
-        add(fmt("API assertion-backed coverage: %d/%d complete", ai.assertionBackedComplete, results.apiInventory.total))
-        add("API case-evidenced dimensions: " .. Reporting.formatCoverageDimensions(results.apiInventory, "coverageDimensions"))
-        add("API declared dimensions: " .. Reporting.formatCoverageDimensions(results.apiInventory, "declaredDimensions"))
+        add(fmt("APIs with every kind of case tested: %d/%d", ai.coverageComplete, results.apiInventory.total))
+        add(fmt("APIs with every comparison done: %d/%d", ai.assertionBackedComplete, results.apiInventory.total))
+        add("Cases tested: " .. Reporting.formatCoverage(results.apiInventory, "coverageDimensions"))
+        add("Cases declared: " .. Reporting.formatCoverage(results.apiInventory, "declaredDimensions"))
         local definitionAudit = Lumen.validateDefinitions()
-        add("API manifest integrity: " .. (results.apiInventory.integrity.valid and "VALID" or "INVALID"))
-        add(fmt("Definition audit: %s; %d stable IDs; %d APIs; %d expected links (%d unique)",
+        add("API list: " .. (results.apiInventory.integrity.valid and "VALID" or "INVALID"))
+        add(fmt("Check list: %s (%d IDs, %d APIs, %d links, %d of them unique)",
             definitionAudit.valid and "VALID" or "INVALID", definitionAudit.testIds,
             definitionAudit.apiRecords, definitionAudit.expectedLinks, definitionAudit.uniqueExpectedLinks))
-        add(fmt("Evidence: %d assertions, %d explicit cases", results.evidenceSummary and results.evidenceSummary.assertions or 0,
+        add(fmt("Comparisons made: %d, cases tested: %d", results.evidenceSummary and results.evidenceSummary.assertions or 0,
             results.evidenceSummary and results.evidenceSummary.cases or 0))
-        add(fmt("APIs outside active context: %d", ai.unavailableContext))
-        add("API INVENTORY (expected behavior is represented by linked behavioral assertions)")
+        add(fmt("APIs that cannot be used here: %d", ai.unavailableContext))
+        add("APIS (what each one should do is covered by the checks linked to it)")
         for _, api in ipairs(results.apiInventory.entries) do
             local links = {}
             for _, linked in ipairs(api.tests or {}) do
                 links[#links + 1] = linked.id .. "[" .. upper(linked.status) .. ";assertions=" .. tostring(linked.assertionCount) .. "]"
             end
-            add(fmt("[%s] %s (%s; context=%s; client=%s; studio=%s; server=%s; present=%s; type=%s; resolvedAs=%s): %s | caseEvidenceComplete=%s | links=%s | missingEvidence=%s", api.status,
+            add(fmt("[%s] %s (%s; context=%s; client=%s; studio=%s; server=%s; present=%s; type=%s; resolvedAs=%s): %s | allCasesTested=%s | links=%s | notTested=%s", api.status,
                 api.name, api.context, tostring(api.contextStatus), tostring(api.contextEvidence.client),
                 tostring(api.contextEvidence.studio), tostring(api.contextEvidence.server), tostring(api.present),
                 tostring(api.runtimeType), tostring(api.resolvedAs or "none"), api.expectedBehavior,
@@ -3914,17 +3684,17 @@ function Reporting.buildReportText()
         add(fmt("CONTEXTS: client=%s; studio=%s; server=%s; executor=%s",
             env.contexts.client, env.contexts.studio, env.contexts.server, env.contexts.executor))
     end
-    add(fmt("Strict       : %.2f%%", overall.strict))
-    add(fmt("Coverage     : %.2f%%", overall.coverage))
-    add(fmt("Correctness  : %.2f%%", overall.correctness))
+    add(fmt("Passed       : %.2f%%", overall.strict))
+    add(fmt("Finished     : %.2f%%", overall.coverage))
+    add(fmt("Of finished  : %.2f%%", overall.correctness))
     local categorySummary = Reporting.categoryScoreSummary()
-    add(fmt("Category weighted score: %.2f%% (%d/%d scored executions)", categorySummary.weighted,
+    add(fmt("Average over all checks: %.2f%% (%d/%d checks run)", categorySummary.weighted,
         categorySummary.pass, categorySummary.expected))
-    add(fmt("Category mean (unweighted): %.2f%% across %d categories",
+    add(fmt("Average over suites: %.2f%% across %d suites",
         categorySummary.mean, categorySummary.categoryCount))
-    add(fmt("Executed pass: %d", counts.pass))
-    add(fmt("Executed fail: %d", counts.fail))
-    add(fmt("Executed miss: %d", counts.missing))
+    add(fmt("Run passed   : %d", counts.pass))
+    add(fmt("Run failed   : %d", counts.fail))
+    add(fmt("Run missing  : %d", counts.missing))
     add("")
     for _, test in ipairs(results.tests) do
         add(fmt("[%s] %s %s / %s (assertions=%d, cases=%d)%s", upper(test.status),
@@ -3934,7 +3704,7 @@ function Reporting.buildReportText()
             local shown = 0
             for _, evidence in ipairs(test.evidence or {}) do
                 if evidence.type == "assertion" then
-                    add(fmt("    evidence %s: %s expected=%s observed=%s passed=%s", evidence.id,
+                    add(fmt("    %s: %s expected=%s got=%s passed=%s", evidence.id,
                         tostring(evidence.kind), evidence.expected and evidence.expected.preview or "?",
                         evidence.observed and evidence.observed.preview or "?", tostring(evidence.passed)))
                     shown = shown + 1
@@ -3952,10 +3722,10 @@ function Reporting.buildReportText()
                 if benchmark.floorNs and benchmark.floorNs > 0 then
                     floorInfo = fmt(", floor < %.2f ns/op", benchmark.floorNs)
                 end
-                add(fmt("%s: below measurement floor%s, %.2fx relative, noise %.0f%%",
+                add(fmt("%s: too fast to time exactly%s, %.2fx relative, varied by %.0f%%",
                     benchmark.name, floorInfo, benchmark.relative, (benchmark.spread or 0) * 100))
             else
-                add(fmt("%s: %.2f ns/op (net), %d ops/sec, %.2fx, noise %.0f%%",
+                add(fmt("%s: %.2f ns/op, %d ops/sec, %.2fx, varied by %.0f%%",
                     benchmark.name, benchmark.nsPerOp, benchmark.opsPerSec, benchmark.relative,
                     (benchmark.spread or 0) * 100))
             end
@@ -3975,16 +3745,16 @@ function Reporting.buildReportText()
     local errorCapture = results.robloxErrorCapture or {}
     local errorLogs = results.robloxErrorLogs or {}
     add("")
-    add("ROBLOX ENGINE ERROR LOGS (LogService.MessageOut; current run)")
-    add(fmt("Capture: %s; captured=%d; dropped=%d; truncated=%d; callbackErrors=%d",
+    add("ROBLOX ERRORS DURING THIS RUN (from LogService.MessageOut)")
+    add(fmt("Recording: %s; saved=%d; dropped=%d; shortened=%d; errors while saving=%d",
         tostring(errorCapture.status or "unknown"), #errorLogs,
         tonumber(errorCapture.dropped) or 0, tonumber(errorCapture.truncated) or 0,
         tonumber(errorCapture.callbackErrors) or 0))
     if errorCapture.reason then
-        add("Capture detail: " .. tostring(errorCapture.reason))
+        add("Recording note: " .. tostring(errorCapture.reason))
     end
     if #errorLogs == 0 then
-        add("No Roblox MessageError entries captured")
+        add("No Roblox errors")
     else
         for index, entry in ipairs(errorLogs) do
             local message = string.gsub(entry.message, "\n", "\n    ")
@@ -3996,11 +3766,11 @@ end
 
 local cleanupFs = function() end
 
-ReportExport.AMBIENT_FS = AMBIENT
+ReportExport.FILE_FUNCTIONS = SCRIPT_GLOBALS
 
-function ReportExport.ambientGlobal(name)
+function ReportExport.scriptGlobal(name)
     if type(name) ~= "string" then return nil end
-    local value = AMBIENT[name]
+    local value = SCRIPT_GLOBALS[name]
     if value ~= nil then return value end
     local sharedTbl = resolve("shared") or rawget(_G, "shared")
     if type(sharedTbl) == "table" then
@@ -4014,9 +3784,9 @@ function ReportExport.resolveDeep(path)
     if type(path) ~= "string" then return nil, path end
 
     if not find(path, "%.") then
-        local ambient = ReportExport.ambientGlobal(path)
+        local ambient = ReportExport.scriptGlobal(path)
         if type(ambient) == "function" then
-            return ambient, path .. " (ambient)"
+            return ambient, path .. ""
         end
     end
 
@@ -4076,7 +3846,7 @@ function ReportExport.resolveDeep(path)
     return nil, path
 end
 
-function ReportExport.collectWriteFileApis()
+function ReportExport.findWriteFunctions()
     local candidates = {
         "writefile", "savefile", "write_file", "Xeno.writefile",
         "syn.write_file", "syn.writefile", "filesystem.writefile",
@@ -4134,7 +3904,7 @@ function ReportExport.ensureParentFolder(path)
     end
 end
 
-function ReportExport.deriveTextReportPath(jsonPath)
+function ReportExport.textReportPathFor(jsonPath)
     if type(config.textReportPath) == "string" and config.textReportPath ~= "" then
         return config.textReportPath
     end
@@ -4176,7 +3946,7 @@ function ReportExport.confirmWrite(path, expectedContents)
 end
 
 function ReportExport.tryWriteContents(path, contents)
-    local apis = ReportExport.collectWriteFileApis()
+    local apis = ReportExport.findWriteFunctions()
     if #apis == 0 then
         return false, "no writefile/savefile (or alias) available"
     end
@@ -4208,10 +3978,10 @@ end
 
 function ReportExport.tryClipboard(text)
     for _, name in ipairs({ "setclipboard", "toclipboard", "set_clipboard", "Clipboard" }) do
-        local fn = ReportExport.AMBIENT_FS[name]
+        local fn = ReportExport.FILE_FUNCTIONS[name]
         if type(fn) == "function" then
             local ok = pcall(fn, text)
-            if ok then return true, name .. " (ambient)" end
+            if ok then return true, name .. "" end
         end
     end
     local names = {
@@ -4237,16 +4007,16 @@ function ReportExport.saveReportToDevice()
     local apis = {}
     local seen = {}
     for _, name in ipairs({ "writefile", "savefile", "write_file" }) do
-        local fn = ReportExport.AMBIENT_FS[name]
+        local fn = ReportExport.FILE_FUNCTIONS[name]
         if type(fn) == "function" then
             local key = tostring(fn)
             if not seen[key] then
                 seen[key] = true
-                apis[#apis + 1] = { fn = fn, name = name .. " (ambient)" }
+                apis[#apis + 1] = { fn = fn, name = name .. "" }
             end
         end
     end
-    for _, entry in ipairs(ReportExport.collectWriteFileApis()) do
+    for _, entry in ipairs(ReportExport.findWriteFunctions()) do
         local key = tostring(entry.fn)
         if not seen[key] then
             seen[key] = true
@@ -4254,22 +4024,22 @@ function ReportExport.saveReportToDevice()
         end
     end
     do
-        local ambientNames = {}
-        for k, v in pairs(ReportExport.AMBIENT_FS) do
-            if type(v) == "function" then ambientNames[#ambientNames + 1] = k end
+        local foundFunctions = {}
+        for k, v in pairs(ReportExport.FILE_FUNCTIONS) do
+            if type(v) == "function" then foundFunctions[#foundFunctions + 1] = k end
         end
-        table.sort(ambientNames)
-        if #ambientNames == 0 then
-            printFn(" Report export: ambient capture empty (script env has no writefile/readfile)")
+        table.sort(foundFunctions)
+        if #foundFunctions == 0 then
+            printFn(" Saving report: this environment has no writefile or readfile")
         else
-            printFn(fmt(" Report export: ambient FS APIs: %s", concat(ambientNames, ", ")))
+            printFn(fmt(" Saving report: functions found: %s", concat(foundFunctions, ", ")))
         end
         local names = {}
         for _, api in ipairs(apis) do names[#names + 1] = api.name end
         if #names == 0 then
-            printFn(" Report export: no writefile/savefile APIs discovered")
+            printFn(" Saving report: no writefile or savefile found")
         else
-            printFn(fmt(" Report export: write APIs to try: %s", concat(names, ", ")))
+            printFn(fmt(" Saving report: trying %s", concat(names, ", ")))
         end
     end
 
@@ -4294,7 +4064,7 @@ function ReportExport.saveReportToDevice()
 
     local okText, textApi, textPath = false, nil, nil
     if config.saveTextReport ~= false then
-        for _, candidate in ipairs(pathList(ReportExport.deriveTextReportPath(jsonPath))) do
+        for _, candidate in ipairs(pathList(ReportExport.textReportPathFor(jsonPath))) do
             local ok, a, b = ReportExport.tryWriteContents(candidate, textBody)
             if ok then
                 okText, textApi, textPath = true, a, b
@@ -4327,18 +4097,18 @@ function ReportExport.saveReportToDevice()
 
     if not okText and not okJson then
         if results.clipboardLink then
-            printFn(" Report export failed; the clipboard keeps the link to your result")
+            printFn(" Report could not be saved; the clipboard keeps the link to your result")
             return false
         end
         local okClip, clipName = ReportExport.tryClipboard(textBody)
         if okClip then
             results.reportClipboardFallback = true
-            printFn(fmt(" Disk write unavailable; text report copied to clipboard (via %s)", tostring(clipName)))
+            printFn(fmt(" Files cannot be saved, so the text report was copied to the clipboard (via %s)", tostring(clipName)))
             printFn(" Paste it into a text editor and save as Lumen_report.txt")
             return true
         end
-        printFn(" Report export failed: no working writefile/savefile and no clipboard API")
-        printFn(" Look for console output above; the full summary was still printed.")
+        printFn(" Report could not be saved: writefile, savefile and the clipboard do not work")
+        printFn(" The summary is still in the output above.")
         return false
     end
 
@@ -4363,13 +4133,13 @@ function Reporting.finish()
         missing = counts.missing,
         skip = counts.skip,
         total = counts.pass + counts.fail + counts.missing + counts.skip,
-        scope = "executed checks; includes repeated API probes and experimental checks",
+        scope = "all checks run, including repeats and experimental ones",
     }
 
     results.scoredCounts = Reporting.scoredCounts()
     local evidenceSummary = { assertions = 0, cases = 0, testsWithAssertions = 0,
         testsWithoutAssertions = 0, explicitDimensions = {} }
-    for _, dimension in ipairs(Reporting.COVERAGE_DIMENSIONS) do
+    for _, dimension in ipairs(Reporting.COVERAGE_KINDS) do
         evidenceSummary.explicitDimensions[dimension] = 0
     end
     local seenIds, duplicateIds, derivedIds = {}, {}, {}
@@ -4389,16 +4159,16 @@ function Reporting.finish()
     results.testIdIntegrity = { registryVersion = TEST_IDS.version,
         duplicateIds = duplicateIds, derivedIds = derivedIds,
         valid = #duplicateIds == 0 }
-    results.apiInventory = Reporting.buildApiInventory()
-    results.auditScopeComplete = Reporting.hasFullAuditScope()
-    local overall = Reporting.scoreBucket(results.scoredCounts)
-    Reporting.applyPerfectScoreGate(overall, results.apiInventory)
+    results.apiInventory = Reporting.buildApiList()
+    results.auditScopeComplete = Reporting.ranEverything()
+    local overall = Reporting.scoreFor(results.scoredCounts)
+    Reporting.capPerfectScore(overall, results.apiInventory)
     local scores = { overall = overall, tiers = {} }
     for _, tier in ipairs({ "core", "extended", "experimental" }) do
-        scores.tiers[tier] = Reporting.scoreBucket(tierCounts[tier])
+        scores.tiers[tier] = Reporting.scoreFor(tierCounts[tier])
     end
     results.scores = scores
-    local okLabel, label = pcall(Reporting.classifyEnvironment)
+    local okLabel, label = pcall(Reporting.labelEnvironment)
     results.environmentLabel = okLabel and label or "unknown"
 
     -- Print, then upload, then save: an environment that stops the script early must
@@ -4454,7 +4224,7 @@ function Reporting.finish()
     if config.saveToDevice then
         local okSave, saveErr = pcall(ReportExport.saveReportToDevice)
         if not okSave then
-            printFn(" Report export crashed: " .. tostring(saveErr))
+            printFn(" Saving the report crashed: " .. tostring(saveErr))
         end
     end
     return results
@@ -4471,7 +4241,7 @@ local ORIGINAL_NAMES = {
     "PhysicalProperties", "Random", "DateTime", "Font",
 }
 
-local function captureOriginals()
+local function saveOriginals()
     for _, name in ipairs(ORIGINAL_NAMES) do
         ORIGINALS[name] = resolve(name)
     end
@@ -4483,10 +4253,6 @@ local function sameValue(a, b)
     if ok then return result end
     return a == b
 end
-
- 
- 
- 
 
 local suiteRunners = {}
 
@@ -4501,8 +4267,7 @@ suiteRunners.suiteEnvironment = function()
         return fmt("keys=%d", countKeys(env))
     end, { coverage = { validInputs = true, returnTypes = true } })
 
-    check("getgenv persists globals", function()
-         
+    check("getgenv keeps globals", function()
         local getgenv = need("getgenv")
         local okEnv, env = pcall(getgenv)
         expect(okEnv and type(env) == "table", "getgenv() did not return a table")
@@ -4520,7 +4285,7 @@ suiteRunners.suiteEnvironment = function()
             skip("getgenv read after write failed: " .. tostring(readVal))
         end
         expectEq(readVal, 12345, "getgenv table lookup")
-         
+
         local resolved = nil
         pcall(function() resolved = resolve(key) end)
         if resolved == 12345 then
@@ -4529,7 +4294,7 @@ suiteRunners.suiteEnvironment = function()
         return "persisted on getgenv table only"
     end, { coverage = { validInputs = true, stateRestoration = true } })
 
-    check("getgenv exposes the DataModel", function()
+    check("getgenv has game", function()
         local getgenv = need("getgenv")
         local gameObj = need("game")
         local ok, env = pcall(getgenv)
@@ -4553,12 +4318,12 @@ suiteRunners.suiteEnvironment = function()
             if okValue and value ~= nil then reached = reached + 1 end
         end
         expect(reached >= 6,
-            fmt("getrenv() exposed only %d of 8 core globals; not a usable game environment (proxy or empty table?)", reached))
+            fmt("getrenv() has only %d of 8 basic globals, so it is not a real game environment", reached))
         local sharedG = (env._G ~= nil and _G ~= nil and rawequal(env._G, _G))
         return fmt("globals=%d/8%s", reached, sharedG and ", _G shared with the game" or "")
     end)
 
-    check("getreg returns a populated registry", function()
+    check("getreg returns a filled registry", function()
         if config.enableGcTests == false then
             skip("getreg disabled (enableGcTests=false; heap walks crash some executors)")
         end
@@ -4583,7 +4348,7 @@ suiteRunners.suiteEnvironment = function()
         return fmt("all=%d functions=%d", countKeys(values), countKeys(functionsOnly))
     end)
 
-    check("filtergc returns filtered collections", function()
+    check("filtergc returns filtered results", function()
         if config.enableGcTests == false then
             skip("filtergc disabled (enableGcTests=false; heap walks crash some executors)")
         end
@@ -4689,7 +4454,7 @@ suiteRunners.suiteEnvironment = function()
         return fmt("identity=%s", tostring(identity))
     end, { coverage = { validInputs = true, returnTypes = true } })
 
-    check("setthreadidentity round-trips", function()
+    check("setthreadidentity changes the identity and back", function()
         if config.enableThreadIdentityTests == false then
             skip("thread identity tests disabled (enableThreadIdentityTests=false)")
         end
@@ -4701,15 +4466,15 @@ suiteRunners.suiteEnvironment = function()
             setthreadidentity(original)
             local afterRestore = getthreadidentity()
             expectEq(afterRestore, original, "thread identity restored during cleanup")
-            EVIDENCE_STATE.case("stateRestoration", "thread identity", original, afterRestore,
-                "cleanup restored the original identity and verified it with a fresh read")
+            CHECK_LOG.case("stateRestoration", "thread identity", original, afterRestore,
+                "cleanup put the original identity back and read it again")
         end)
         local targetIdentity = original == 2 and 8 or 2
         local okSet, setErr = pcall(setthreadidentity, targetIdentity)
         expect(okSet, "setthreadidentity(" .. tostring(targetIdentity) .. ") failed: " .. tostring(setErr))
         expectEq(getthreadidentity(), targetIdentity, "identity after setthreadidentity")
-        -- Rejecting a non-number is not part of any executor contract (some raise, some coerce
-        -- or ignore it). The only requirement is that the thread identity stays readable.
+        -- Rejecting a non-number is not documented anywhere (some executors raise, some convert it,
+        -- some ignore it). The thread identity only has to stay readable.
         local okStr = pcall(setthreadidentity, "Lumen")
         expectType(getthreadidentity(), "number",
             "identity after setthreadidentity with a non-number argument (call "
@@ -4718,8 +4483,8 @@ suiteRunners.suiteEnvironment = function()
         local restored = getthreadidentity()
         expect(ok, "setthreadidentity(current) failed: " .. tostring(err))
         expectEq(restored, original, "identity after setthreadidentity")
-        EVIDENCE_STATE.case("repeatedCalls", "setthreadidentity(original) twice",
-            original, restored, "repeated identity setting remained stable")
+        CHECK_LOG.case("repeatedCalls", "setthreadidentity(original) twice",
+            original, restored, "setting the same identity twice changed nothing")
     end, { coverage = { validInputs = true, invalidInputs = true, returnTypes = true, stateRestoration = true, repeatedCalls = true } })
 
     check("getfenv(0) is an environment table", function()
@@ -4742,7 +4507,7 @@ suiteRunners.suiteEnvironment = function()
         expectEq(getfenv(readMarker).__Lumen_ENV_MARKER, 4242, "getfenv after setfenv")
     end)
 
-    check("executor environment is isolated from the game", function()
+    check("executor environment is separate from the game", function()
         local getgenv = need("getgenv")
         local getrenv = need("getrenv")
         local key = "__Lumen_isolation_" .. tostring(math.random(100000, 999999))
@@ -4766,13 +4531,13 @@ suiteRunners.suiteEnvironment = function()
         end
     end, { coverage = { validInputs = true, returnTypes = true, repeatedCalls = true } })
 
-    check("shared behaves as a plain table", function()
+    check("shared is a plain table", function()
         local shared = need("shared")
         expectType(shared, "table", "shared")
         local key = uniqueName("__Lumen_shared")
         deferCheckCleanup(function() shared[key] = nil end)
         shared[key] = "shared-value"
-        expectEq(shared[key], "shared-value", "shared round-trip")
+        expectEq(shared[key], "shared-value", "value read back from shared")
         shared[key] = nil
         expectEq(shared[key], nil, "shared key removed")
     end)
@@ -4784,7 +4549,6 @@ suiteRunners.suiteEnvironment = function()
         expectEq(chunk(), 2, "chunk result")
         local failed, compileError = loadstringFn("this is not ( valid lua")
         if type(failed) == "function" then
-             
             local ok = pcall(failed)
             expect(not ok, "loadstring accepted invalid syntax")
         else
@@ -4823,21 +4587,16 @@ suiteRunners.suiteEnvironment = function()
     end)
 end
 
- 
- 
- 
-
 suiteRunners.suiteLanguage = function()
     section("Language", "core")
 
-    check("string.byte/string.char round-trip", function()
-         
+    check("string.byte and string.char", function()
         local sample = "eUNC"
         local bytes = { byte(sample, 1, 4) }
         expectEq(#bytes, 4, "byte count")
         expectEq(bytes[1], 101, "byte('e')")
         expectEq(bytes[4], 67, "byte('C')")
-        expectEq(char(unpack(bytes)), sample, "char round-trip")
+        expectEq(char(unpack(bytes)), sample, "char(byte(text))")
         expectEq(byte("\0"), 0, "byte(NUL)")
         expectEq(char(0), "\0", "char(0)")
     end)
@@ -4927,7 +4686,7 @@ suiteRunners.suiteLanguage = function()
         expectEq(source.a, 1, "clear must not touch the source")
     end)
 
-    check("table.freeze prevents mutation", function()
+    check("table.freeze blocks changes", function()
         local freeze = table.freeze
         local isfrozen = table.isfrozen
         if type(freeze) ~= "function" or type(isfrozen) ~= "function" then
@@ -4964,36 +4723,36 @@ suiteRunners.suiteLanguage = function()
         expectEq(negative, -4, "negative floor division")
     end)
 
-    check("math.random range and seed determinism", function()
+    check("math.random range and seeds", function()
         math.randomseed(12345)
         local first = math.random(1, 1000000)
         math.randomseed(12345)
         local second = math.random(1, 1000000)
-        expectEq(first, second, "randomseed determinism")
-        EVIDENCE_STATE.case("validInputs", "math.randomseed(12345); math.random(1,1000000)",
+        expectEq(first, second, "same seed gives the same number")
+        CHECK_LOG.case("validInputs", "math.randomseed(12345); math.random(1,1000000)",
             first, second, "same seed and range were applied twice")
-        EVIDENCE_STATE.case("repeatedCalls", "repeat seed 12345 and sample range 1..1000000",
+        CHECK_LOG.case("repeatedCalls", "repeat seed 12345 and sample range 1..1000000",
             first, second, "repeated seeded call produced the same value")
         expectType(first, "number", "math.random result type")
-        EVIDENCE_STATE.case("returnTypes", "math.random(1,1000000)", "number", type(first),
-            "random result type was observed")
+        CHECK_LOG.case("returnTypes", "math.random(1,1000000)", "number", type(first),
+            "type of the random number was read")
         for index = 1, 50 do
             local value = math.random(3, 7)
             expect(value >= 3 and value <= 7, "math.random out of range")
             if index == 1 then
-                EVIDENCE_STATE.case("boundaryValues", "math.random(3,7)", "within inclusive bounds", true,
+                CHECK_LOG.case("boundaryValues", "math.random(3,7)", "within inclusive bounds", true,
                     "sample was checked against both inclusive bounds")
             end
             expectEq(value % 1, 0, "math.random returned a float")
         end
     end, { coverage = { validInputs = true, boundaryValues = true, returnTypes = true, repeatedCalls = true } })
 
-    check("math.noise is deterministic and bounded", function()
+    check("math.noise is repeatable and in range", function()
         local noise = math.noise
         if type(noise) ~= "function" then skip("math.noise is not available") end
         local a = noise(12.5, 7.25, 3.75)
         local b = noise(12.5, 7.25, 3.75)
-        expectEq(a, b, "noise determinism")
+        expectEq(a, b, "same input gives the same noise")
         expect(a >= -1 and a <= 1, "noise outside [-1, 1]")
     end)
 
@@ -5016,7 +4775,7 @@ suiteRunners.suiteLanguage = function()
         end
     end)
 
-    check("utf8 encode/decode round-trip", function()
+    check("utf8 encode and decode", function()
         local utf8Lib = utf8
         if type(utf8Lib) ~= "table" then skip("utf8 is not available") end
         local emoji = utf8Lib.char(0x1F600)
@@ -5032,7 +4791,7 @@ suiteRunners.suiteLanguage = function()
         expectEq(badPosition, 1, "invalid utf8 position")
     end)
 
-    check("buffer read/write round-trip", function()
+    check("buffer read and write", function()
         local bufferLib = buffer
         if type(bufferLib) ~= "table" then skip("buffer is not available") end
         local buf = bufferLib.create(24)
@@ -5063,7 +4822,7 @@ suiteRunners.suiteLanguage = function()
         end
         local buf = bufferLib.fromstring("eUNC")
         expectEq(bufferLib.len(buf), 4, "fromstring length")
-        expectEq(bufferLib.tostring(buf), "eUNC", "tostring round-trip")
+        expectEq(bufferLib.tostring(buf), "eUNC", "tostring(fromstring(text))")
         local ok = pcall(function() bufferLib.fill(buf, 0, 65, 4) end)
         if ok then
             expectEq(bufferLib.tostring(buf), "AAAA", "fill")
@@ -5119,7 +4878,7 @@ suiteRunners.suiteLanguage = function()
         expectEq(coroutine.status(co), "dead", "final status")
     end)
 
-    check("coroutine.wrap propagates values", function()
+    check("coroutine.wrap passes values", function()
         local wrapped = coroutine.wrap(function(a, b)
             coroutine.yield(a * b)
             return a + b
@@ -5139,7 +4898,7 @@ suiteRunners.suiteLanguage = function()
         expectEq(inside, true, "coroutine should be yieldable")
     end)
 
-    check("pcall and xpcall error semantics", function()
+    check("pcall and xpcall errors", function()
         local ok, message = pcall(error, "boom")
         expectEq(ok, false, "pcall failure")
         expectEq(message, "boom", "pcall message")
@@ -5158,7 +4917,7 @@ suiteRunners.suiteLanguage = function()
         end)
         expectEq(ok3, false, "xpcall failure")
         expect(find(tostring(seen), "traced", 1, true) ~= nil, "xpcall handler argument contains 'traced'")
-         
+
         expect(find(tostring(handled), "handled:", 1, true) == 1, "xpcall handler result prefix")
         expect(find(tostring(handled), "traced", 1, true) ~= nil, "xpcall handler result contains 'traced'")
 
@@ -5239,8 +4998,6 @@ suiteRunners.suiteLanguage = function()
     end)
 
     check("Luau syntax features execute", function()
-         
-         
         local total = 0
         for i = 1, 10 do
             if i % 2 ~= 0 then
@@ -5321,7 +5078,7 @@ suiteRunners.suiteLanguage = function()
         local trace = debugLib.traceback("marker")
         expectType(trace, "string", "traceback type")
         expect(find(trace, "marker", 1, true) ~= nil, "traceback message")
-         
+
         local hasNewline = find(trace, "\n", 1, true) ~= nil
         expect(hasNewline or #trace > 20, "traceback has content")
     end)
@@ -5366,7 +5123,7 @@ suiteRunners.suiteLanguage = function()
         local date = os.date("*t", now)
         expectType(date, "table", "os.date")
         expectType(date.year, "number", "date.year")
-        expect(date.year >= 2020, "date.year is implausible")
+        expect(date.year >= 2020, "date.year is wrong")
         expectEq(type(os.difftime(now, now - 60)), "number", "os.difftime")
         expectNear(os.difftime(now, now - 60), 60, 1, "os.difftime value")
     end)
@@ -5383,7 +5140,7 @@ suiteRunners.suiteLanguage = function()
 
     check("task.delay respects its schedule", function()
         if type(taskLib.delay) ~= "function" then skip("task.delay is not available") end
-         
+
         local testFired = false
         taskLib.delay(0.01, function() testFired = true end)
         if testFired then
@@ -5400,7 +5157,7 @@ suiteRunners.suiteLanguage = function()
         if type(taskLib.delay) ~= "function" or type(taskLib.cancel) ~= "function" then
             skip("task.delay/task.cancel are not available")
         end
-         
+
         local testFired = false
         local testThread = taskLib.delay(0.01, function() testFired = true end)
         taskLib.cancel(testThread)
@@ -5421,10 +5178,6 @@ suiteRunners.suiteLanguage = function()
         expect(elapsed >= 0, "task.wait returned a negative duration")
     end)
 end
-
- 
- 
- 
 
 local function getGame()
     local gameObj = resolve("game")
@@ -5559,14 +5312,8 @@ local function collectBaseScripts(includeModules)
     return scripts
 end
 
- 
- 
- 
-
 suiteRunners.suiteExecutorClosures = function()
     section("Executor Closures", "core")
-     
-     
 
     check("hookfunction replaces and restores a Lua function", function()
         local hookfunction = need("hookfunction")
@@ -5600,7 +5347,7 @@ suiteRunners.suiteExecutorClosures = function()
         expectEq(count, 3, "forwarded argument count")
     end)
 
-    check("hookmetamethod intercepts __index and restores it", function()
+    check("hookmetamethod hooks __index and restores it", function()
         local hookmetamethod = need("hookmetamethod")
         local object = setmetatable({}, {
             __index = function(_, key) return "original:" .. tostring(key) end,
@@ -5632,7 +5379,7 @@ suiteRunners.suiteExecutorClosures = function()
         expectEq(label, "sum", "wrapped extra return")
         local source = closureSource(wrapped)
         if source == nil then
-            skip("closure source metadata unavailable to verify C-closure identity")
+            skip("closure source info is unavailable, so the C closure cannot be checked")
         end
         expect(isCSource(source), "newcclosure source should be [C], got " .. tostring(source))
         local iscclosure = resolveApi("iscclosure")
@@ -5644,10 +5391,10 @@ suiteRunners.suiteExecutorClosures = function()
             expect(not islclosure(wrapped), "newcclosure result must not be an L closure")
         end
         local ok = pcall(wrapped, "not-a-number")
-        expect(not ok, "errors must propagate through a new C closure")
+        expect(not ok, "errors must pass through a new C closure")
     end)
 
-    check("newcclosure preserves varargs", function()
+    check("newcclosure keeps varargs", function()
         local newcclosure = need("newcclosure")
         local wrapped = newcclosure(function(...)
             return select("#", ...), select(2, ...)
@@ -5657,7 +5404,7 @@ suiteRunners.suiteExecutorClosures = function()
         expectEq(second, "b", "vararg value")
     end)
 
-    check("iscclosure and islclosure distinguish closures", function()
+    check("iscclosure and islclosure tell C and Lua apart", function()
         local iscclosure = need("iscclosure")
         local islclosure = need("islclosure")
         expect(iscclosure(print), "print should be a C closure")
@@ -5670,7 +5417,7 @@ suiteRunners.suiteExecutorClosures = function()
         end
     end)
 
-    check("clonefunction creates an independent callable", function()
+    check("clonefunction creates a separate function", function()
         local clonefunction = need("clonefunction")
         local function original(a) return a * 2 end
         local clone = clonefunction(original)
@@ -5679,7 +5426,7 @@ suiteRunners.suiteExecutorClosures = function()
         expectEq(clone(21), 42, "clone behavior")
     end)
 
-    check("getfunctionhash is stable and discriminates", function()
+    check("getfunctionhash is stable and unique per function", function()
         local getfunctionhash = need("getfunctionhash")
         local function alpha() return 1 end
         local function sameAsAlpha() return 1 end
@@ -5695,7 +5442,7 @@ suiteRunners.suiteExecutorClosures = function()
         expect(first ~= third, "different constants produced the same hash")
     end, { coverage = { validInputs = true, returnTypes = true, repeatedCalls = true } })
 
-    check("getfunctionhash remains callable around hookfunction", function()
+    check("getfunctionhash works before and after hookfunction", function()
         local hookfunction = need("hookfunction")
         local getfunctionhash = need("getfunctionhash")
         local function target() return "before" end
@@ -5712,7 +5459,7 @@ suiteRunners.suiteExecutorClosures = function()
         end)
         original = hookfunction(target, function() return "after" end)
         expectType(original, "function", "hookfunction original")
-        expectEq(target(), "after", "hookfunction changed target behavior")
+        expectEq(target(), "after", "result while hooked")
         local afterOk, after = pcall(getfunctionhash, target)
         expect(afterOk, "getfunctionhash failed after hookfunction")
         expect(type(after) == "string" and #after == 96 and match(after, "^[%x]+$") ~= nil,
@@ -5720,10 +5467,10 @@ suiteRunners.suiteExecutorClosures = function()
         local okRestore, restoreErr = pcall(hookfunction, target, original)
         expect(okRestore, "hookfunction restore failed: " .. tostring(restoreErr))
         restored = true
-        expectEq(target(), "before", "hookfunction restored target behavior")
+        expectEq(target(), "before", "result after restoring")
     end)
 
-    check("isexecutorclosure separates executor and engine closures", function()
+    check("isexecutorclosure tells executor and engine functions apart", function()
         local isexecutorclosure = need("isexecutorclosure")
         local function mine() end
         expectEq(isexecutorclosure(mine), true, "own Lua closure")
@@ -5742,7 +5489,7 @@ suiteRunners.suiteExecutorClosures = function()
         expectEq(viaPcall, true, "checkcaller inside pcall")
     end)
 
-    check("getupvalue/setupvalue read and write captured locals", function()
+    check("getupvalue/setupvalue read and write upvalues", function()
         local getupvalue = need("getupvalue")
         local setupvalue = need("setupvalue")
         -- Assigned after declaration: Luau folds never-reassigned constant locals
@@ -5756,7 +5503,7 @@ suiteRunners.suiteExecutorClosures = function()
         expectEq(captured, 9, "enclosing local sees the new upvalue")
     end)
 
-    check("getupvalues lists every captured local", function()
+    check("getupvalues lists every upvalue", function()
         local getupvalues = need("getupvalues")
         local first, second
         first, second = "alpha", "beta"
@@ -5768,7 +5515,7 @@ suiteRunners.suiteExecutorClosures = function()
         expect(found.alpha and found.beta, "captured values were not all returned")
     end)
 
-    check("getconstants exposes literals in a function", function()
+    check("getconstants lists a function's constants", function()
         local getconstants = need("getconstants")
         local function holder() return "Lumen_constant_marker", 48151623 end
         local constants = getconstants(holder)
@@ -5781,7 +5528,7 @@ suiteRunners.suiteExecutorClosures = function()
         expect(sawString and sawNumber, "string and number constants were not both reported")
     end)
 
-    check("getconstant/setconstant read and write literals", function()
+    check("getconstant/setconstant read and write constants", function()
         local getconstant = need("getconstant")
         local setconstant = need("setconstant")
         local function target() return "Lumen_const_before" end
@@ -5794,13 +5541,13 @@ suiteRunners.suiteExecutorClosures = function()
                 break
             end
         end
-        expect(foundIndex ~= nil, "getconstant did not expose the expected string constant")
+        expect(foundIndex ~= nil, "getconstant did not return the expected string constant")
         setconstant(target, foundIndex, "Lumen_const_after")
         expectEq(getconstant(target, foundIndex), "Lumen_const_after", "getconstant after setconstant")
         expectEq(target(), "Lumen_const_after", "function return after setconstant")
     end)
 
-    check("getstack/setstack read and write call-frame locals", function()
+    check("getstack/setstack read and write locals", function()
         local getstack = need("getstack")
         local setstack = need("setstack")
         local function frame()
@@ -5815,7 +5562,7 @@ suiteRunners.suiteExecutorClosures = function()
                     break
                 end
             end
-            expect(foundIndex ~= nil, "getstack(1) did not expose the frame local")
+            expect(foundIndex ~= nil, "getstack(1) did not return the local")
             expectEq(getstack(1, foundIndex), "Lumen_stack_before", "getstack(1, index)")
             setstack(1, foundIndex, "Lumen_stack_after")
             expectEq(localVal, "Lumen_stack_after", "local variable after setstack")
@@ -5823,7 +5570,7 @@ suiteRunners.suiteExecutorClosures = function()
         frame()
     end)
 
-    check("getproto/getprotos inspect nested closures", function()
+    check("getproto/getprotos find inner functions", function()
         local getproto = need("getproto")
         local getprotos = need("getprotos")
         local debugInfo = resolve("debug.info")
@@ -5843,7 +5590,7 @@ suiteRunners.suiteExecutorClosures = function()
             local okName, name = pcall(debugInfo, proto, "n")
             if okName and name == "inner" then listVerified = true break end
         end
-        expect(listVerified, "getprotos did not expose the named inactive inner prototype")
+        expect(listVerified, "getprotos did not return the inactive inner function")
         local protoVerified = false
         local okFirst, first = pcall(getproto, outer, 1)
         expect(okFirst and type(first) == "function", "getproto did not return the inactive prototype")
@@ -5851,13 +5598,13 @@ suiteRunners.suiteExecutorClosures = function()
             local okName, name = pcall(debugInfo, first, "n")
             protoVerified = okName and name == "inner"
         end
-        expect(protoVerified, "getproto did not expose the named inactive inner prototype")
+        expect(protoVerified, "getproto did not return the inactive inner function")
         local okActive, active = pcall(getproto, outer, 1, true)
         expect(okActive and type(active) == "table" and type(active[1]) == "function",
             "getproto(..., true) did not return the active closure list")
         if okActive and type(active) == "table" and type(active[1]) == "function" then
             expectEq(active[1], activeRef, "getproto(..., true) active closure identity")
-            expectEq(active[1](), "Lumen_inner_proto", "activated prototype behavior")
+            expectEq(active[1](), "Lumen_inner_proto", "inner function result")
         end
     end)
 
@@ -5921,14 +5668,14 @@ suiteRunners.suiteExecutorClosures = function()
         return "throws for C closure: " .. tostring(err)
     end)
 
-    check("hookfunction preserves the hooked function's debug info", function()
+    check("hookfunction keeps the function's debug info", function()
         local hookfunction = need("hookfunction")
         local function target() return "before" end
         local nameBefore = closureName(target)
         local sourceBefore = closureSource(target)
         local lineBefore = closureLine(target)
         if nameBefore == nil and sourceBefore == nil and lineBefore == nil then
-            skip("debug info unavailable for closure metadata comparison")
+            skip("debug info unavailable, so the function info cannot be compared")
         end
         local originalFn
         local restored = false
@@ -5939,9 +5686,9 @@ suiteRunners.suiteExecutorClosures = function()
         end)
         originalFn = hookfunction(target, function() return "after" end)
         expectEq(target(), "after", "hook did not take effect")
-        expectEq(closureName(target), nameBefore, "hook changed function name metadata")
-        expectEq(closureSource(target), sourceBefore, "hook changed function source metadata")
-        expectEq(closureLine(target), lineBefore, "hook changed function line metadata")
+        expectEq(closureName(target), nameBefore, "hook changed the function name")
+        expectEq(closureSource(target), sourceBefore, "hook changed the function source")
+        expectEq(closureLine(target), lineBefore, "hook changed the function line")
         hookfunction(target, originalFn)
         restored = true
         expectEq(target(), "before", "restored function")
@@ -5991,12 +5738,8 @@ suiteRunners.suiteExecutorClosures = function()
     end)
 end
 
- 
- 
- 
-
-suiteRunners.suiteExecutorReflection = function()
-    section("Executor Reflection", "core")
+suiteRunners.suiteExecutorMetatables = function()
+    section("Executor Metatables", "core")
 
     check("getrawmetatable returns the real table metatable", function()
         local getrawmetatable = need("getrawmetatable")
@@ -6006,7 +5749,7 @@ suiteRunners.suiteExecutorReflection = function()
         expectEq(object.anything, "raw", "metatable behavior")
     end)
 
-    check("getrawmetatable exposes the DataModel metatable", function()
+    check("getrawmetatable returns the metatable of game", function()
         local getrawmetatable = need("getrawmetatable")
         local gameObj = getGame()
         local mt = getrawmetatable(gameObj)
@@ -6017,7 +5760,7 @@ suiteRunners.suiteExecutorReflection = function()
         expectType(namecall, "function", "game __namecall")
     end)
 
-    check("setreadonly toggles write protection", function()
+    check("setreadonly turns write protection on and off", function()
         local setreadonly = need("setreadonly")
         local isreadonly = resolveApi("isreadonly")
         local mt = { __index = function() return 1 end }
@@ -6039,7 +5782,7 @@ suiteRunners.suiteExecutorReflection = function()
         expectEq(object.anything, 4, "metatable writable after unlock")
     end)
 
-    check("getnamecallmethod is callable outside namecall", function()
+    check("getnamecallmethod can be called outside a namecall", function()
         local getnamecallmethod = need("getnamecallmethod")
         local method = getnamecallmethod()
         expect(method == nil or type(method) == "string",
@@ -6059,7 +5802,7 @@ suiteRunners.suiteExecutorReflection = function()
         expectEq(object.key, "after", "value after setrawmetatable")
     end)
 
-    check("setnamecallmethod redirects the active namecall", function()
+    check("setnamecallmethod changes the active namecall", function()
         local setnamecallmethod = need("setnamecallmethod")
         local getnamecallmethod = need("getnamecallmethod")
         if config.enableNamecallHook == false then
@@ -6067,7 +5810,7 @@ suiteRunners.suiteExecutorReflection = function()
         end
         local hookmetamethod = resolveApi("hookmetamethod")
         if type(hookmetamethod) ~= "function" then
-            skip("hookmetamethod is unavailable; active Roblox namecall cannot be observed")
+            skip("hookmetamethod is unavailable, so the namecall cannot be watched")
         end
         local gameObj = getGame()
         local original
@@ -6100,7 +5843,7 @@ suiteRunners.suiteExecutorReflection = function()
             restored = true
         end
         expect(ok, "setnamecallmethod hook failed: " .. tostring(err))
-        expect(sawRedirect, "hook did not observe Lumen_RedirectTarget namecall")
+        expect(sawRedirect, "hook did not see Lumen_RedirectTarget namecall")
         expectEq(observedBefore, "Lumen_RedirectTarget", "initial getnamecallmethod")
         expectEq(observedAfter, "GetService", "getnamecallmethod after setnamecallmethod")
         expectInstance(service, "redirected GetService result")
@@ -6114,7 +5857,7 @@ suiteRunners.suiteExecutorReflection = function()
         expectInstance(container, "gethui() result")
     end)
 
-    check("namecall hook observes and forwards GetService", function()
+    check("namecall hook sees GetService and passes it on", function()
         if config.enableNamecallHook == false then
             skip("namecall hooks disabled (enableNamecallHook=false)")
         end
@@ -6137,14 +5880,10 @@ suiteRunners.suiteExecutorReflection = function()
             pcall(hookmetamethod, gameObj, "__namecall", original)
         end
         expect(ok, "namecall hook failed: " .. tostring(err))
-        expectEq(seen, "GetService", "observed namecall method")
+        expectEq(seen, "GetService", "namecall method seen")
         expectInstance(gameObj:GetService("Workspace"), "GetService after restore")
     end)
 end
-
- 
- 
- 
 
 suiteRunners.suiteExecutorScripts = function()
     section("Executor Scripts", "core")
@@ -6199,7 +5938,7 @@ suiteRunners.suiteExecutorScripts = function()
         local pm = getPlayerModule()
         if pm then
             expect(seen[pm], "getscripts did not include PlayerModule")
-            return fmt("scripts=%d (verified PlayerModule)", #list)
+            return fmt("scripts=%d (PlayerModule found)", #list)
         end
         local InstanceLib = need("Instance")
         local workspace = getService("Workspace")
@@ -6225,7 +5964,7 @@ suiteRunners.suiteExecutorScripts = function()
         local list = getloadedmodules()
         expectType(list, "table", "getloadedmodules result")
         if #list == 0 then
-            skip("no loaded modules are visible; module enumeration could not be verified")
+            skip("no loaded modules are visible, so the list cannot be checked")
         end
         for _, instance in ipairs(list) do
             expectInstance(instance, "loaded module entry")
@@ -6239,7 +5978,7 @@ suiteRunners.suiteExecutorScripts = function()
         local list = getrunningscripts()
         expectType(list, "table", "getrunningscripts result")
         if #list == 0 then
-            skip("no running scripts are visible; script enumeration could not be verified")
+            skip("no running scripts are visible, so the list cannot be checked")
         end
         local seen = {}
         for _, instance in ipairs(list) do
@@ -6267,7 +6006,7 @@ suiteRunners.suiteExecutorScripts = function()
         local getscriptclosure = need("getscriptclosure")
         local InstanceLib = resolve("Instance")
         if type(InstanceLib) ~= "table" or type(InstanceLib.new) ~= "function" then
-            skip("Instance.new is needed to verify the no-bytecode case")
+            skip("Instance.new is needed to test a script without bytecode")
         end
         local okBlank, blankScript = pcall(InstanceLib.new, "LocalScript")
         if not okBlank then
@@ -6285,15 +6024,15 @@ suiteRunners.suiteExecutorScripts = function()
         local okBlankClosure, blankClosure = pcall(getscriptclosure, blankScript)
         local closureType = blankClosure == nil and "nil" or type(blankClosure)
         local closureRuntimeType = blankClosure == nil and "nil" or typeof(blankClosure)
-        -- What a script with no bytecode produces is executor-defined: nil and a clean
-        -- error are both legitimate. Handing back a function is the only wrong answer.
+        -- What a script with no bytecode produces depends on the executor: nil and a clean
+        -- error are both fine. Only returning a function is wrong.
         expect(not (okBlankClosure and blankClosure ~= nil),
             fmt("getscriptclosure returned a value for a confirmed script without bytecode; "
                 .. "expected nil or an error (callOk=%s, resultType=%s/%s)", tostring(okBlankClosure),
                 closureType, closureRuntimeType))
         local scripts = collectBaseScripts(true)
         if #scripts == 0 then
-            skip("no candidate scripts were available for the bytecode-backed case")
+            skip("no scripts with bytecode were available")
         end
         local checked = 0
         for _, scriptObj in ipairs(scripts) do
@@ -6310,7 +6049,7 @@ suiteRunners.suiteExecutorScripts = function()
                 end
             end
         end
-        skip("no script closure with readable Lua-source metadata was found in "
+        skip("no script function with readable source info was found in "
             .. tostring(#scripts) .. " scripts")
     end)
 
@@ -6318,7 +6057,7 @@ suiteRunners.suiteExecutorScripts = function()
         local getscriptbytecode = need("getscriptbytecode")
         local InstanceLib = resolve("Instance")
         if type(InstanceLib) ~= "table" or type(InstanceLib.new) ~= "function" then
-            skip("Instance.new is needed to verify the no-bytecode case")
+            skip("Instance.new is needed to test a script without bytecode")
         end
         local okBlank, blankScript = pcall(InstanceLib.new, "LocalScript")
         if not okBlank then
@@ -6332,7 +6071,7 @@ suiteRunners.suiteExecutorScripts = function()
             "getscriptbytecode returned bytecode for a script that has none (expected nil, empty, or an error)")
         local scripts = collectBaseScripts(true)
         if #scripts == 0 then
-            skip("no candidate scripts were available for the bytecode-backed case")
+            skip("no scripts with bytecode were available")
         end
         local checked = 0
         for _, scriptObj in ipairs(scripts) do
@@ -6355,7 +6094,7 @@ suiteRunners.suiteExecutorScripts = function()
         local decompile = need("decompile")
         local compile = loadstring or load
         if type(compile) ~= "function" then
-            skip("no Luau compiler is available to validate decompiler output")
+            skip("no Luau compiler is available to check the decompiled source")
         end
         local getscriptbytecode = resolve("getscriptbytecode")
         if type(getscriptbytecode) ~= "function" then
@@ -6363,9 +6102,9 @@ suiteRunners.suiteExecutorScripts = function()
         end
         local scripts = collectBaseScripts(true)
         expect(#scripts > 0, "no script instances were found")
-        -- Decompiler output is best-effort and frequently not re-compilable (decompilers
-        -- emit placeholders, odd constructs, or truncated bodies), so compilability is
-        -- reported but not required. The contract is: a string containing real source.
+        -- Decompiled source often does not compile again (decompilers
+        -- leave placeholders, odd code or cut-off functions), so that is
+        -- reported but not required. It has to be a string with real source.
         local function hasRealSource(text)
             local stripped = text:gsub("%-%-%[(=*)%[.-%]%1%]", ""):gsub("%-%-[^\n]*", "")
             return stripped:find("%S") ~= nil
@@ -6383,7 +6122,7 @@ suiteRunners.suiteExecutorScripts = function()
                     produced = produced + 1
                     local okCompile, chunk = pcall(compile, source)
                     if okCompile and type(chunk) == "function" then
-                        return fmt("%s -> valid source (%d chars; %d bytecode-backed scripts checked)",
+                        return fmt("%s -> valid source (%d chars; %d scripts with bytecode checked)",
                             scriptObj.ClassName, #source, compiled)
                     end
                     if not fallbackClass then
@@ -6397,7 +6136,7 @@ suiteRunners.suiteExecutorScripts = function()
         end
         if fallbackClass then
             return fmt("%s -> source returned (%d chars; not re-compilable, which decompilers may not guarantee; "
-                .. "%d bytecode-backed scripts checked)", fallbackClass, fallbackLen, compiled)
+                .. "%d scripts with bytecode checked)", fallbackClass, fallbackLen, compiled)
         end
         error("decompile returned no source text for " .. tostring(compiled)
             .. " bytecode-backed scripts", 0)
@@ -6457,8 +6196,7 @@ suiteRunners.suiteExecutorScripts = function()
         return fmt("bytes=%d", #contents)
     end)
 
-
-    check("getobjects loads or validates asset requests", function()
+    check("getobjects loads an asset", function()
         local getobjects = resolveApi("getobjects")
         local gameObj = resolve("game")
         local gameGetObjects
@@ -6528,7 +6266,7 @@ suiteRunners.suiteExecutorScripts = function()
         return fmt("objects=%d", #objects)
     end)
 
-    check("getactors and runonactor handle Actor threads", function()
+    check("getactors and runonactor work with Actors", function()
         local getactors = need("getactors")
         local runonactor = need("runonactor")
         expectType(runonactor, "function", "runonactor")
@@ -6562,20 +6300,16 @@ suiteRunners.suiteExecutorScripts = function()
             local ok, err = pcall(runonactor, firstActor, "return true")
             expect(ok, "runonactor failed: " .. tostring(err))
         else
-            skip("no Actor could be created or located; runonactor behavior could not be verified")
+            skip("no Actor could be created or located; so runonactor could not be tested")
         end
         return fmt("actors=%d", #actors)
     end, { tier = "extended" })
 end
 
- 
- 
- 
-
 suiteRunners.suiteExecutorSignals = function()
     section("Executor Signals", "core")
 
-    check("getconnections exposes a live connection", function()
+    check("getconnections lists a live connection", function()
         local getconnections = need("getconnections")
         local InstanceLib = need("Instance")
         local bindable = InstanceLib.new("BindableEvent")
@@ -6592,8 +6326,7 @@ suiteRunners.suiteExecutorSignals = function()
         expect(entry ~= nil, "getconnections did not return the connected callback")
         expectType(entry.Function, "function", "connection Function")
         expectEq(entry.Enabled, true, "connection Enabled")
-         
-         
+
         entry:Disable()
         bindable:Fire()
         expect(not waitFor(function() return hits > 0 end, 0.2), "disabled connection still fired")
@@ -6616,7 +6349,7 @@ suiteRunners.suiteExecutorSignals = function()
         expectEq(#list, 0, "fresh BindableEvent reported connections")
     end, { coverage = { validInputs = true, boundaryValues = true, returnTypes = true } })
 
-    check("firesignal invokes a connected callback with arguments", function()
+    check("firesignal calls a connected function with arguments", function()
         local firesignal = need("firesignal")
         local InstanceLib = need("Instance")
         local bindable = InstanceLib.new("BindableEvent")
@@ -6632,7 +6365,7 @@ suiteRunners.suiteExecutorSignals = function()
         expectEq(receivedB, 42, "firesignal second argument")
     end)
 
-    check("connection Fire invokes the callback", function()
+    check("connection Fire calls the function", function()
         local getconnections = need("getconnections")
         local InstanceLib = need("Instance")
         local bindable = InstanceLib.new("BindableEvent")
@@ -6652,7 +6385,7 @@ suiteRunners.suiteExecutorSignals = function()
         expectEq(received, "direct", "connection Fire argument")
     end)
 
-    check("getconnections exposes connection state fields and Defer", function()
+    check("getconnections entries have state fields and Defer", function()
         local getconnections = need("getconnections")
         local InstanceLib = need("Instance")
         local bindable = InstanceLib.new("BindableEvent")
@@ -6679,7 +6412,7 @@ suiteRunners.suiteExecutorSignals = function()
         expectEq(calls[1][2], 9, "deferred second argument")
     end)
 
-    check("replicatesignal validates signal arguments", function()
+    check("replicatesignal checks signal arguments", function()
         local replicatesignal = need("replicatesignal")
         local InstanceLib = need("Instance")
         expectType(replicatesignal, "function", "replicatesignal")
@@ -6693,10 +6426,6 @@ suiteRunners.suiteExecutorSignals = function()
         end
     end)
 end
-
- 
- 
- 
 
 suiteRunners.suiteExecutorInteraction = function()
     section("Executor Interaction", "extended")
@@ -6801,10 +6530,6 @@ suiteRunners.suiteExecutorInteraction = function()
     end)
 end
 
- 
- 
- 
-
 suiteRunners.suiteExecutorFilesystem = function()
     section("Executor Filesystem", "extended")
     if config.enableFilesystemTests == false then
@@ -6858,7 +6583,7 @@ suiteRunners.suiteExecutorFilesystem = function()
         if not ok then error(err, 0) end
     end
 
-    check("writefile/readfile round-trip", function()
+    check("readfile returns what writefile saved", function()
         withTempFolder(function(folder)
             local writefile = need("writefile")
             local readfile = need("readfile")
@@ -6884,7 +6609,7 @@ suiteRunners.suiteExecutorFilesystem = function()
         end)
     end, { coverage = { validInputs = true, returnTypes = true, stateRestoration = true } })
 
-    check("isfile distinguishes files and folders", function()
+    check("isfile tells files and folders apart", function()
         withTempFolder(function(folder)
             local writefile = need("writefile")
             local isfile = need("isfile")
@@ -6940,7 +6665,7 @@ suiteRunners.suiteExecutorFilesystem = function()
         end)
     end)
 
-    check("makefolder/isfolder/delfolder lifecycle", function()
+    check("makefolder, isfolder and delfolder", function()
         local makefolder = need("makefolder")
         local isfolder = need("isfolder")
         local delfolder = need("delfolder")
@@ -6989,10 +6714,7 @@ suiteRunners.suiteExecutorFilesystem = function()
             local loadfileFn = need("loadfile")
             local path = folder .. "/chunk.lua"
             local marker = uniqueName("__Lumen_loadfile")
-             
-             
-             
-             
+
             writefile(path, marker .. " = true; return 42, 'Lumen_loadfile'")
             local chunk, err = loadfileFn(path)
             expectType(chunk, "function", "loadfile result: " .. tostring(err))
@@ -7001,7 +6723,6 @@ suiteRunners.suiteExecutorFilesystem = function()
             expectEq(first, 42, "loadfile first return")
             expectEq(second, "Lumen_loadfile", "loadfile second return")
 
-             
             local function markerPresent()
                 if resolve(marker) == true then return true end
                 local roots = { getExecutorEnv(), _G }
@@ -7019,7 +6740,7 @@ suiteRunners.suiteExecutorFilesystem = function()
                 return false
             end
             local executed = markerPresent()
-             
+
             local function clearMarker(root)
                 if type(root) == "table" then pcall(rawset, root, marker, nil) end
             end
@@ -7033,8 +6754,7 @@ suiteRunners.suiteExecutorFilesystem = function()
                     if okR then clearMarker(env) end
                 end
             end)
-             
-             
+
             local badPath = folder .. "/bad.lua"
             writefile(badPath, "this is not ( valid lua")
             local badChunk, badErr = loadfileFn(badPath)
@@ -7069,8 +6789,7 @@ suiteRunners.suiteExecutorFilesystem = function()
                 end
                 expect(false, "dofile errored: " .. tostring(err) .. hint)
             end
-             
-             
+
             local function markerValue()
                 local v = resolve(marker)
                 if v ~= nil then return v end
@@ -7108,48 +6827,41 @@ suiteRunners.suiteExecutorFilesystem = function()
     end)
 end
 
- 
- 
- 
-
 suiteRunners.suiteExecutorEncoding = function()
     section("Executor Encoding", "extended")
 
-     
     local BASE64_VECTORS = {
         { "", "" }, { "f", "Zg==" }, { "fo", "Zm8=" }, { "foo", "Zm9v" },
         { "foob", "Zm9vYg==" }, { "fooba", "Zm9vYmE=" }, { "foobar", "Zm9vYmFy" },
         { "Hello, World!", "SGVsbG8sIFdvcmxkIQ==" },
     }
 
-    check("base64encode matches RFC 4648 vectors", function()
+    check("base64encode matches the RFC 4648 examples", function()
         local base64encode = need("base64encode")
         for index, vector in ipairs(BASE64_VECTORS) do
             local actual = base64encode(vector[1])
             expectEq(actual, vector[2], "base64encode(" .. vector[1] .. ")")
             if index == 1 then
-                EVIDENCE_STATE.case("validInputs", "empty string", vector[2], actual,
+                CHECK_LOG.case("validInputs", "empty string", vector[2], actual,
                     "RFC 4648 empty-input vector returned the expected encoding")
-                EVIDENCE_STATE.case("boundaryValues", "zero-length input", "empty encoded string", actual,
+                CHECK_LOG.case("boundaryValues", "zero-length input", "empty encoded string", actual,
                     "zero-length boundary vector")
-                 
-                 
-                 
+
                 expectType(actual, "string", "base64encode(empty string) return type")
-                EVIDENCE_STATE.case("returnTypes", "base64encode(empty string)", "string", type(actual),
+                CHECK_LOG.case("returnTypes", "base64encode(empty string)", "string", type(actual),
                     "encoding result type was checked")
             end
         end
     end)
 
-    check("base64decode matches RFC 4648 vectors", function()
+    check("base64decode matches the RFC 4648 examples", function()
         local base64decode = need("base64decode")
         for _, vector in ipairs(BASE64_VECTORS) do
             expectEq(base64decode(vector[2]), vector[1], "base64decode(" .. vector[2] .. ")")
         end
     end)
 
-    check("base64 round-trips binary and multi-byte data", function()
+    check("base64 handles binary and multi-byte data", function()
         local base64encode = need("base64encode")
         local base64decode = need("base64decode")
         local plaintext = "Lumen test: \228\189\160\229\165\189 \240\159\140\141 \0 \n \r \255\254"
@@ -7163,7 +6875,6 @@ suiteRunners.suiteExecutorEncoding = function()
     end)
 
     check("crypt.base64encode/decode agree with base64encode/decode", function()
-         
         local base64encode = need("base64encode")
         local base64decode = need("base64decode")
         local cryptEncode = resolve("crypt.base64encode")
@@ -7177,12 +6888,12 @@ suiteRunners.suiteExecutorEncoding = function()
         expectEq(base64decode(cryptEncode(plain)), plain, "cross decode (reverse)")
     end)
 
-    check("crypt.generatebytes produces fresh output of the requested size", function()
+    check("crypt.generatebytes returns new bytes of the right size", function()
         local generatebytes = need("crypt.generatebytes")
         local bytes1 = generatebytes(32)
         local bytes2 = generatebytes(32)
         expectType(bytes1, "string", "generatebytes result")
-         
+
         -- UNC: generatebytes returns a base64 string encoding `size` random bytes.
         -- Only fall back to a raw 32-byte string when the value is not base64.
         local decode = resolveApi("base64decode")
@@ -7207,7 +6918,7 @@ suiteRunners.suiteExecutorEncoding = function()
         expect(bytes1 ~= bytes2, "two calls returned identical output (no entropy)")
     end)
 
-    check("crypt.generatekey returns distinct non-empty keys", function()
+    check("crypt.generatekey returns a different key each time", function()
         local generatekey = need("crypt.generatekey")
         local key1 = generatekey()
         local key2 = generatekey()
@@ -7216,7 +6927,6 @@ suiteRunners.suiteExecutorEncoding = function()
         expect(key1 ~= key2, "two generated keys were identical")
     end)
 
-     
     local HASH_VECTORS = {
         { "md5", "abc", "900150983cd24fb0d6963f7d28e17f72" },
         { "md5", "", "d41d8cd98f00b204e9800998ecf8427e" },
@@ -7227,7 +6937,7 @@ suiteRunners.suiteExecutorEncoding = function()
         { "sha512", "abc", "ddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d39a2192992a274fc1a836ba3c23a3feebbd454d4423643ce80e2a9ac94fa54ca49f" },
     }
 
-    check("crypt.hash matches known-answer vectors", function()
+    check("crypt.hash matches known hashes", function()
         local hash = need("crypt.hash")
         local checked, unsupported = 0, {}
         for _, vector in ipairs(HASH_VECTORS) do
@@ -7244,14 +6954,14 @@ suiteRunners.suiteExecutorEncoding = function()
             end
         end
         expect(checked > 0, "crypt.hash rejected every algorithm")
-         
+
         local sha256Ok = pcall(hash, "abc", "sha256")
         if not sha256Ok then sha256Ok = pcall(hash, "sha256", "abc") end
         expect(sha256Ok, "crypt.hash does not support sha256")
-        return fmt("verified=%d unsupported=%s", checked, #unsupported > 0 and concat(unsupported, ",") or "none")
+        return fmt("tested=%d unsupported=%s", checked, #unsupported > 0 and concat(unsupported, ",") or "none")
     end)
 
-    check("crypt.hash is deterministic and input-sensitive", function()
+    check("crypt.hash is repeatable and changes with the input", function()
         local hash = need("crypt.hash")
         local function hashSha256(value)
             local ok, digest = pcall(hash, value, "sha256")
@@ -7263,11 +6973,10 @@ suiteRunners.suiteExecutorEncoding = function()
         expect(hashSha256("Lumem") ~= a, "one-byte change must alter the digest")
     end, { coverage = { validInputs = true, returnTypes = true, repeatedCalls = true } })
 
-    check("crypt.encrypt/crypt.decrypt round-trip", function()
+    check("crypt.decrypt undoes crypt.encrypt", function()
         local encrypt = need("crypt.encrypt")
         local decrypt = need("crypt.decrypt")
-         
-         
+
         local base64encode = resolveApi("base64encode")
         local rawKey = string.rep("\1", 32)
         local key = type(base64encode) == "function" and base64encode(rawKey) or rawKey
@@ -7278,7 +6987,7 @@ suiteRunners.suiteExecutorEncoding = function()
         expect(ciphertext ~= plaintext, "ciphertext equals plaintext")
         local okDecrypt, decrypted = pcall(decrypt, ciphertext, key, iv, "CBC")
         expect(okDecrypt, "crypt.decrypt errored: " .. tostring(decrypted))
-        expectEq(decrypted, plaintext, "crypt.decrypt round-trip")
+        expectEq(decrypted, plaintext, "decrypted text")
     end, { coverage = { validInputs = true, returnTypes = true } })
 
     check("crypt.encrypt output depends on key", function()
@@ -7292,7 +7001,7 @@ suiteRunners.suiteExecutorEncoding = function()
         expect(c1 ~= c2, "different keys produced identical ciphertext")
     end, { coverage = { validInputs = true, repeatedCalls = true } })
 
-    check("crypt.random returns fresh random bytes of the requested size", function()
+    check("crypt.random returns new bytes of the right size", function()
         local random = resolve("crypt.random")
         if type(random) ~= "function" then
             skip("crypt.random not available")
@@ -7319,7 +7028,7 @@ suiteRunners.suiteExecutorEncoding = function()
         expectEq(decodedLength(large), 512, "crypt.random(512) decoded length")
     end, { coverage = { validInputs = true, invalidInputs = true, errorBehavior = true, returnTypes = true, repeatedCalls = true } })
 
-    check("crypt.hmac matches the reference HMAC-SHA256 vector", function()
+    check("crypt.hmac matches a known HMAC-SHA256", function()
         local hmac = resolve("crypt.hmac")
         if type(hmac) ~= "function" then
             skip("crypt.hmac not available")
@@ -7344,10 +7053,6 @@ suiteRunners.suiteExecutorEncoding = function()
     end, { coverage = { validInputs = true, returnTypes = true } })
 end
 
- 
- 
- 
-
 suiteRunners.suiteExecutorConsole = function()
     section("Executor Console", "extended")
     if config.enableConsoleTests == false then
@@ -7361,11 +7066,11 @@ suiteRunners.suiteExecutorConsole = function()
         expect(ok, "rconsoleprint failed: " .. tostring(err))
     end)
 
-    check("rconsoleinfo/rconsolewarn/rconsoleerr output calls", function()
+    check("rconsoleinfo, rconsolewarn and rconsoleerr", function()
         local rconsoleinfo = resolveApi("rconsoleinfo")
         local rconsolewarn = resolveApi("rconsolewarn")
         local rconsoleerr = resolveApi("rconsoleerr")
-        -- No console output API at all is a missing surface, not a passing check.
+        -- With no console output function at all, the check is missing, not passed.
         if type(rconsoleinfo) ~= "function" and type(rconsolewarn) ~= "function"
             and type(rconsoleerr) ~= "function" then
             missing("rconsoleinfo/rconsolewarn/rconsoleerr")
@@ -7384,7 +7089,7 @@ suiteRunners.suiteExecutorConsole = function()
         end
     end)
 
-    check("rconsolecreate/rconsoledestroy lifecycle", function()
+    check("rconsolecreate and rconsoledestroy", function()
         local rconsolecreate = need("rconsolecreate")
         local rconsoledestroy = need("rconsoledestroy")
         local ok, err = pcall(rconsolecreate)
@@ -7399,12 +7104,6 @@ suiteRunners.suiteExecutorConsole = function()
         expect(ok, "rconsolesettitle failed: " .. tostring(err))
     end)
 end
-
- 
- 
- 
-
-
 
 suiteRunners.suiteExecutorDrawing = function()
     section("Executor Drawing", "extended")
@@ -7499,12 +7198,11 @@ suiteRunners.suiteExecutorDrawing = function()
         -- UNC documents Destroy(); Remove is an executor alias, not part of the standard.
         local okDestroy, errDestroy = pcall(function() line:Destroy() end)
         expect(okDestroy, "Drawing:Destroy failed: " .. tostring(errDestroy))
-         
-         
+
         return "Destroy succeeded"
     end)
 
-    check("Drawing.Fonts exposes standard font constants", function()
+    check("Drawing.Fonts has the standard fonts", function()
         local fonts = need("Drawing.Fonts")
         expectType(fonts, "table", "Drawing.Fonts")
         for _, name in ipairs({ "UI", "System", "Plex", "Monospace" }) do
@@ -7512,10 +7210,6 @@ suiteRunners.suiteExecutorDrawing = function()
         end
     end)
 end
-
- 
- 
- 
 
 suiteRunners.suiteExecutorInput = function()
     section("Executor Input", "extended")
@@ -7587,20 +7281,16 @@ suiteRunners.suiteExecutorInput = function()
     end)
 end
 
- 
- 
- 
-
 suiteRunners.suiteExecutorMisc = function()
     section("Executor Misc", "extended")
 
-    check("queue_on_teleport is present (deferred execution not invoked)", function()
+    check("queue_on_teleport exists (not called)", function()
         local queue_on_teleport = need("queue_on_teleport")
         expectType(queue_on_teleport, "function", "queue_on_teleport")
         return "present; deferred execution not invoked"
     end)
 
-    check("clearqueueonteleport is exposed as a callable", function()
+    check("clearqueueonteleport exists (not called)", function()
         local clearqueueonteleport = resolve("clearqueueonteleport")
         if type(clearqueueonteleport) ~= "function" then
             skip("clearqueueonteleport not available")
@@ -7609,7 +7299,7 @@ suiteRunners.suiteExecutorMisc = function()
         return "present; queue not cleared (invocation would discard any queued script)"
     end)
 
-    check("setclipboard/getclipboard round-trip", function()
+    check("getclipboard returns what setclipboard copied", function()
         if config.enableClipboardTests == false then
             skip("clipboard tests disabled (enableClipboardTests=false)")
         end
@@ -7628,8 +7318,8 @@ suiteRunners.suiteExecutorMisc = function()
         expect(ok, "setclipboard failed: " .. tostring(err))
         local ok2, value = pcall(getclipboard)
         expect(ok2, "getclipboard failed after setclipboard")
-        expectEq(value, text, "clipboard round-trip")
-        return "round-trip verified; original clipboard registered for restoration"
+        expectEq(value, text, "text from the clipboard")
+        return "text came back; the old clipboard will be restored"
     end, { coverage = { validInputs = true, returnTypes = true, stateRestoration = true, repeatedCalls = true } })
 
     check("identifyexecutor returns a name and optional version", function()
@@ -7643,7 +7333,7 @@ suiteRunners.suiteExecutorMisc = function()
         return fmt("name=%s version=%s", name, tostring(version))
     end)
 
-    check("getexecutorname and getexecutor alias identifyexecutor", function()
+    check("getexecutorname and getexecutor match identifyexecutor", function()
         local getexecutorname = resolveApi("getexecutorname")
         local getexecutor = resolveApi("getexecutor")
         local identifyexecutor = need("identifyexecutor")
@@ -7680,14 +7370,14 @@ suiteRunners.suiteExecutorMisc = function()
         pcall(setfpscap, original)
         expect(ok, "setfpscap(60) failed: " .. tostring(err))
         expectType(after, "number", "getfpscap() after setfpscap")
-        -- getfpscap is not part of UNC or sUNC, so exact readback is opt-in strictness.
+        -- getfpscap is not part of UNC or sUNC, so reading back the exact value is optional.
         if config.strictDetection then
             expectNear(after, 60, 0.5, "getfpscap() after setfpscap(60)")
         end
         return fmt("cap %s -> %s", tostring(original), tostring(after))
     end, { coverage = { validInputs = true, returnTypes = true, stateRestoration = true, repeatedCalls = true } })
 
-    check("gethwid returns a stable non-empty identifier", function()
+    check("gethwid returns the same ID each time", function()
         local gethwid = need("gethwid")
         local first = gethwid()
         local second = gethwid()
@@ -7696,10 +7386,6 @@ suiteRunners.suiteExecutorMisc = function()
         expectEq(second, first, "gethwid() stability")
     end)
 end
-
- 
- 
- 
 
 suiteRunners.suiteExecutorNetwork = function()
     section("Executor Network", "extended")
@@ -7730,7 +7416,7 @@ suiteRunners.suiteExecutorNetwork = function()
     end
     local sendRequestWithRetry = suiteRunners.sendRequestWithRetry
 
-    check("request returns a well-formed response table", function()
+    check("request returns a full response table", function()
         local request = need("request")
         local response = sendRequestWithRetry(request, { Url = config.networkTestUrl, Method = "GET" })
         expectType(response, "table", "request result")
@@ -7747,32 +7433,30 @@ suiteRunners.suiteExecutorNetwork = function()
 
     check("request sends a custom header and a POST body", function()
         local request = need("request")
-        local nonce = uniqueName("nonce")
+        local uniqueText = uniqueName("nonce")
         local response = sendRequestWithRetry(request, {
             Url = config.networkPostTestUrl,
             Method = "POST",
-            Headers = { ["Content-Type"] = "text/plain", ["X-Lumen-Test"] = nonce },
-            Body = "Lumen-body-" .. nonce,
+            Headers = { ["Content-Type"] = "text/plain", ["X-Lumen-Test"] = uniqueText },
+            Body = "Lumen-body-" .. uniqueText,
         })
         expectType(response, "table", "POST response")
         expectType(response.StatusCode, "number", "POST StatusCode")
         expectType(response.Body, "string", "POST Body")
         expectEq(response.StatusCode, 200, "POST status")
-        local first = find(response.Body, nonce, 1, true)
-        expect(first ~= nil, "echoed body missing from response (nonce not found)")
-        expect(find(response.Body, nonce, first + #nonce, true) ~= nil,
-            "nonce was echoed once; the custom header or the body did not round-trip")
+        local first = find(response.Body, uniqueText, 1, true)
+        expect(first ~= nil, "the reply does not contain the text that was sent")
+        expect(find(response.Body, uniqueText, first + #uniqueText, true) ~= nil,
+            "the text came back only once: the header or the body did not come back")
     end)
 
-    check("network round trips have plausible latency", function()
+    check("web requests take a realistic time", function()
         local request = need("request")
         local t0 = wallNow()
         local response = request({ Url = config.networkTestUrl, Method = "GET" })
         local best = wallNow() - t0
         expectType(response, "table", "request result")
-         
-         
-         
+
         if best < 0.003 and config.strictDetection then
             error(fmt("fastest round trip was %.2f ms; no real network request completes that fast (canned or emulated response?)", best * 1000), 0)
         end
@@ -7782,7 +7466,7 @@ suiteRunners.suiteExecutorNetwork = function()
         return fmt("fastest round trip %.1f ms", best * 1000)
     end)
 
-    check("request rejects malformed arguments", function()
+    check("request rejects bad arguments", function()
         local request = need("request")
         expect(not pcall(request, {}), "request without Url did not error")
         expect(not pcall(request, { Url = "not a url" }), "request with an invalid Url did not error")
@@ -7830,7 +7514,6 @@ suiteRunners.suiteExecutorNetwork = function()
             end
             if find(lower(msg), "unavailable") or find(lower(msg), "disabled")
                 or find(lower(msg), "not supported") then
-                 
                 missing("WebSocket.connect (" .. msg .. ")")
             end
             error("WebSocket.connect failed: " .. msg, 0)
@@ -7882,16 +7565,6 @@ suiteRunners.suiteExecutorNetwork = function()
     end)
 end
 
- 
- 
- 
-
- 
- 
- 
- 
- 
- 
 suiteRunners.suiteUILibrarySources = function()
     if not config.enableUILibrarySourceTests then return end
 
@@ -7899,8 +7572,6 @@ suiteRunners.suiteUILibrarySources = function()
         { name = "Luna", url = "https://raw.githubusercontent.com/Nebula-Softworks/Luna-Interface-Suite/master/source.lua" },
         { name = "Rayfield", url = "https://raw.githubusercontent.com/SiriusSoftwareLtd/Rayfield/main/source.lua" },
         { name = "Orion", url = "https://raw.githubusercontent.com/OrionLibrary/Orion/main/source.lua" },
-     
-     
         { name = "Sirius", url = "https://sirius.menu/rayfield" },
         { name = "Fluent", url = "https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua" },
         { name = "Linoria", url = "https://raw.githubusercontent.com/violin-suzutsuki/LinoriaLib/main/Library.lua" },
@@ -7912,15 +7583,8 @@ suiteRunners.suiteUILibrarySources = function()
         { name = "GameSneeze", url = "https://raw.githubusercontent.com/matas3535/gamesneeze/main/Library.lua" },
     }
 
- 
- 
- 
- 
- 
- 
     local function runSourceRequest(timeout, fn)
         if timeout <= 0 then
-         
             if yieldAcrossPcall then
                 local ok, value = pcall(fn)
                 return ok, value, false
@@ -7933,9 +7597,6 @@ suiteRunners.suiteUILibrarySources = function()
             if yieldAcrossPcall then
                 outcome.ok, outcome.value = pcall(fn)
             else
-             
-             
-             
                 outcome.ok, outcome.value = true, fn()
             end
             outcome.done = true
@@ -7955,7 +7616,6 @@ suiteRunners.suiteUILibrarySources = function()
         return outcome.ok, outcome.value, false
     end
 
- 
     local function describe(value)
         local text = (gsub(tostring(value), "[%c]", " "))
         text = match(text, "^%s*(.-)%s*$") or text
@@ -7963,7 +7623,6 @@ suiteRunners.suiteUILibrarySources = function()
         return text
     end
 
- 
     local function transportsFor(url)
         local gameObj = resolve("game")
         local transports = {}
@@ -8047,7 +7706,6 @@ suiteRunners.suiteUILibrarySources = function()
         error(fmt("request for %s failed: %s", url, problems), 0)
     end
 
- 
     local MIN_SOURCE_BYTES = 1024
 
     local function expectSourceBody(body, entry)
@@ -8070,7 +7728,7 @@ suiteRunners.suiteUILibrarySources = function()
         end
 
         for _, entry in ipairs(LIBRARY_SOURCES) do
-            check(entry.name .. " source is retrievable", function()
+            check(entry.name .. " can be downloaded", function()
                 local body, transport = fetchSource(entry.url)
                 expectSourceBody(body, entry)
                 local loadstringFn = resolveApi("loadstring")
@@ -8085,28 +7743,24 @@ suiteRunners.suiteUILibrarySources = function()
         end
 end
 
- 
- 
- 
+suiteRunners.suiteTampering = function()
+    section("Tampering", "core")
 
-suiteRunners.suiteIntegrity = function()
-    section("Integrity", "core")
-
-    check("cached global references are stable", function()
+    check("globals saved at the start did not change", function()
         local checked, present = 0, 0
         for name, read in pairs(BOOT_READERS) do
             checked = checked + 1
             local now = read()
             if BOOT_VALUES[name] ~= nil then present = present + 1 end
             if not rawequal(now, BOOT_VALUES[name]) then
-                error(name .. " was swapped between load time and the integrity suite", 0)
+                error(name .. " was replaced after Lumen loaded", 0)
             end
         end
-        expect(checked > 0, "no cached global readers were registered; integrity boot capture did not run")
+        expect(checked > 0, "no globals were saved at the start")
         return fmt("%d globals checked, %d present", checked, present)
     end)
 
-    check("well-known globals have canonical types", function()
+    check("common globals have the right types", function()
         local expected = {
             game = "Instance", workspace = "Instance",
             Instance = "table", Enum = "Enums", Vector2 = "table", Vector3 = "table",
@@ -8127,7 +7781,7 @@ suiteRunners.suiteIntegrity = function()
             expectEq(gameValue.ClassName, "DataModel", "game ClassName")
         end
         if checked == 0 then
-            skip("no cached global was readable; canonical types could not be checked")
+            skip("no saved global could be read, so the types cannot be checked")
         end
         return fmt("checked=%d", checked)
     end)
@@ -8150,17 +7804,13 @@ suiteRunners.suiteIntegrity = function()
             candidates[#candidates + 1] = { name = "DateTime.now", fn = DateTimeLib.now }
         end
 
-         
-         
         local debugLib = getDebugLib()
         local canClassify = type(resolveApi("iscclosure")) == "function"
             or type(resolveApi("islclosure")) == "function"
             or (debugLib ~= nil and type(debugLib.info) == "function")
         if not canClassify then skip("neither iscclosure nor debug.info is available") end
         if #candidates == 0 then missing("Roblox constructors") end
-         
-         
-         
+
         local cCount, luaWrapped = 0, {}
         for _, candidate in ipairs(candidates) do
             if isCClosure(candidate.fn) then
@@ -8170,18 +7820,18 @@ suiteRunners.suiteIntegrity = function()
             end
         end
         expect(cCount > 0 or #candidates == 0,
-            "no Roblox constructors classified as C closures")
+            "no Roblox constructor counted as a C closure")
         if #luaWrapped > 0 then
             if config.strictDetection or not config.softLoggerFingerprints then
                 error("Roblox constructors are Lua closures (wrapped): " .. concat(luaWrapped, ","), 0)
             end
-            return fmt("checked=%d c=%d wrapped=%s (soft; not treated as failure)",
+            return fmt("checked=%d c=%d wrapped=%s (not a failure)",
                 #candidates, cCount, concat(luaWrapped, ","))
         end
         return fmt("checked=%d", #candidates)
     end)
 
-    check("Instance metatable cannot be spoofed", function()
+    check("Instance metatable cannot be faked", function()
         local getrawmetatable = need("getrawmetatable")
         local gameObj = getGame()
         local mt = getrawmetatable(gameObj)
@@ -8197,7 +7847,7 @@ suiteRunners.suiteIntegrity = function()
         end
     end)
 
-    check("game metatable proxies are detectable", function()
+    check("metatable of game is not wrapped", function()
         local getrawmetatable = need("getrawmetatable")
         local gameObj = getGame()
         local mt = getrawmetatable(gameObj)
@@ -8211,7 +7861,7 @@ suiteRunners.suiteIntegrity = function()
         expect(proxy == mt, "metatable chain depth > 1 suggests proxy wrapping")
     end)
 
-    check("error and stack trace fingerprints are consistent", function()
+    check("errors and stack traces look real", function()
         local function thrower() error("Lumen fingerprint") end
         local ok1, msg1 = pcall(thrower)
         local ok2, msg2 = pcall(thrower)
@@ -8236,13 +7886,13 @@ suiteRunners.suiteIntegrity = function()
         expectEq(following - reported, 1, "consecutive statements must report consecutive lines")
     end)
 
-    check("debug.info source distinguishes C and Lua", function()
+    check("debug.info source tells C and Lua apart", function()
         local debugLib = getDebugLib()
         if not debugLib or type(debugLib.info) ~= "function" then
             missing("debug.info")
         end
         local instanceFn = need("Instance").new
-         
+
         local cSource = debugLib.info(instanceFn, "s")
         expect(isCSource(cSource), "C closure source: got " .. tostring(cSource))
         local function luaFn() end
@@ -8251,10 +7901,9 @@ suiteRunners.suiteIntegrity = function()
         expect(not isCSource(luaSource), "Lua closure source must differ from [C]")
     end)
 
-    check("pairs/ipairs on game and Instance are consistent", function()
+    check("pairs and ipairs on game return instances", function()
         local gameObj = getGame()
-         
-         
+
         local pairsOk, pairsValues = pcall(function()
             local out = {}
             for _, value in pairs(gameObj) do
@@ -8306,14 +7955,13 @@ suiteRunners.suiteIntegrity = function()
                 expectEq(type(cloneVal), type(require(orig)), "cloned module return type")
                 pcall(function() clone:Destroy() end)
             end
-            return "verified via PlayerModule"
+            return "tested with PlayerModule"
         end
         local okSource = pcall(function()
             module.Source = "return { test = 42 }"
         end)
         if not okSource then return viaPlayerModule() end
         local okParent, errParent = pcall(function()
-             
             local rs = getService("ReplicatedStorage")
             module.Parent = rs or gameObj
         end)
@@ -8339,7 +7987,6 @@ suiteRunners.suiteIntegrity = function()
             if type(taskLib.wait) == "function" then
                 pcall(taskLib.wait, 0.05)
             else
-                 
                 break
             end
             local now = type(os) == "table" and os.clock and os.clock() or deadline
@@ -8352,7 +7999,6 @@ suiteRunners.suiteIntegrity = function()
         end
 
         pcall(function() module:Destroy() end)
-
         if not done then
             skip("require(ModuleScript) did not return within 2s (likely unsupported on this client)")
         end
@@ -8378,10 +8024,7 @@ suiteRunners.suiteIntegrity = function()
         local getfenv = need("getfenv")
         local setfenv = need("setfenv")
         local marker = uniqueName("__Lumen_env")
-         
-         
-         
-         
+
         local env = { [marker] = "isolated" }
         local function target()
             local e = getfenv(1)
@@ -8389,8 +8032,7 @@ suiteRunners.suiteIntegrity = function()
         end
         setfenv(target, env)
         expectEq(target(), "isolated", "target sees its env")
-         
-         
+
         local realGlobal = getExecutorEnv()
         local previous = realGlobal[marker]
         realGlobal[marker] = "global"
@@ -8398,7 +8040,7 @@ suiteRunners.suiteIntegrity = function()
         local stillIsolated = target()
         realGlobal[marker] = previous
         expectEq(stillIsolated, "isolated", "target env unchanged after global write")
-         
+
         expect(rawequal(getfenv(target), env), "getfenv returns the installed environment")
     end)
 
@@ -8408,9 +8050,6 @@ suiteRunners.suiteIntegrity = function()
             "coroutine.running returned " .. tostring(typeof(running)))
     end)
 
-     
-     
-     
     check("coroutine yield/resume passes values and reports status", function()
         local co = coroutine.create(function(a, b)
             local c = coroutine.yield(a + b)
@@ -8438,7 +8077,7 @@ suiteRunners.suiteIntegrity = function()
         expectEq(inside, true, "isyieldable inside a coroutine")
     end)
 
-    check("errors inside coroutines are captured by resume", function()
+    check("coroutine.resume catches errors", function()
         local co = coroutine.create(function() error("Lumen coroutine error", 0) end)
         local ok, message = coroutine.resume(co)
         expect(not ok, "resume should report failure")
@@ -8447,20 +8086,14 @@ suiteRunners.suiteIntegrity = function()
     end)
 end
 
- 
- 
- 
-
 suiteRunners.suiteDataModel = function()
     section("DataModel", "core")
-     
-     
 
     local gameObj = resolve("game")
     check("DataModel is available", function()
         if not gameObj then missing("game") end
         expect(gameObj ~= nil, "game DataModel is available")
-        return "game resolved"
+        return "game found"
     end)
     if not gameObj then return end
 
@@ -8649,8 +8282,6 @@ suiteRunners.suiteDataModel = function()
         expectEq(part.CanCollide, true, "CanCollide property")
     end)
 
-     
-     
     local function withTargetPart(body)
         local InstanceLib = need("Instance")
         need("Vector3"); need("CFrame"); need("RaycastParams"); need("OverlapParams")
@@ -8700,7 +8331,7 @@ suiteRunners.suiteDataModel = function()
         end)
     end)
 
-    check("Workspace:Raycast honours Exclude filters and misses", function()
+    check("Workspace:Raycast respects Exclude filters and misses", function()
         withTargetPart(function(target, workspace)
             local params = RaycastParams.new()
             params.FilterType = Enum.RaycastFilterType.Exclude
@@ -8737,9 +8368,6 @@ suiteRunners.suiteDataModel = function()
         end)
     end)
 
-     
-     
-     
     check("Workspace:Spherecast hits a known part", function()
         withTargetPart(function(target, workspace)
             local result = workspace:Spherecast(CAST_ORIGIN, 2, CAST_DIRECTION, includeParams(target))
@@ -8777,7 +8405,7 @@ suiteRunners.suiteDataModel = function()
         expect(fired.RenderStepped, "RenderStepped did not fire")
     end)
 
-    check("Lighting properties are accessible", function()
+    check("Lighting properties can be read", function()
         local lighting = getService("Lighting")
         expectType(lighting.Ambient, "userdata", "Lighting.Ambient")
         expectType(lighting.Brightness, "number", "Lighting.Brightness")
@@ -8785,7 +8413,7 @@ suiteRunners.suiteDataModel = function()
         expectType(lighting.OutdoorAmbient, "userdata", "Lighting.OutdoorAmbient")
     end)
 
-    check("ReplicatedStorage and ServerStorage are accessible", function()
+    check("ReplicatedStorage and ServerStorage can be reached", function()
         local replicatedStorage = getService("ReplicatedStorage")
         expectInstance(replicatedStorage, "ReplicatedStorage")
         local serverStorage = safeGet(gameObj, "ServerStorage", nil)
@@ -8794,10 +8422,6 @@ suiteRunners.suiteDataModel = function()
         end
     end)
 end
-
- 
- 
- 
 
 suiteRunners.suiteDatatypes = function()
     section("Datatypes", "core")
@@ -8899,9 +8523,7 @@ suiteRunners.suiteDatatypes = function()
         expectEq(a:Min(b), Vector3Class.new(0, 0, 0), "Vector3.Min")
         expectEq(a:Max(b), Vector3Class.new(1, 1, 0), "Vector3.Max")
         expectNear((a - b).Magnitude, sqrt(2), 1e-5, "Vector3 distance")
-         
-         
-         
+
         local hasProject = pcall(function() return a.ProjectOnPlane end)
         if hasProject and type(a.ProjectOnPlane) == "function" then
             local projected = a:ProjectOnPlane(c)
@@ -8949,8 +8571,7 @@ suiteRunners.suiteDatatypes = function()
         local lookAt = CFrameClass.lookAt(Vector3Class.new(0, 0, 0), Vector3Class.new(0, 0, -10))
         expectNear(lookAt.Position.Z, 0, 1e-5, "lookAt position")
         expectNear(lookAt.LookVector.Z, -1, 1e-5, "lookAt LookVector")
-         
-         
+
         local angles = CFrameClass.Angles(0, pi / 2, 0)
         local anglesMag = abs(angles.LookVector.X) + abs(angles.LookVector.Z)
         expectNear(anglesMag, 1, 1e-4, "Angles LookVector unit on XZ plane")
@@ -9008,8 +8629,7 @@ suiteRunners.suiteDatatypes = function()
     check("CFrame PointToWorldSpace/VectorToWorldSpace", function()
         local cf = CFrameClass.new(10, 0, 0) * CFrameClass.Angles(0, pi / 2, 0)
         local point = cf:PointToWorldSpace(Vector3Class.new(5, 0, 0))
-         
-         
+
         expectNear(abs(point.X - 10) + abs(point.Z), 5, 1e-3, "PointToWorldSpace offset magnitude")
         local vec = cf:VectorToWorldSpace(Vector3Class.new(0, 0, 1))
         expectNear(vec.Magnitude, 1, 1e-4, "VectorToWorldSpace unit")
@@ -9180,8 +8800,7 @@ suiteRunners.suiteDatatypes = function()
         expectTypeof(now, "DateTime", "DateTime type")
         expectType(now.UnixTimestamp, "number", "DateTime.UnixTimestamp")
         expectType(now.UnixTimestampMillis, "number", "DateTime.UnixTimestampMillis")
-         
-         
+
         expect(floor(now.UnixTimestampMillis / 1000) == floor(now.UnixTimestamp)
             or abs(now.UnixTimestampMillis - now.UnixTimestamp * 1000) < 1,
             "UnixTimestampMillis inconsistent with UnixTimestamp")
@@ -9210,10 +8829,8 @@ suiteRunners.suiteDatatypes = function()
         local knownMillis = 1700000000123
         local fromMillis = DateTimeClass.fromUnixTimestampMillis(knownMillis)
         expectTypeof(fromMillis, "DateTime", "DateTime.fromUnixTimestampMillis")
-        expectEq(fromMillis.UnixTimestampMillis, knownMillis, "milliseconds round-trip")
+        expectEq(fromMillis.UnixTimestampMillis, knownMillis, "milliseconds")
 
-         
-         
         local wholeSeconds = floor(knownMillis / 1000)
         local fromUnix = DateTimeClass.fromUnixTimestamp(wholeSeconds)
         expectTypeof(fromUnix, "DateTime", "DateTime.fromUnixTimestamp")
@@ -9260,15 +8877,11 @@ suiteRunners.suiteDatatypes = function()
             DateTimeClass.fromIsoDate(iso)
         if fromNowIso then
             expect(abs(fromNowIso.UnixTimestampMillis - now.UnixTimestampMillis) < 1000,
-                "now ISO round-trip changed by one second or more")
+                "converting to ISO and back changed the time by a second or more")
         end
     end)
 
-     
-     
-     
-     
-    check("DateTime pcall surface is not faked", function()
+    check("DateTime errors are not faked", function()
         if not DateTimeClass then skip("DateTime is unavailable") end
         if type(DateTimeClass.now) ~= "function" then
             skip("DateTime.now is unavailable")
@@ -9286,7 +8899,6 @@ suiteRunners.suiteDatatypes = function()
             return value
         end
 
-         
         local now = assertPcallDateTime("DateTime.now", function()
             return DateTimeClass.now()
         end)
@@ -9321,12 +8933,9 @@ suiteRunners.suiteDatatypes = function()
                 return now:FormatUniversalTime("ll", "en-us")
             end)
             if okFmt and type(formatted) == "string" then
-                 
             end
             local epoch = DateTimeClass.fromUnixTimestamp and DateTimeClass.fromUnixTimestamp(0)
             if epoch and type(epoch.FormatUniversalTime) == "function" then
-                 
-                 
                 local sawString, saw1970, shown = false, false, {}
                 for _, pattern in ipairs({ "YYYY-MM-DD", "LL" }) do
                     local okE, epochStr = pcall(function()
@@ -9344,7 +8953,6 @@ suiteRunners.suiteDatatypes = function()
             end
         end
 
-         
         local nowFn = DateTimeClass.now
         local source = closureSource(nowFn)
         if not (isCSource(source) or isCClosure(nowFn)) then
@@ -9352,7 +8960,6 @@ suiteRunners.suiteDatatypes = function()
                 tostring(source)), 0)
         end
 
-         
         expectTypeof(DateTimeClass.now(), "DateTime", "bare now")
         local okD, d = pcall(DateTimeClass.now)
         if not okD or typeof(d) ~= "DateTime" then
@@ -9363,16 +8970,10 @@ suiteRunners.suiteDatatypes = function()
             error(fmt("DateTime pcall overhead is not faked: pcall(wrapper) -> %s", tostring(w)), 0)
         end
 
-         
-         
-         
-         
-         
-         
         local argNotes = {}
-        local argProbes = 0
+        local argTests = 0
         if type(DateTimeClass.fromUnixTimestamp) == "function" then
-            argProbes = argProbes + 1
+            argTests = argTests + 1
             local okBad, errBad = pcall(DateTimeClass.fromUnixTimestamp, "not-a-number")
             if okBad then
                 local msg = "fromUnixTimestamp accepted non-number (stub ignores args?)"
@@ -9389,9 +8990,8 @@ suiteRunners.suiteDatatypes = function()
             end
         end
         if type(DateTimeClass.fromIsoDate) == "function" then
-            argProbes = argProbes + 1
-             
-             
+            argTests = argTests + 1
+
             local okBad2, errBad2 = pcall(DateTimeClass.fromIsoDate, {})
             if okBad2 then
                 local msg = "fromIsoDate accepted non-string (stub ignores args?)"
@@ -9402,15 +9002,13 @@ suiteRunners.suiteDatatypes = function()
             end
         end
 
-         
-         
         local now = DateTimeClass.now()
         local later = DateTimeClass.now()
         expect(later.UnixTimestampMillis >= now.UnixTimestampMillis, "DateTime.now() went backwards")
 
         local parts = { "pcall ok", "C-closure" }
-        if argProbes == 0 then
-            parts[#parts + 1] = "bad-args probe unavailable"
+        if argTests == 0 then
+            parts[#parts + 1] = "bad arguments not tested"
         elseif #argNotes == 0 then
             parts[#parts + 1] = "bad-args error"
         else
@@ -9428,10 +9026,6 @@ suiteRunners.suiteDatatypes = function()
     end)
 end
 
- 
- 
- 
-
 suiteRunners.suiteEnums = function()
     section("Enums", "core")
 
@@ -9439,7 +9033,7 @@ suiteRunners.suiteEnums = function()
     check("Enum is available", function()
         if not EnumLib then missing("Enum") end
         expect(EnumLib ~= nil, "Enum library is available")
-        return "Enum resolved"
+        return "Enum found"
     end)
     if not EnumLib then return end
 
@@ -9462,7 +9056,7 @@ suiteRunners.suiteEnums = function()
         return fmt("enumTypes=%d", #enums)
     end)
 
-    check("Enum round-trip: every item of every enum", function()
+    check("every item of every enum can be looked up", function()
         local enums = EnumLib:GetEnums()
         local itemCount = 0
         for _, enum in ipairs(enums) do
@@ -9494,10 +9088,10 @@ suiteRunners.suiteEnums = function()
         local EasingStyle = EnumLib.EasingStyle
         local okMember = pcall(function() return EasingStyle.LumenNoSuchItem end)
         expect(not okMember, "unknown enum item name did not error")
-        EVIDENCE_STATE.case("invalidInputs", "Enum.EasingStyle.LumenNoSuchItem", "rejected", not okMember,
+        CHECK_LOG.case("invalidInputs", "Enum.EasingStyle.LumenNoSuchItem", "rejected", not okMember,
             "unknown enum item name was intentionally supplied")
-        EVIDENCE_STATE.case("errorBehavior", "unknown enum item lookup", "raises an error", not okMember,
-            "pcall observed the invalid-name error path")
+        CHECK_LOG.case("errorBehavior", "unknown enum item lookup", "raises an error", not okMember,
+            "pcall caught the error for a wrong name")
         local okEnum = pcall(function() return EnumLib.LumenNoSuchEnum end)
         expect(not okEnum, "unknown enum type did not error")
         local okFromName, fromName = pcall(EasingStyle.FromName, EasingStyle, "LumenNoSuchItem")
@@ -9506,10 +9100,7 @@ suiteRunners.suiteEnums = function()
         expect(not okFromValue or fromValue == nil, "FromValue returned a value for an unknown number")
     end, { coverage = { invalidInputs = true, errorBehavior = true } })
 
-     
-     
-     
-    check("Enum identity: stable item values", function()
+    check("Enum items keep the same values", function()
         local function value(enumName, itemName)
             local enum = EnumLib[enumName]
             return enum[itemName].Value
@@ -9552,11 +9143,8 @@ suiteRunners.suiteEnums = function()
         end
     end)
 
-    check("curated enum coverage", function()
-         
-         
-         
-        local curated = {
+    check("common enums have their items", function()
+        local commonEnums = {
             "EasingStyle", "EasingDirection", "Material", "Font", "FontWeight", "FontStyle",
             "KeyCode", "UserInputType", "UserInputState", "NormalId", "Axis", "PartType",
             "SurfaceType", "RaycastFilterType", "CameraType", "CameraMode",
@@ -9572,24 +9160,20 @@ suiteRunners.suiteEnums = function()
             "Technology", "ApplyStrokeMode", "AnimationPriority",
         }
         local absent = {}
-        for _, name in ipairs(curated) do
+        for _, name in ipairs(commonEnums) do
             local ok, value = pcall(function() return EnumLib[name] end)
             if not ok or value == nil then absent[#absent + 1] = name end
         end
-         
-        expect(#absent <= 3, fmt("%d/%d curated enums missing: %s", #absent, #curated, concat(absent, ", ")))
-        return fmt("found=%d/%d absent=%s", #curated - #absent, #curated, #absent > 0 and concat(absent, ",") or "none")
+
+        expect(#absent <= 3, fmt("%d/%d common enums missing: %s", #absent, #commonEnums, concat(absent, ", ")))
+        return fmt("found=%d/%d absent=%s", #commonEnums - #absent, #commonEnums, #absent > 0 and concat(absent, ",") or "none")
     end)
 end
 
- 
- 
- 
+suiteRunners.suiteUnc = function()
+    section("UNC", "extended")
 
-suiteRunners.suiteUNCCompatibility = function()
-    section("UNC Compatibility", "extended")
-
-    check("cache identity APIs round-trip", function()
+    check("cache functions work together", function()
         local invalidate = resolve("cache.invalidate")
         local iscached = resolve("cache.iscached")
         local replace = resolve("cache.replace")
@@ -9615,7 +9199,7 @@ suiteRunners.suiteUNCCompatibility = function()
         return "cache API checks completed"
     end)
 
-    check("cloneref and compareinstances preserve identity semantics", function()
+    check("compareinstances matches a cloneref to its original", function()
         local cloneref = need("cloneref")
         local compareinstances = need("compareinstances")
         local InstanceLib = need("Instance")
@@ -9644,7 +9228,7 @@ suiteRunners.suiteUNCCompatibility = function()
         expectEq(callback(), 42, "getcallbackvalue callback")
     end)
 
-    check("setscriptable toggles and restores an Instance property", function()
+    check("setscriptable changes and restores an Instance property", function()
         local isscriptable = resolve("isscriptable")
         local setscriptable = resolve("setscriptable")
         if type(isscriptable) ~= "function" or type(setscriptable) ~= "function" then
@@ -9667,7 +9251,7 @@ suiteRunners.suiteUNCCompatibility = function()
         expectEq(isscriptable(part, "Name"), before, "isscriptable after restore")
     end)
 
-    check("lz4 compression round-trips", function()
+    check("lz4decompress undoes lz4compress", function()
         local compress = need("lz4compress")
         local decompress = need("lz4decompress")
         local original = rep("UNC-lz4-", 40)
@@ -9677,10 +9261,10 @@ suiteRunners.suiteUNCCompatibility = function()
         if not ok2 or unpacked ~= original then
             ok2, unpacked = pcall(decompress, packed)
         end
-        expect(ok2 and unpacked == original, "lz4decompress did not round-trip")
+        expect(ok2 and unpacked == original, "lz4decompress did not return the original text")
     end)
 
-    check("rich debug reflection APIs expose closure metadata", function()
+    check("debug functions return function details", function()
         local debugLib = getDebugLib()
         local getconstant = resolve("debug.getconstant")
         local setconstant = resolve("debug.setconstant")
@@ -9731,7 +9315,7 @@ suiteRunners.suiteUNCCompatibility = function()
                 end
             end
             if foundIndex ~= nil then constantIndex = foundIndex end
-            expect(foundIndex ~= nil, "debug.getconstant did not expose expected string constant")
+            expect(foundIndex ~= nil, "debug.getconstant did not return the expected string constant")
         end
         if type(setconstant) == "function" and constantIndex ~= nil then
             deferCheckCleanup(function()
@@ -9760,7 +9344,7 @@ suiteRunners.suiteUNCCompatibility = function()
             deferCheckCleanup(function()
                 setupvalue(probe, 1, 5000)
                 local sum = probe()
-                expectEq(sum, 10000, "cleanup restored captured upvalue")
+                expectEq(sum, 10000, "cleanup restored the upvalue")
             end)
             local okSet, setErr = pcall(setupvalue, probe, 1, 6000)
             expect(okSet, "debug.setupvalue failed: " .. tostring(setErr))
@@ -9778,7 +9362,7 @@ suiteRunners.suiteUNCCompatibility = function()
             for _, value in pairs(values) do
                 if value == 5000 then foundCaptured = true break end
             end
-            expect(foundCaptured, "debug.getupvalues omitted the known captured value")
+            expect(foundCaptured, "debug.getupvalues left out a known upvalue")
         end
         if (type(getproto) == "function" or type(getprotos) == "function")
             and type(resolve("debug.info")) == "function" then
@@ -9817,8 +9401,7 @@ suiteRunners.suiteUNCCompatibility = function()
             local function stackFrame()
                 local slot
                 slot = "Lumen-stack-val"
-                 
-                 
+
                 local ok, stack = pcall(getstack, 1)
                 local foundIdx, foundVal, foundLevel
                 if ok and type(stack) == "table" then
@@ -9830,7 +9413,6 @@ suiteRunners.suiteUNCCompatibility = function()
                     end
                 end
                 if foundIdx == nil then
-                     
                     for idx = 1, 16 do
                         local ok2, val = pcall(getstack, 1, idx)
                         if ok2 and val == "Lumen-stack-val" then
@@ -9840,7 +9422,6 @@ suiteRunners.suiteUNCCompatibility = function()
                     end
                 end
                 if foundIdx == nil then
-                     
                     for _, level in ipairs({ 0, 2 }) do
                         local ok3, stack3 = pcall(getstack, level)
                         if ok3 and type(stack3) == "table" then
@@ -9855,7 +9436,7 @@ suiteRunners.suiteUNCCompatibility = function()
                     end
                 end
                 if foundIdx == nil then
-                    expect(false, "debug.getstack did not expose the controlled frame local")
+                    expect(false, "debug.getstack did not return the test local")
                 end
                 if type(setstack) == "function" then
                     local okSet, setErr = pcall(setstack, foundLevel, foundIdx, "Lumen-stack-mutated")
@@ -9873,7 +9454,7 @@ suiteRunners.suiteUNCCompatibility = function()
         end
         if type(debugLib) == "table" then
             expect(type(debugLib.info) == "function" or type(debugLib.getinfo) == "function",
-                "debug metadata API unavailable")
+                "debug info functions unavailable")
         end
         if type(stackDetail) == "string" then return stackDetail end
     end)
@@ -9886,7 +9467,7 @@ suiteRunners.suiteUNCCompatibility = function()
         end
         local okList, scripts = pcall(getrunningscripts)
         if not okList or type(scripts) ~= "table" then
-            skip("could not enumerate running script targets")
+            skip("could not list the running scripts")
         end
         local candidates, seen = {}, {}
         for _, item in ipairs(scripts) do
@@ -9921,7 +9502,7 @@ suiteRunners.suiteUNCCompatibility = function()
         skip(fmt("getsenv could not read an active script environment (errors=%d)", callErrors))
     end)
 
-    check("Drawing render-object helpers are consistent", function()
+    check("Drawing helper functions agree", function()
         local Drawing = resolve("Drawing")
         local isrenderobj = resolve("isrenderobj")
         local getrenderproperty = resolve("getrenderproperty")
@@ -9932,7 +9513,7 @@ suiteRunners.suiteUNCCompatibility = function()
                 and type(setrenderproperty) ~= "function" and type(cleardrawcache) ~= "function" then
                 missing("Drawing/isrenderobj/getrenderproperty/setrenderproperty/cleardrawcache")
             end
-            skip("Drawing.new is required to verify render-object helpers")
+            skip("Drawing.new is needed to test the Drawing helpers")
         end
         if type(Drawing) == "table" and type(Drawing.new) == "function" then
             local image = Drawing.new("Image")
@@ -9956,7 +9537,7 @@ suiteRunners.suiteUNCCompatibility = function()
             end
             if type(setrenderproperty) == "function" then
                 expect(okVisible and type(initialVisible) == "boolean",
-                    "cannot verify setrenderproperty without reading Visible")
+                    "cannot test setrenderproperty without reading Visible")
                 local updatedVisible = not initialVisible
                 local okSet, setErr = pcall(setrenderproperty, image, "Visible", updatedVisible)
                 expect(okSet, "setrenderproperty rejected Visible: " .. tostring(setErr))
@@ -9975,39 +9556,13 @@ suiteRunners.suiteUNCCompatibility = function()
         end
     end)
 
-    check("rconsoleinput is exposed as a callable", function()
+    check("rconsoleinput exists (not called)", function()
         local rconsoleinput = need("rconsoleinput")
         expectType(rconsoleinput, "function", "rconsoleinput")
         return "present; console input not awaited"
     end)
 end
 
- 
- 
- 
-
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
 suiteRunners.runBenchmark = function(name, fn, budget, samples, opsPerCall)
     if type(fn) ~= "function" then
         error("runBenchmark requires a function target for '" .. tostring(name) .. "'", 0)
@@ -10026,15 +9581,15 @@ suiteRunners.runBenchmark = function(name, fn, budget, samples, opsPerCall)
             if t1 > t0 then break end
         end
         if t1 <= t0 then
-            skip("os.clock did not advance during the bounded timer-resolution probe")
+            skip("os.clock did not move while the timer was tested")
         end
-        return (t1 - t0) * 1e9  
+        return (t1 - t0) * 1e9
     end
     local clockResNs = estimateClockResolution()
     if clockResNs <= 0 or clockResNs >= 1e6 then
         skip(fmt("timer resolution is too coarse for reliable benchmarks (%.0f ns)", clockResNs))
     end
-    -- 100 timer ticks: below this a sample's elapsed time is mostly quantization.
+    -- 100 timer ticks: below this a sample mostly measures the timer itself.
     local minSampleBudget = (clockResNs * 100) / 1e9
 
     local function calibrate(target, maxBatch)
@@ -10043,8 +9598,8 @@ suiteRunners.runBenchmark = function(name, fn, budget, samples, opsPerCall)
         local estimate = 0
         maxBatch = maxBatch or 5000
         -- A small calibration batch can land inside one clock tick, where the
-        -- derived per-call cost is quantization noise. Grow the batch until the
-        -- sample spans enough ticks for the estimate to mean something.
+        -- time per call means nothing. Grow the batch until the
+        -- sample covers enough ticks to be useful.
         local minCalibrationSpan = max(clockResNs * 200 / 1e9, 1e-6)
         for _ = 1, 10 do
             local t0 = cpuNow()
@@ -10081,10 +9636,10 @@ suiteRunners.runBenchmark = function(name, fn, budget, samples, opsPerCall)
         end
         local elapsed = cpuNow() - start
         if iterations < 1 or elapsed <= 0 then return nil end
-        -- sampleBudget is a target, not a validity requirement. measure only
+        -- sampleBudget is a goal, not a rule. measure only
         -- returns below it when the iteration cap was reached, and that sample is
-        -- complete: rejecting it turns a slightly optimistic calibration into a
-        -- skipped benchmark, which flipped pass/skip between identical runs.
+        -- complete: rejecting it turned a slightly wrong estimate into a
+        -- failed benchmark, so identical runs gave different results.
         if elapsed < sampleBudget and elapsed < minSampleBudget then return nil end
         return { elapsed = elapsed, iterations = iterations, per = elapsed / iterations }
     end
@@ -10099,7 +9654,7 @@ suiteRunners.runBenchmark = function(name, fn, budget, samples, opsPerCall)
     -- stay below what the iteration caps can actually reach; capping it at the
     -- estimated maximum makes every sample land short and return nil.
     local sampleHeadroom = 0.8
-    -- benchmarkBudget drives the sample target; 0.25 is only a sanity ceiling
+    -- benchmarkBudget drives the sample target; 0.25 is only an upper limit
     -- for direct callers so a mistyped value cannot stall a run.
     local sampleBudget = min(budget, 0.25,
         targetEstimate * maxTargetIterations * sampleHeadroom,
@@ -10108,7 +9663,6 @@ suiteRunners.runBenchmark = function(name, fn, budget, samples, opsPerCall)
         skip(fmt("safe iteration limits cannot provide enough timer resolution for '%s'", tostring(name)))
     end
 
-     
     measure(fn, batchTarget, sampleBudget, maxTargetIterations)
     measure(emptyCall, batchBase, sampleBudget, maxBaselineIterations)
 
@@ -10132,7 +9686,6 @@ suiteRunners.runBenchmark = function(name, fn, budget, samples, opsPerCall)
     local grossNs = median.per * 1e9
     local baseNs = baseMedian.per * 1e9
 
-     
     local hiIdx = (#targetRuns >= 3) and (#targetRuns - 1) or #targetRuns
     local spread = median.per > 0
         and ((targetRuns[hiIdx].per - targetRuns[1].per) / median.per) or 0
@@ -10148,8 +9701,8 @@ suiteRunners.runBenchmark = function(name, fn, budget, samples, opsPerCall)
         floorNs = baseNs
     else
         local net = grossNs - baseNs
-        
-        -- The smallest net cost this sample can resolve. Clock quantization is one
+
+        -- The smallest cost this sample can show. The clock is off by up to one
         -- tick over the whole sample, so per operation it is clockResNs/iterations,
         -- not clockResNs: comparing a per-op cost against whole ticks discards every
         -- measurement faster than two ticks, which on a fast clock is all of them.
@@ -10182,14 +9735,10 @@ suiteRunners.runBenchmark = function(name, fn, budget, samples, opsPerCall)
     }
 end
 
- 
- 
- 
-
-suiteRunners.suiteDocumentedSurface = function()
-    section("Documented Surface", "extended")
+suiteRunners.suiteRobloxApi = function()
+    section("Roblox API", "extended")
     if config.enableDocumentedServiceTests == false then
-        skipSuite("Documented Surface", "enableDocumentedServiceTests")
+        skipSuite("Roblox API", "enableDocumentedServiceTests")
         return
     end
 
@@ -10197,7 +9746,7 @@ suiteRunners.suiteDocumentedSurface = function()
     local InstanceLib = resolve("Instance")
     local Vector3Lib = resolve("Vector3")
 
-    check("documented DataModel services are discoverable", function()
+    check("Roblox services can be found", function()
         local g = getGame()
         local names = {
             "Workspace", "Players", "Lighting", "MaterialService", "ReplicatedStorage",
@@ -10238,7 +9787,7 @@ suiteRunners.suiteDocumentedSurface = function()
             expect(present[required], required .. " was not reachable via game:GetService")
         end
         expect(found >= #names - 8,
-            fmt("only %d/%d documented services resolved; absent=%s", found, #names,
+            fmt("only %d/%d services found; missing=%s", found, #names,
                 #absent > 0 and concat(absent, ",") or "none"))
         return fmt("services=%d/%d absent=%s", found, #names,
             #absent > 0 and concat(absent, ",") or "none")
@@ -10257,7 +9806,7 @@ suiteRunners.suiteDocumentedSurface = function()
             if okS and studioFlag == true then isStudio = true end
         end
         if isStudio then
-            skip("Studio context active (RunService:IsStudio() == true); client-only exposure cannot be tested here")
+            skip("this is Studio, so what a client can see cannot be tested here")
         end
         local okStudio, studioSvc = pcall(function() return g:GetService("StudioService") end)
         local svcPresent = okStudio and studioSvc ~= nil
@@ -10266,14 +9815,14 @@ suiteRunners.suiteDocumentedSurface = function()
             propertyReadable = pcall(function() return studioSvc.UseLocalSpace end)
         end
         expect(not svcPresent or not propertyReadable,
-            "StudioService exposed Studio-only properties in a non-Studio client")
+            "StudioService has Studio-only properties outside of Studio")
         if svcPresent then
             return "StudioService instance present but Studio-only properties restricted"
         end
-        return "StudioService is not exposed on client"
+        return "StudioService is not available on the client"
     end)
 
-    check("documented container and value classes instantiate", function()
+    check("container and value classes can be created", function()
         local instLib = need("Instance")
         local types = {
             "Folder", "Model", "StringValue", "BoolValue", "IntValue",
@@ -10299,7 +9848,6 @@ suiteRunners.suiteDocumentedSurface = function()
             "PathfindingModifier", "PathfindingLink",
             "Configuration", "Tool", "Backpack",
             "Script", "LocalScript", "ModuleScript",
-             
         }
         local created, absent = 0, {}
         local createdBy = {}
@@ -10326,7 +9874,7 @@ suiteRunners.suiteDocumentedSurface = function()
             #absent > 0 and concat(absent, ",") or "none")
     end)
 
-    check("Instance lifecycle and documented signals work", function()
+    check("creating, moving and removing Instances fires signals", function()
         local instLib = need("Instance")
         local g = getGame()
         local parent = instLib.new("Folder")
@@ -10379,13 +9927,12 @@ suiteRunners.suiteDocumentedSurface = function()
         expectEq(fn:Invoke(21), 42, "BindableFunction result")
     end)
 
-    check("CollectionService tag lifecycle works", function()
+    check("CollectionService adds and removes tags", function()
         local instLib = need("Instance")
         local collection = getService("CollectionService")
         local object = instLib.new("Folder")
         object.Name = uniqueName("__Lumen_tag")
-         
-         
+
         local workspace = resolve("Workspace") or (resolve("game") and resolve("game"):GetService("Workspace"))
         if workspace then object.Parent = workspace end
         trackInstance(object)
@@ -10415,13 +9962,13 @@ suiteRunners.suiteDocumentedSurface = function()
         expectType(encoded, "string", "JSONEncode result")
         local decoded = http:JSONDecode(encoded)
         expectType(decoded, "table", "JSONDecode result")
-        expectEq(decoded.test, 42, "JSON round-trip")
+        expectEq(decoded.test, 42, "decoded JSON")
         local guid = http:GenerateGUID(false)
         expectType(guid, "string", "GenerateGUID result")
         expect(#guid > 0, "GenerateGUID empty")
     end)
 
-    check("TweenService reads easing metadata", function()
+    check("TweenInfo keeps its settings and tweens play", function()
         local tweenService = getService("TweenService")
         local TweenInfoLib = need("TweenInfo")
         local info = TweenInfoLib.new(0.01, Enum.EasingStyle.Linear,
@@ -10442,7 +9989,7 @@ suiteRunners.suiteDocumentedSurface = function()
         end
     end)
 
-    check("RunService identity and frame events are accessible", function()
+    check("RunService knows the client and fires frame events", function()
         local runService = getService("RunService")
         local methods = { "IsClient", "IsServer", "IsStudio" }
         for _, name in ipairs(methods) do
@@ -10459,7 +10006,7 @@ suiteRunners.suiteDocumentedSurface = function()
         expect(heartbeats > 0, "Heartbeat did not fire")
     end)
 
-    check("documented Axes and Faces datatypes work", function()
+    check("Axes and Faces datatypes work", function()
         local AxesLib = need("Axes")
         local FacesLib = need("Faces")
         local axes = AxesLib.new(Enum.Axis.X, Enum.Axis.Y)
@@ -10470,7 +10017,7 @@ suiteRunners.suiteDocumentedSurface = function()
         expect(faces.Top, "Faces.Top")
     end)
 
-    check("all available enums expose round-trippable items", function()
+    check("enum items match their name and value", function()
         local EnumLib = need("Enum")
         local enums = EnumLib:GetEnums()
         expectType(enums, "table", "Enum:GetEnums")
@@ -10497,12 +10044,12 @@ suiteRunners.suiteDocumentedSurface = function()
                 failed = failed + 1
             end
         end
-        expect(failed == 0, fmt("%d enum items or enums failed metadata or name round-trip", failed))
+        expect(failed == 0, fmt("%d enums or enum items did not match their name", failed))
         expect(checked > 0, "no enum items were readable")
         return fmt("enumItems=%d enums=%d", checked, #enums)
     end)
 
-    check("documented service property and method census", function()
+    check("service properties and methods can be read", function()
         local g = getGame()
         local names = {
             "Workspace", "Players", "Lighting", "MaterialService", "ReplicatedStorage",
@@ -10530,14 +10077,14 @@ suiteRunners.suiteDocumentedSurface = function()
                 unavailable = unavailable + 1
             end
         end
-        expect(readErrors == 0, fmt("%d documented service metadata reads failed", readErrors))
+        expect(readErrors == 0, fmt("%d services could not be read", readErrors))
         if config.printCensus then
-            printFn(fmt("        [census] services available=%d unavailable=%d", available, unavailable))
+            printFn(fmt("        [count] services available=%d unavailable=%d", available, unavailable))
         end
         return fmt("available=%d unavailable=%d", available, unavailable)
     end)
 
-    check("documented datatype families are constructible", function()
+    check("other datatypes can be created", function()
         local Vector2int16 = resolve("Vector2int16")
         local Vector3int16 = resolve("Vector3int16")
         local Region3 = resolve("Region3")
@@ -10591,7 +10138,7 @@ suiteRunners.suiteDocumentedSurface = function()
         return "documented datatype families checked"
     end)
 
-    check("side-effectful documented services are discoverable", function()
+    check("services with side effects can be found", function()
         if config.enableSideEffectTests == false then
             skip("side-effect service checks disabled (enableSideEffectTests=false)")
         end
@@ -10606,11 +10153,11 @@ suiteRunners.suiteDocumentedSurface = function()
             if ok and service ~= nil then reachable = reachable + 1 end
         end
         expect(reachable >= 4,
-            fmt("only %d/%d side-effect services resolved; DataModel is missing documented services", reachable, #names))
+            fmt("only %d/%d services with side effects found", reachable, #names))
         return fmt("side-effect services reachable=%d", reachable)
     end)
 
-    check("persistent store services are discoverable", function()
+    check("data store services can be found", function()
         if config.enableDataStoreTests == false then
             skip("DataStore service checks disabled (enableDataStoreTests=false)")
         end
@@ -10622,7 +10169,7 @@ suiteRunners.suiteDocumentedSurface = function()
         return "persistent stores discovered without read/write"
     end)
 
-    check("vector, CFrame, and UI datatypes cover their core variants", function()
+    check("vector, CFrame and UI datatypes have their constructors", function()
         local Vector2Lib = resolve("Vector2")
         local Vector3Lib = resolve("Vector3")
         local CFrameLib = resolve("CFrame")
@@ -10653,12 +10200,8 @@ suiteRunners.suiteDocumentedSurface = function()
     end)
 end
 
- 
- 
- 
-
-suiteRunners.suiteAPISurface = function()
-    section("API Surface", "extended")
+suiteRunners.suiteApiFunctions = function()
+    section("API Functions", "extended")
 
     local groups = {
         { "Environment", {
@@ -10739,7 +10282,7 @@ suiteRunners.suiteAPISurface = function()
     }
 
     for _, group in ipairs(groups) do
-        check("API surface: " .. group[1], function()
+        check("API functions: " .. group[1], function()
             local present, absent = 0, {}
             for _, path in ipairs(group[2]) do
                 if resolve(path) ~= nil then
@@ -10752,14 +10295,14 @@ suiteRunners.suiteAPISurface = function()
             if #absent > 0 then detail = detail .. "; absent=" .. concat(absent, ",") end
             local floor = groupFloors[group[1]] or 1
             expect(present >= floor,
-                fmt("%s surface exposes %d of %d names; at least %d must resolve, absent=%s",
+                fmt("%s: %d of %d names found, at least %d needed, missing=%s",
                     group[1], present, #group[2], floor,
                     #absent > 0 and concat(absent, ",") or "none"))
             return detail
         end)
     end
 
-    check("global API enumeration is stable", function()
+    check("list of globals stays the same", function()
         local count = 0
         local env = getExecutorEnv()
         for key in pairs(env) do
@@ -10769,32 +10312,28 @@ suiteRunners.suiteAPISurface = function()
         return "globals=" .. tostring(count)
     end)
 
-    check("executor and game globals are numerically distinguishable", function()
+    check("executor and game have different globals", function()
         local executorEnv = getExecutorEnv()
         local executorCount = countKeys(executorEnv)
         local gameCount = countKeys(rawget(_G, "game") ~= nil and _G or {})
         expect(not rawequal(executorEnv, _G), "executor environment is the same table as _G")
         if executorCount == 0 and gameCount == 0 then
-            skip("neither _G nor the executor environment exposes enumerable keys; counts are not comparable")
+            skip("_G and the executor environment list no keys, so they cannot be compared")
         end
         return fmt("executor=%d game=%d", executorCount, gameCount)
     end)
 end
 
- 
- 
- 
-
 suiteRunners.suiteDetection = function()
     section("Detection", "core")
 
-    check("boot-time print/warn/error globals remain stable", function()
+    check("print, warn and error were not replaced", function()
         expect(rawequal(print, BOOT_VALUES.print), "print global changed")
         expect(rawequal(warn, BOOT_VALUES.warn), "warn global changed")
         expect(rawequal(error, BOOT_VALUES.error), "error global changed")
     end)
 
-    check("well-known executor libraries remain stable", function()
+    check("common executor functions were not replaced", function()
         local checked = 0
         for _, name in ipairs({
             "getgenv", "getgc", "getreg", "filtergc", "getfenv", "setfenv",
@@ -10807,13 +10346,13 @@ suiteRunners.suiteDetection = function()
             end
         end
         if checked == 0 then
-            skip("none of the sampled executor libraries resolved")
+            skip("none of the executor functions exist")
         end
         return fmt("checked=%d", checked)
     end)
 
-    check("global tables have no marker-chain proxy", function()
-        -- A logger proxy usually interposes extra tables between the script's
+    check("global tables have no proxy chain", function()
+        -- A logger usually puts extra tables between the script's
         -- globals and the real ones. Follow the __index chain (through locked
         -- metatables when getrawmetatable is available) and count the hops.
         local getraw = resolve("getrawmetatable")
@@ -10846,14 +10385,14 @@ suiteRunners.suiteDetection = function()
                 end
                 if depth > deepest then deepest = depth end
                 -- script env -> executor env -> engine globals is normal (depth 2);
-                -- extra interposed proxy tables push this higher.
+                -- extra proxy tables push this higher.
                 expect(depth < 4, "global table has a deep __index proxy chain (depth " .. tostring(depth) .. ")")
             end
         end
         return fmt("deepest __index chain=%d", deepest)
     end)
 
-    check("raw and normal global resolution agree", function()
+    check("raw and normal global lookups match", function()
         local env = getExecutorEnv()
         local fenv = type(getfenv) == "function" and select(2, pcall(getfenv, 1)) or nil
         local compared = 0
@@ -10865,7 +10404,7 @@ suiteRunners.suiteDetection = function()
                         local okRaw, rawValue = pcall(rawget, tbl, name)
                         if okRaw and rawValue ~= nil then
                             compared = compared + 1
-                            expect(sameValue(rawValue, normalValue), name .. " resolves differently through rawget")
+                            expect(sameValue(rawValue, normalValue), name .. " is different through rawget")
                         end
                     end
                 end
@@ -10877,7 +10416,7 @@ suiteRunners.suiteDetection = function()
         return fmt("compared=%d", compared)
     end)
 
-    check("environment marker does not leak through pcall", function()
+    check("environment is the same inside pcall", function()
         local marker = "__Lumen_detect_pcall_" .. tostring(math.random(100000, 999999))
         local env = getExecutorEnv()
         local writable = pcall(rawset, env, marker, "executor")
@@ -10888,7 +10427,7 @@ suiteRunners.suiteDetection = function()
         pcall(rawset, env, marker, nil)
     end)
 
-    check("coroutine environment remains isolated", function()
+    check("coroutine environment stays separate", function()
         local marker = "__Lumen_detect_coroutine_" .. tostring(math.random(100000, 999999))
         local env = getExecutorEnv()
         local writable = pcall(rawset, env, marker, "executor")
@@ -10898,11 +10437,11 @@ suiteRunners.suiteDetection = function()
             coroutine.yield(env[marker])
         end)
         local ok, yielded = coroutine.resume(co)
-        expect(ok and yielded == "executor", "coroutine did not observe executor marker")
+        expect(ok and yielded == "executor", "coroutine did not see the executor marker")
         pcall(rawset, env, marker, nil)
     end)
 
-    check("debug traceback and source remain available", function()
+    check("debug traceback and source still work", function()
         local debugLib = getDebugLib()
         if not debugLib then skip("debug library is unavailable") end
         expect(type(debugLib.traceback) == "function", "debug.traceback is unavailable")
@@ -10913,12 +10452,12 @@ suiteRunners.suiteDetection = function()
         expectType(line, "number", "Lua closure line")
     end)
 
-    check("engine closures remain distinguishable from Lua closures", function()
-        local function luaProbe() return 42 end
-        expect(isLClosure(luaProbe), "Lua probe was not classified as Lua")
+    check("engine and Lua functions can be told apart", function()
+        local function luaTest() return 42 end
+        expect(isLClosure(luaTest), "Lua function did not count as Lua")
         local tostringFn = resolve("tostring")
         if type(tostringFn) == "function" then
-            expect(isCClosure(tostringFn), "tostring was not classified as C closure")
+            expect(isCClosure(tostringFn), "tostring did not count as a C closure")
         end
     end)
 
@@ -10945,11 +10484,7 @@ suiteRunners.suiteDetection = function()
         local source = closureSource(original)
         local isC = isCClosure(original)
         local sourceLower = type(source) == "string" and lower(source) or ""
-         
-         
-         
-         
-         
+
         local loggerNamed = find(sourceLower, "envlog", 1, true)
             or find(sourceLower, "env_log", 1, true)
             or find(sourceLower, "envdump", 1, true)
@@ -10967,7 +10502,7 @@ suiteRunners.suiteDetection = function()
         return "C closure"
     end)
 
-    check("hookfunction original is not a hook trampoline", function()
+    check("hookfunction returns the real original", function()
         if config.enableCHookTests == false then
             skip("C-hook tests disabled (enableCHookTests=false)")
         end
@@ -10980,23 +10515,17 @@ suiteRunners.suiteDetection = function()
         expectType(original, "function", "hookfunction original")
         if type(source) == "string" and not isCSource(source) and source ~= before then
             local msg = "hookfunction handed back a closure from chunk '" .. source
-                .. "' instead of the original (from '" .. tostring(before) .. "'): a trampoline is visible"
+                .. "' instead of the original (from '" .. tostring(before) .. "'): a wrapper is visible"
             if config.strictDetection then
                 error(msg, 0)
             end
-             
-             
-             
-            return "trampoline observed (soft): " .. msg
+
+            return "wrapper seen (not a failure): " .. msg
         end
         return "original preserved"
     end)
 
-    check("no known logger fingerprints are visible", function()
-         
-         
-         
-         
+    check("no known logger globals are visible", function()
         local needles = { "envlog", "env_log", "envdump", "loggerhook", "envlogger" }
         local function hit(text)
             if type(text) ~= "string" then return nil end
@@ -11010,7 +10539,7 @@ suiteRunners.suiteDetection = function()
         local function note(where, what)
             if #found < 5 then found[#found + 1] = where .. ": " .. tostring(what) end
         end
-         
+
         local inspected, inspectedKeys = 0, 0
         for key, value in pairs(getExecutorEnv()) do
             inspectedKeys = inspectedKeys + 1
@@ -11021,14 +10550,14 @@ suiteRunners.suiteDetection = function()
                 if hit(source) then note("closure " .. tostring(key), source) end
             end
         end
-        local probed = 0
+        local testedCount = 0
         for _, name in ipairs({ "getgenv", "getrenv", "getgc", "hookfunction", "print", "task" }) do
-            local okProbe, value = pcall(function() return getExecutorEnv()[name] end)
-            if okProbe and value ~= nil then probed = probed + 1 end
+            local okTest, value = pcall(function() return getExecutorEnv()[name] end)
+            if okTest and value ~= nil then testedCount = testedCount + 1 end
         end
-        expect(inspectedKeys > 0 or probed > 0,
-            "no executor global was reachable for the fingerprint scan; it inspected nothing")
-         
+        expect(inspectedKeys > 0 or testedCount > 0,
+            "no executor global could be read, so nothing was searched")
+
         local ok, children = pcall(function() return getGame():GetService("Workspace"):GetChildren() end)
         if ok and type(children) == "table" then
             for _, child in ipairs(children) do
@@ -11042,16 +10571,16 @@ suiteRunners.suiteDetection = function()
             if okId and hit(name) then note("identifyexecutor", name) end
         end
         if #found > 0 then
-            local detail = "logger fingerprints visible: " .. concat(found, "; ")
+            local detail = "logger globals visible: " .. concat(found, "; ")
             if config.strictDetection or not config.softLoggerFingerprints then
                 error(detail, 0)
             end
-            return detail .. " (soft; not treated as failure)"
+            return detail .. " (not a failure)"
         end
         return "clean"
     end)
 
-    check("temporary global marker leaves no residue", function()
+    check("temporary global is fully removed", function()
         local marker = "__Lumen_detect_residue_" .. tostring(math.random(100000, 999999))
         local env = getExecutorEnv()
         local writable = pcall(rawset, env, marker, "present")
@@ -11059,10 +10588,10 @@ suiteRunners.suiteDetection = function()
         deferCheckCleanup(function() pcall(rawset, env, marker, nil) end)
         expect(env[marker] == "present", "marker could not be written")
         pcall(rawset, env, marker, nil)
-        expect(env[marker] == nil, "marker residue remained")
+        expect(env[marker] == nil, "the marker was left behind")
     end)
 
-    check("getgc can observe a just-created closure", function()
+    check("getgc sees a new function", function()
         if config.enableGcTests == false then
             skip("getgc disabled (enableGcTests=false; heap walks crash some executors)")
         end
@@ -11075,27 +10604,19 @@ suiteRunners.suiteDetection = function()
         for _, value in ipairs(values) do
             if rawequal(value, marker) then found = true break end
         end
-        expect(found, "getgc could not observe the marker closure")
+        expect(found, "getgc did not see the marker function")
     end)
 end
-
- 
- 
- 
- 
- 
- 
 
 suiteRunners.suiteEnvironmentLoggers = function()
     section("Environment Loggers", "core")
 
-    check("global write is not silently intercepted", function()
+    check("global writes are not secretly intercepted", function()
         local env = getExecutorEnv()
         local marker = uniqueName("__Lumen_log_write")
         deferCheckCleanup(function() pcall(rawset, env, marker, nil) end)
         local seen = {}
-         
-         
+
         local originalMt = getmetatable(env)
         local getraw = resolve("getrawmetatable")
         local setraw = resolve("setrawmetatable")
@@ -11104,8 +10625,8 @@ suiteRunners.suiteEnvironmentLoggers = function()
             if okRaw then originalMt = rawMt end
         end
         local hadGlobals = resolve("Instance") ~= nil
-        -- The spy below only proves the harness works; the real logger signal is
-        -- an interceptor that was already installed on the environment.
+        -- The spy below only proves the test works; the real sign of a logger is
+        -- a hook that was already on the environment.
         local preexisting
         if type(originalMt) == "table" then
             local existingNewindex = rawget(originalMt, "__newindex")
@@ -11132,7 +10653,7 @@ suiteRunners.suiteEnvironmentLoggers = function()
             end,
             __index = type(originalMt) == "table" and originalMt.__index or nil,
         }
-         
+
         local canSpy = pcall(setmetatable, env, spyMt)
         if not canSpy and type(setraw) == "function" then
             canSpy = pcall(setraw, env, spyMt)
@@ -11148,27 +10669,25 @@ suiteRunners.suiteEnvironmentLoggers = function()
         if not okWrite then
             skip("executor environment is read-only under temporary __newindex spy")
         end
-         
-         
+
         expect(not hadGlobals or resolve("Instance") ~= nil,
-            "environment metatable was not restored: standard globals no longer resolve")
+            "environment metatable was not restored: standard globals are gone")
         expect(wrote, "write through spy did not land")
-         
-         
+
         expect(#seen >= 1 or not wrote, "spy missed a successful write")
         if preexisting then
             if config.strictDetection or not config.softLoggerFingerprints then
                 error(preexisting, 0)
             end
-            return fmt("writes_observed=%d; %s (soft; not treated as failure)", #seen, preexisting)
+            return fmt("writes_seen=%d; %s (not a failure)", #seen, preexisting)
         end
-        return fmt("writes_observed=%d", #seen)
+        return fmt("writes_seen=%d", #seen)
     end)
 
-    check("sensitive API call is not silently wrapped", function()
+    check("sensitive functions are not secretly wrapped", function()
         -- Executor natives are C closures. A logger that wraps them normally does
         -- so with a plain Lua closure, which debug.info reports with a chunk name
-        -- instead of [C]. A function classified as both C and Lua is a lie.
+        -- instead of [C]. One that counts as both C and Lua is fake.
         local suspects = { "getgenv", "getgc", "hookfunction", "loadstring", "request" }
         local checked, wrapped, contradictory = 0, {}, {}
         for _, name in ipairs(suspects) do
@@ -11192,12 +10711,12 @@ suiteRunners.suiteEnvironmentLoggers = function()
             if config.strictDetection or not config.softLoggerFingerprints then
                 error(detail, 0)
             end
-            return detail .. " (soft; not treated as failure)"
+            return detail .. " (not a failure)"
         end
         return fmt("checked=%d wrapped=0", checked)
     end)
 
-    check("temporary metamethod instrumentation leaves no residue", function()
+    check("temporary metamethod hook is fully removed", function()
         local original = { __index = function() return "base" end }
         local object = setmetatable({}, original)
         local calls = 0
@@ -11213,13 +10732,13 @@ suiteRunners.suiteEnvironmentLoggers = function()
         expect(calls >= 1, "temporary __index did not fire")
         setmetatable(object, original)
         local after = getmetatable(object)
-        expect(rawequal(after, original), "metatable residue remained")
+        expect(rawequal(after, original), "the metatable change was left behind")
         local before = calls
         expectEq(object.__Lumen_post_restore_probe, "base", "restored __index result")
         expect(calls == before, "post-restore __index still firing unexpectedly")
     end)
 
-    check("namecall logging does not alter observed method", function()
+    check("namecall logging does not change the method name", function()
         if config.enableNamecallHook == false then
             skip("namecall hooks disabled (enableNamecallHook=false)")
         end
@@ -11250,7 +10769,7 @@ suiteRunners.suiteEnvironmentLoggers = function()
         if type(original) == "function" then
             pcall(hookmetamethod, gameObj, "__namecall", original)
         end
-        expect(ok, "namecall probe failed: " .. tostring(err))
+        expect(ok, "namecall test failed: " .. tostring(err))
         -- While hooked, getnamecallmethod() must report the method actually called.
         if invoked > 0 then
             local sawGetService = false
@@ -11264,19 +10783,19 @@ suiteRunners.suiteEnvironmentLoggers = function()
         -- After restoring, the hook must no longer fire.
         local before = invoked
         pcall(function() gameObj:GetService("Workspace") end)
-        local residue = invoked ~= before
-        if residue then
+        local leftover = invoked ~= before
+        if leftover then
             deferCheckCleanup(function()
                 if type(original) == "function" then
                     pcall(hookmetamethod, gameObj, "__namecall", original)
                 end
             end)
         end
-        expect(not residue, "namecall hook residue still observing calls")
-        expect(invoked > 0, "hook installed but did not observe any namecalls")
+        expect(not leftover, "the old namecall hook still sees calls")
+        expect(invoked > 0, "the hook was installed but saw no namecalls")
     end)
 
-    check("silent logger does not change function identity under getgc", function()
+    check("logged functions stay the same in getgc", function()
         if config.enableGcTests == false then
             skip("getgc disabled (enableGcTests=false; heap walks crash some executors)")
         end
@@ -11314,7 +10833,7 @@ suiteRunners.suiteEnvironmentLoggers = function()
         expect(found == checked and checked > 0, "getgc could not preserve actual API function identities")
     end)
 
-    check("environment marker survives a round-trip through pcall and coroutine", function()
+    check("environment changes survive pcall and coroutines", function()
         local env = getExecutorEnv()
         local marker = uniqueName("__Lumen_log_marker")
         local writable = pcall(rawset, env, marker, "alive")
@@ -11331,7 +10850,7 @@ suiteRunners.suiteEnvironmentLoggers = function()
         coroutine.resume(co)
         expectEq(viaCo, "alive", "marker lost inside coroutine")
         pcall(rawset, env, marker, nil)
-        expect(env[marker] == nil, "marker residue remained")
+        expect(env[marker] == nil, "the marker was left behind")
     end)
 
     check("debug library is not replaced by a logging proxy", function()
@@ -11347,20 +10866,14 @@ suiteRunners.suiteEnvironmentLoggers = function()
             if ok and type(result) == "table" then result = result.source or result.short_src end
         end
         expect(ok and type(result) == "string", "debug.info failed to report source")
-        expect(not isCSource(result), "Lua probe reported as C under debug.info")
+        expect(not isCSource(result), "debug.info reports a Lua function as C")
     end)
 end
-
- 
- 
- 
- 
- 
 
 suiteRunners.suiteProxyWrapperDetection = function()
     section("Proxy & Wrapper Detection", "core")
 
-    check("getgenv table identity is stable across calls", function()
+    check("getgenv table is the same one between calls", function()
         local getgenv = need("getgenv")
         local a = getgenv()
         local b = getgenv()
@@ -11374,8 +10887,7 @@ suiteRunners.suiteProxyWrapperDetection = function()
         if rawequal(env, _G) then
             return "executor env is _G (shared)"
         end
-         
-         
+
         local proxy = env
         local seen = {}
         for _ = 1, 6 do
@@ -11393,11 +10905,11 @@ suiteRunners.suiteProxyWrapperDetection = function()
                 break
             end
         end
-        expect(not rawequal(proxy, _G), "executor environment metatable chain resolves to _G")
+        expect(not rawequal(proxy, _G), "executor environment metatable leads to _G")
         return fmt("env=%s metatable chain does not reach _G", typeof and typeof(env) or type(env))
     end)
 
-    check("rawget and normal access agree on executor globals", function()
+    check("rawget and normal access match on executor globals", function()
         local env = getExecutorEnv()
         local keys = { "getgenv", "getgc", "print", "pairs", "type" }
         local compared = 0
@@ -11411,24 +10923,24 @@ suiteRunners.suiteProxyWrapperDetection = function()
             end
         end
         if compared == 0 then
-            skip("executor environment exposes no globals through rawget; it is an __index-only proxy")
+            skip("executor environment has no globals of its own, only an __index")
         end
         return fmt("compared=%d", compared)
     end)
 
-    check("getrawmetatable exposes a distinct metatable for locked tables", function()
+    check("getrawmetatable returns the real metatable of locked tables", function()
         local getrawmetatable = resolve("getrawmetatable")
         if type(getrawmetatable) ~= "function" then skip("getrawmetatable unavailable") end
         local mt = { __metatable = "Lumen-locked", __index = function() return "locked" end }
         local object = setmetatable({}, mt)
-        expectEq(getmetatable(object), "Lumen-locked", "getmetatable must honour __metatable")
+        expectEq(getmetatable(object), "Lumen-locked", "getmetatable must respect __metatable")
         local okRaw, raw = pcall(getrawmetatable, object)
         expect(okRaw, "getrawmetatable errored: " .. tostring(raw))
         expect(rawequal(raw, mt), "getrawmetatable did not bypass the __metatable lock")
-        expectEq(object.anything, "locked", "metatable behaviour")
+        expectEq(object.anything, "locked", "metatable behavior")
     end)
 
-    check("cloned or wrapped functions remain distinguishable from originals", function()
+    check("cloned and wrapped functions differ from the original", function()
         local clonefunction = resolve("clonefunction")
         local isexecutorclosure = resolve("isexecutorclosure")
         local function original() return "Lumen-original" end
@@ -11449,17 +10961,17 @@ suiteRunners.suiteProxyWrapperDetection = function()
         end
     end)
 
-    check("newcclosure wrapper is detectable as a C closure", function()
+    check("newcclosure wrapper counts as a C closure", function()
         local newcclosure = resolve("newcclosure")
         if type(newcclosure) ~= "function" then skip("newcclosure unavailable") end
         local function luaFn() return 99 end
         local ok, cFn = pcall(newcclosure, luaFn)
         expect(ok and type(cFn) == "function", "newcclosure failed")
-        expect(isCClosure(cFn) or not isLClosure(cFn), "newcclosure result not classified as C")
+        expect(isCClosure(cFn) or not isLClosure(cFn), "newcclosure result did not count as C")
         expectEq(cFn(), 99, "newcclosure result value")
     end)
 
-    check("hookfunction leaves a restorable original", function()
+    check("hookfunction can be undone", function()
         local hookfunction = resolve("hookfunction")
         if type(hookfunction) ~= "function" then skip("hookfunction unavailable") end
         local function target() return "before" end
@@ -11471,7 +10983,7 @@ suiteRunners.suiteProxyWrapperDetection = function()
         if type(original) == "function" then
             pcall(hookfunction, target, original)
         end
-        expect(ok, "hookfunction probe failed: " .. tostring(err))
+        expect(ok, "hookfunction test failed: " .. tostring(err))
         expectEq(target(), "before", "original not restored")
     end)
 
@@ -11488,18 +11000,8 @@ suiteRunners.suiteProxyWrapperDetection = function()
     end)
 end
 
- 
- 
- 
- 
- 
- 
- 
-
-suiteRunners.suiteSUNCAlignment = function()
-    section("sUNC Alignment", "extended")
-
-     
+suiteRunners.suiteSunc = function()
+    section("sUNC", "extended")
 
     check("restorefunction restores the first original across stacked hooks", function()
         local restorefunction = resolve("restorefunction")
@@ -11527,7 +11029,7 @@ suiteRunners.suiteSUNCAlignment = function()
         expect(not okDouble, "restorefunction on an already-restored unhooked function must error")
     end)
 
-    check("newcclosure yield behavior follows a documented contract", function()
+    check("newcclosure yields the way UNC or sUNC describes", function()
         local newcclosure = resolve("newcclosure")
         if type(newcclosure) ~= "function" then missing("newcclosure") end
         local wrapped = newcclosure(function(x)
@@ -11545,12 +11047,12 @@ suiteRunners.suiteSUNCAlignment = function()
             local ok2, final = coroutine.resume(co, 21)
             expect(ok2, "newcclosure coroutine second resume failed: " .. tostring(final))
             expectEq(final, 42, "newcclosure resumed return value")
-            return "yield crossed the wrapper (sUNC behavior)"
+            return "the wrapper can yield (like sUNC)"
         end
         -- UNC: "Attempting to yield inside a C closure will throw an error."
         expect(not ok1, "newcclosure neither yielded nor raised; the wrapper swallowed the yield")
         expectEq(coroutine.status(co), "dead", "coroutine status after a refused yield")
-        return "yield raised inside the wrapper (UNC behavior)"
+        return "yielding in the wrapper errors (like UNC)"
     end)
 
     check("getfunctionhash is stable for identical bytecode", function()
@@ -11575,13 +11077,11 @@ suiteRunners.suiteSUNCAlignment = function()
         return fmt("hash_len=%d", #tostring(h1))
     end)
 
-     
-
     check("getscripthash returns a SHA-384 digest for compiled scripts", function()
         local getscripthash = need("getscripthash")
         local InstanceLib = resolve("Instance")
         if type(InstanceLib) ~= "table" or type(InstanceLib.new) ~= "function" then
-            skip("Instance.new is needed to verify the no-bytecode case")
+            skip("Instance.new is needed to test a script without bytecode")
         end
         local okBlank, blankScript = pcall(InstanceLib.new, "LocalScript")
         if not okBlank then
@@ -11589,7 +11089,7 @@ suiteRunners.suiteSUNCAlignment = function()
         end
         trackInstance(blankScript)
         -- sUNC types the result as string | nil, so hashing empty bytecode into a
-        -- valid SHA-384 digest is conforming; nil, an empty string, or an error also are.
+        -- valid SHA-384 digest is fine; so are nil, an empty string and an error.
         local okBlankHash, blankHash = pcall(getscripthash, blankScript)
         local blankIsDigest = okBlankHash and type(blankHash) == "string"
             and #blankHash == 96 and match(blankHash, "^[%x]+$") ~= nil
@@ -11622,7 +11122,7 @@ suiteRunners.suiteSUNCAlignment = function()
         end
         for _, scriptTarget in ipairs(scriptTargets) do
             local ok, hash = pcall(getscripthash, scriptTarget)
-            -- "" means this script has no bytecode yet; try the next candidate.
+            -- "" means this script has no bytecode yet; try the next one.
             if ok and hash ~= nil and not (type(hash) == "string" and hash == "") then
                 expect(type(hash) == "string" and #hash == 96,
                     "getscripthash must return a 96-character SHA-384 digest")
@@ -11633,7 +11133,7 @@ suiteRunners.suiteSUNCAlignment = function()
                 return fmt("hash_len=%d", #hash)
             end
         end
-        skip("no candidate script with available bytecode was found for getscripthash")
+        skip("no script with bytecode was found for getscripthash")
     end)
 
     check("getscriptfromthread returns the script for the running thread", function()
@@ -11651,9 +11151,7 @@ suiteRunners.suiteSUNCAlignment = function()
         return result == nil and "nil (executor thread)" or result.ClassName
     end)
 
-     
-
-    check("filtergc accepts structured function filter options", function()
+    check("filtergc accepts function filters", function()
         if config.enableGcTests == false then
             skip("filtergc disabled (enableGcTests=false; heap walks crash some executors)")
         end
@@ -11722,8 +11220,6 @@ suiteRunners.suiteSUNCAlignment = function()
         expect(matched, "filtergc structured filter options did not match the controlled sample")
         return fmt("results=%d sample_found=true", resultCount)
     end)
-
-     
 
     check("getinstances returns a table containing live instances", function()
         local getinstances = resolve("getinstances")
@@ -11796,7 +11292,7 @@ suiteRunners.suiteSUNCAlignment = function()
         expectEq(original.Name, "sUNC_Cloned", "cloneref did not share mutable state")
     end)
 
-    check("gethui returns a container suitable for UI", function()
+    check("gethui returns a container that accepts UI", function()
         local gethui = resolve("gethui")
         if type(gethui) ~= "function" then missing("gethui") end
         local ok, container = pcall(gethui)
@@ -11835,7 +11331,7 @@ suiteRunners.suiteSUNCAlignment = function()
         expectEq(cb(21), 42, "callback value incorrect")
     end)
 
-    check("gethiddenproperty and sethiddenproperty round-trip", function()
+    check("gethiddenproperty reads what sethiddenproperty set", function()
         local gethidden = resolve("gethiddenproperty")
         local sethidden = resolve("sethiddenproperty")
         if type(gethidden) ~= "function" or type(sethidden) ~= "function" then
@@ -11866,8 +11362,8 @@ suiteRunners.suiteSUNCAlignment = function()
         local okHidden, hiddenValue, hiddenFlag = pcall(gethidden, part, "DefinesCapabilities")
         if not okHidden and string.find(string.lower(tostring(hiddenValue)), "not a valid member", 1, true) then
             -- DefinesCapabilities only exists in some client builds; without it there is no
-            -- hidden property to verify, and the Name round-trip above has already run.
-            skip("DefinesCapabilities does not exist in this client build, so hidden-property flags could not be verified: "
+            -- hidden property to verify, and the Name test above has already run.
+            skip("DefinesCapabilities does not exist in this client build, so hidden properties cannot be tested: "
                 .. tostring(hiddenValue))
         end
         expect(okHidden, "gethiddenproperty failed for DefinesCapabilities: " .. tostring(hiddenValue))
@@ -11895,8 +11391,6 @@ suiteRunners.suiteSUNCAlignment = function()
         expect(okRestoredRead, "gethiddenproperty could not read restored DefinesCapabilities")
         expectEq(restoredValue, hiddenValue, "sethiddenproperty DefinesCapabilities restoration")
     end)
-
-     
 
     check("isrenderobj and render properties work on Drawing objects", function()
         local Drawing = resolve("Drawing")
@@ -11932,7 +11426,7 @@ suiteRunners.suiteSUNCAlignment = function()
             end
             local okRead, original = pcall(readVisible)
             expect(okRead and type(original) == "boolean",
-                "cannot verify setrenderproperty(Visible) without readback")
+                "cannot test setrenderproperty(Visible) because it cannot be read back")
             local updated = not original
             local ok, err = pcall(setrenderproperty, line, "Visible", updated)
             expect(ok, "setrenderproperty(Visible) failed: " .. tostring(err))
@@ -11945,15 +11439,13 @@ suiteRunners.suiteSUNCAlignment = function()
         end
     end)
 
-    check("cleardrawcache is exposed as a callable", function()
+    check("cleardrawcache exists", function()
         local cleardrawcache = need("cleardrawcache")
         expectType(cleardrawcache, "function", "cleardrawcache")
         return "present; cache clearing not invoked"
     end)
 
-     
-
-    check("fireclickdetector is callable when ClickDetector exists", function()
+    check("fireclickdetector runs on a ClickDetector", function()
         if config.enableInteractionTests == false then
             skip("interaction tests disabled (enableInteractionTests=false)")
         end
@@ -11973,11 +11465,11 @@ suiteRunners.suiteSUNCAlignment = function()
         trackConnection(conn)
         local ok, err = pcall(fireclickdetector, detector)
         expect(ok, "fireclickdetector errored: " .. tostring(err))
-         
+
         return fired and "fired" or "invoked"
     end)
 
-    check("fireproximityprompt is callable when ProximityPrompt exists", function()
+    check("fireproximityprompt runs on a ProximityPrompt", function()
         if config.enableInteractionTests == false then
             skip("interaction tests disabled (enableInteractionTests=false)")
         end
@@ -11996,7 +11488,7 @@ suiteRunners.suiteSUNCAlignment = function()
         expect(ok, "fireproximityprompt errored: " .. tostring(err))
     end)
 
-    check("firesignal invokes connected callbacks", function()
+    check("firesignal calls connected functions", function()
         local firesignal = resolve("firesignal")
         if type(firesignal) ~= "function" then missing("firesignal") end
         local InstanceLib = resolve("Instance")
@@ -12068,10 +11560,10 @@ suiteRunners.suiteSUNCAlignment = function()
         pcall(function() env.warn = previous end)
         expect(ok, "writing getrenv().warn errored: " .. tostring(err))
         expectEq(seen, marker, "getrenv().warn write did not reach the warn global")
-        expectEq(warn, previous, "warn was not restored after the getrenv write probe")
+        expectEq(warn, previous, "warn was not restored after the getrenv write test")
     end)
 
-    check("cache.invalidate removes the instance from the registry until reacquired", function()
+    check("cache.invalidate forgets an instance until it is found again", function()
         local invalidate = need("cache.invalidate")
         local iscached = resolve("cache.iscached")
         local gameObj = getGame()
@@ -12080,18 +11572,18 @@ suiteRunners.suiteSUNCAlignment = function()
         local InstanceLib = need("Instance")
         local part = InstanceLib.new("Part")
         trackInstance(part)
-        local probeName = uniqueName("cacheprobe")
-        part.Name = probeName
+        local wantedName = uniqueName("cacheprobe")
+        part.Name = wantedName
         part.Anchored = true
         part.Parent = workspace
-        expect(rawequal(workspace:FindFirstChild(probeName), part),
+        expect(rawequal(workspace:FindFirstChild(wantedName), part),
             "repeated lookups should share one cached reference")
         local okInvalidate, invalidateErr = pcall(invalidate, part)
         expect(okInvalidate, "cache.invalidate errored: " .. tostring(invalidateErr))
         if type(iscached) == "function" then
             expectEq(iscached(part), false, "old reference cached after invalidate")
         end
-        local reacquired = workspace:FindFirstChild(probeName)
+        local reacquired = workspace:FindFirstChild(wantedName)
         expect(reacquired ~= nil, "the part is gone after cache.invalidate")
         expect(not rawequal(reacquired, part), "lookup returned the invalidated reference")
         if type(iscached) == "function" then
@@ -12111,10 +11603,10 @@ suiteRunners.suiteSUNCAlignment = function()
         local InstanceLib = need("Instance")
         local part = InstanceLib.new("Part")
         trackInstance(part)
-        local probeName = uniqueName("cachedprobe")
-        part.Name = probeName
+        local wantedName = uniqueName("cachedprobe")
+        part.Name = wantedName
         part.Parent = workspace
-        workspace:FindFirstChild(probeName)
+        workspace:FindFirstChild(wantedName)
         taskLib.wait(0.05)
         expectEq(iscached(part), true, "freshly accessed instance should be cached")
         local okInvalidate, invalidateErr = pcall(invalidate, part)
@@ -12154,7 +11646,7 @@ suiteRunners.suiteSUNCAlignment = function()
         expect(okCall and called, "callback returned by getcallbackvalue did not run the assigned callback")
     end)
 
-    check("cloneref preserves type and traverses the game tree", function()
+    check("cloneref keeps the type and can reach the game tree", function()
         local cloneref = need("cloneref")
         local gameObj = getGame()
         if not gameObj then skip("game unavailable") end
@@ -12193,7 +11685,7 @@ suiteRunners.suiteSUNCAlignment = function()
         end
     end)
 
-    check("compareinstances resolves nested cloneref aliases and rejects Instance clones", function()
+    check("compareinstances matches nested clonerefs but not Instance clones", function()
         local compareinstances = need("compareinstances")
         local cloneref = need("cloneref")
         local gameObj = getGame()
@@ -12222,7 +11714,7 @@ suiteRunners.suiteSUNCAlignment = function()
         expectEq(compareinstances(part, partClone), false, "compareinstances(original Part, Instance:Clone())")
     end)
 
-    check("getrenv exposes _G and stable primitive members distinct from getgenv", function()
+    check("getrenv has its own _G and globals, separate from getgenv", function()
         local getrenv = need("getrenv")
         local env1 = getrenv()
         expectType(env1, "table", "getrenv()")
@@ -12251,21 +11743,21 @@ suiteRunners.suiteSUNCAlignment = function()
         end
     end)
 
-    check("firesignal forwards arguments to GUI and property signals without leaking the caller", function()
+    check("firesignal passes arguments to GUI and property signals and hides the caller", function()
         local firesignal = need("firesignal")
         local InstanceLib = need("Instance")
         local gameObj = getGame()
         if not gameObj then skip("game unavailable") end
         local button = InstanceLib.new("TextButton")
         trackInstance(button)
-        local probeValue = {}
+        local testValue = {}
         local receivedFirst, receivedSecond
         trackConnection(button.MouseButton1Click:Connect(function(first, second)
             receivedFirst, receivedSecond = first, second
         end))
-        firesignal(button.MouseButton1Click, probeValue, "2")
+        firesignal(button.MouseButton1Click, testValue, "2")
         taskLib.wait(0.075)
-        expectEq(receivedFirst, probeValue, "MouseButton1Click first argument")
+        expectEq(receivedFirst, testValue, "MouseButton1Click first argument")
         expectEq(receivedSecond, "2", "MouseButton1Click second argument")
         local part = InstanceLib.new("Part")
         trackInstance(part)
@@ -12288,24 +11780,24 @@ suiteRunners.suiteSUNCAlignment = function()
         local getfenvFn = resolve("getfenv") or getfenv
         if type(getfenvFn) == "function" then
             local callerVisible = false
-            local stackProbe = InstanceLib.new("Folder")
-            trackInstance(stackProbe)
-            trackConnection(stackProbe.ChildAdded:Connect(function()
+            local stackTest = InstanceLib.new("Folder")
+            trackInstance(stackTest)
+            trackConnection(stackTest.ChildAdded:Connect(function()
                 if pcall(getfenvFn, 3) then callerVisible = true end
             end))
-            firesignal(stackProbe.ChildAdded)
+            firesignal(stackTest.ChildAdded)
             expect(not callerVisible, "firesignal callback could see the executor caller frame")
         end
-        local multiProbe = InstanceLib.new("Folder")
-        trackInstance(multiProbe)
+        local multiTest = InstanceLib.new("Folder")
+        trackInstance(multiTest)
         local seen = {}
         for index = 1, 2 do
-            trackConnection(multiProbe.ChildAdded:Connect(function(first, second)
+            trackConnection(multiTest.ChildAdded:Connect(function(first, second)
                 seen[index * 2 - 1] = first
                 seen[index * 2] = second
             end))
         end
-        firesignal(multiProbe.ChildAdded, "szs", gameObj)
+        firesignal(multiTest.ChildAdded, "szs", gameObj)
         taskLib.wait(0.075)
         expectEq(seen[1], "szs", "first connection argument 1")
         expectEq(seen[2], gameObj, "first connection argument 2")
@@ -12329,12 +11821,12 @@ suiteRunners.suiteSUNCAlignment = function()
             local acceptedInvalid = pcall(firesignal, frame, 9, 9, 9, 9, 9, 9, 9, 9, 9)
             frameMt.__type = originalType
             setreadonlyFn(frameMt, true)
-            expect(not acceptedInvalid, "firesignal accepted a Frame spoofed with __type RBXScriptSignal")
-            expect(typeof(frame) ~= "RBXScriptSignal", "Frame still spoofed as RBXScriptSignal after restore")
+            expect(not acceptedInvalid, "firesignal accepted a Frame faked with __type RBXScriptSignal")
+            expect(typeof(frame) ~= "RBXScriptSignal", "Frame still faked as RBXScriptSignal after restore")
         end
     end)
 
-    check("base64encode of long input has no trailing newline and round-trips", function()
+    check("base64encode of long input adds no newline and decodes back", function()
         local base64encode = need("base64encode")
         local base64decode = need("base64decode")
         local plaintext = string.rep("Lumen sUNC probe ", 40)
@@ -12342,10 +11834,10 @@ suiteRunners.suiteSUNCAlignment = function()
         expectType(encoded, "string", "base64encode long input")
         expect(encoded:sub(-1) ~= "\n", "base64encode output ends with a newline")
         expectEq(#encoded % 4, 0, "base64encode output length multiple of 4")
-        expectEq(base64decode(encoded), plaintext, "base64 long-input round-trip")
+        expectEq(base64decode(encoded), plaintext, "decoded long input")
     end)
 
-    check("lz4compress frames small input with byte 48 and shrinks repetitive input", function()
+    check("lz4compress starts small input with byte 48 and shrinks repeated input", function()
         local lz4compress = need("lz4compress")
         local lz4decompress = need("lz4decompress")
         local compressed = lz4compress("t65")
@@ -12358,7 +11850,7 @@ suiteRunners.suiteSUNCAlignment = function()
         local largeCompressed = lz4compress(repetitive)
         expectType(largeCompressed, "string", "lz4compress large result")
         expect(#largeCompressed < #repetitive, "lz4compress did not shrink repetitive input")
-        expectEq(lz4decompress(largeCompressed, #repetitive), repetitive, "lz4 large round-trip")
+        expectEq(lz4decompress(largeCompressed, #repetitive), repetitive, "decompressed large input")
     end)
 
     check("getgc(true) contains function, table, and userdata values", function()
@@ -12385,7 +11877,7 @@ suiteRunners.suiteSUNCAlignment = function()
         local getgenv = need("getgenv")
         local getfenvFn = resolve("getfenv") or getfenv
         if type(getfenvFn) ~= "function" then
-            skip("getfenv unavailable; cannot verify environment sharing")
+            skip("getfenv unavailable; so shared globals cannot be tested")
         end
         local globalEnv = getgenv()
         expectType(globalEnv, "table", "getgenv()")
@@ -12430,7 +11922,7 @@ suiteRunners.suiteSUNCAlignment = function()
         end
     end)
 
-    check("setrawmetatable returns the object and transfers metatables faithfully", function()
+    check("setrawmetatable returns the object and sets the exact metatable", function()
         local setrawmetatable = need("setrawmetatable")
         local getrawmetatableFn = need("getrawmetatable")
         local getgenvFn = resolve("getgenv")
@@ -12490,7 +11982,7 @@ suiteRunners.suiteSUNCAlignment = function()
         end
     end)
 
-    check("getsenv returns a stable environment carrying the script global", function()
+    check("getsenv returns the same environment and it has script", function()
         local getsenv = need("getsenv")
         local getrunningscriptsFn = resolve("getrunningscripts")
         if type(getrunningscriptsFn) ~= "function" then
@@ -12530,7 +12022,7 @@ suiteRunners.suiteSUNCAlignment = function()
         expect(not okFresh or freshEnv == nil, "getsenv returned an environment for a non-running script")
     end)
 
-    check("debug.getproto rejects invalid indices and inactive protos are not callable", function()
+    check("debug.getproto rejects bad indexes and inactive functions cannot be called", function()
         local getproto = resolve("debug.getproto")
         if type(getproto) ~= "function" then missing("debug.getproto") end
         local function outer()
@@ -12544,8 +12036,8 @@ suiteRunners.suiteSUNCAlignment = function()
         expectType(inactive, "function", "inactive proto")
         local defaultInactive = getproto(outer, 1)
         expectType(defaultInactive, "function", "default inactive proto")
-        expect(not pcall(inactive), "inactive proto was callable")
-        expect(not pcall(defaultInactive), "default inactive proto was callable")
+        expect(not pcall(inactive), "inactive function could be called")
+        expect(not pcall(defaultInactive), "default inactive function could be called")
         local active = getproto(outer, 1, true)
         expectType(active, "table", "active proto result")
         expectType(active[1], "function", "active proto first entry")
@@ -12630,29 +12122,29 @@ suiteRunners.suiteSUNCAlignment = function()
             "getinfo is_vararg should be truthy for a vararg function, got " .. tostring(varargInfo.is_vararg))
     end)
 
-    check("debug.getstack reads a foreign thread frame and rejects huge indices", function()
+    check("debug.getstack reads another thread and rejects huge indexes", function()
         local dbg = resolve("debug")
         if type(dbg) ~= "table" or type(dbg.getstack) ~= "function" then missing("debug.getstack") end
         local getstack = dbg.getstack
-        local probeValue = uniqueName("stackprobe")
+        local testValue = uniqueName("stackprobe")
         local co = coroutine.create(function()
-            local hidden = probeValue
+            local hidden = testValue
             coroutine.yield(hidden)
             return hidden
         end)
         local okResume, yielded = coroutine.resume(co)
-        expect(okResume, "stack probe coroutine did not suspend: " .. tostring(yielded))
-        expectEq(yielded, probeValue, "stack probe yielded value")
+        expect(okResume, "stack test coroutine did not pause: " .. tostring(yielded))
+        expectEq(yielded, testValue, "stack test yielded value")
         local foundLevel, foundIndex = nil, nil
         for level = 1, 16 do
             local ok, stack = pcall(getstack, co, level)
             if ok then
-                if stack == probeValue then
+                if stack == testValue then
                     foundLevel = level
                     break
                 elseif type(stack) == "table" then
                     for index, value in pairs(stack) do
-                        if value == probeValue then
+                        if value == testValue then
                             foundLevel, foundIndex = level, index
                             break
                         end
@@ -12661,17 +12153,17 @@ suiteRunners.suiteSUNCAlignment = function()
             end
             if foundLevel then break end
         end
-        expect(foundLevel ~= nil, "debug.getstack did not find the probe local on the foreign thread")
+        expect(foundLevel ~= nil, "debug.getstack did not find the local on the other thread")
         if foundIndex ~= nil then
             local okIndexed, indexedValue = pcall(getstack, co, foundLevel, foundIndex)
             expect(okIndexed, "indexed debug.getstack errored")
-            expectEq(indexedValue, probeValue, "indexed debug.getstack value")
+            expectEq(indexedValue, testValue, "indexed debug.getstack value")
             expect(not pcall(getstack, co, foundLevel, 2147483647),
                 "debug.getstack accepted a huge index")
         end
     end)
 
-    check("getfunctionhash discriminates vararg, instructions, and empty functions", function()
+    check("getfunctionhash differs for vararg, changed and empty functions", function()
         local getfunctionhash = need("getfunctionhash")
         local function hashOf(fn)
             local value = getfunctionhash(fn)
@@ -12727,9 +12219,9 @@ suiteRunners.suiteSUNCAlignment = function()
         end
         local filtergc = need("filtergc")
         local nan = 0 / 0
-        local upvalueProbe = math.random(1000000, 9999999) + 0.5
+        local upvalueTest = math.random(1000000, 9999999) + 0.5
         local function filtergcNanFn()
-            return "lumenfgcsend", "lumenfgcsecond", 0 / 0, upvalueProbe
+            return "lumenfgcsend", "lumenfgcsecond", 0 / 0, upvalueTest
         end
         local function filtergcNanFnTwo()
             return "lumenfgcsend2", 0 / 0
@@ -12737,7 +12229,7 @@ suiteRunners.suiteSUNCAlignment = function()
         local function filtergcNegZeroFn()
             return -0, "3"
         end
-        -- Whether a number is stored as a constant depends on the optimisation level
+        -- Whether a number is stored as a constant depends on the optimization level
         -- the executor compiles with, so ask before searching for it.
         local getconstantsFn = resolve("debug.getconstants") or resolve("getconstants")
         local function storesConstant(fn, matches)
@@ -12752,13 +12244,13 @@ suiteRunners.suiteSUNCAlignment = function()
         local function isNan(value) return value ~= value end
         local randomOne = math.random(100000, 999999)
         local randomTwo = randomOne + 1
-        local probeMetatable = {}
+        local testMetatable = {}
         local valuesTableOne = { prrrrpapa = "fawfawfaw", [":Pboi"] = randomOne }
         local valuesTableTwo = { prrrrpapa = "fawfawfaw" }
         local pairsTableOne = { prrrrpapa = "fawfawfaw", [":Pboi"] = randomTwo }
         local pairsTableTwo = { prrrrpapa = "fawfawfaw" }
-        local metatableProbe = setmetatable({ prrrrpapa = ":Pboi" }, probeMetatable)
-        local function containsIdentity(list, expected)
+        local metatableTest = setmetatable({ prrrrpapa = ":Pboi" }, testMetatable)
+        local function containsSame(list, expected)
             if type(list) ~= "table" then return false end
             for _, value in ipairs(list) do
                 if value == expected then return true end
@@ -12768,49 +12260,49 @@ suiteRunners.suiteSUNCAlignment = function()
         taskLib.wait()
         local function requireTableMatch(options, expected, message)
             local results = filtergc("table", options)
-            expect(type(results) == "table" and containsIdentity(results, expected), message)
+            expect(type(results) == "table" and containsSame(results, expected), message)
         end
         requireTableMatch({ Keys = { ":Pboi", "prrrrpapa" } }, valuesTableOne,
-            "filtergc Keys did not find the probe table")
+            "filtergc Keys did not find the test table")
         requireTableMatch({ Values = { randomOne, "fawfawfaw" } }, valuesTableOne,
-            "filtergc Values did not find the probe table [1]")
+            "filtergc Values did not find the test table [1]")
         requireTableMatch({ Values = { "fawfawfaw" } }, valuesTableTwo,
-            "filtergc Values did not find the probe table [2]")
+            "filtergc Values did not find the test table [2]")
         requireTableMatch({ KeyValuePairs = { [":Pboi"] = randomTwo, prrrrpapa = "fawfawfaw" } }, pairsTableOne,
-            "filtergc KeyValuePairs did not find the probe table [1]")
+            "filtergc KeyValuePairs did not find the test table [1]")
         requireTableMatch({ KeyValuePairs = { prrrrpapa = "fawfawfaw" } }, pairsTableTwo,
-            "filtergc KeyValuePairs did not find the probe table [2]")
-        requireTableMatch({ Metatable = probeMetatable }, metatableProbe,
-            "filtergc Metatable did not find the probe table")
+            "filtergc KeyValuePairs did not find the test table [2]")
+        requireTableMatch({ Metatable = testMetatable }, metatableTest,
+            "filtergc Metatable did not find the test table")
         local function requireFunctionMatch(options, expected, message)
             local results = filtergc("function", options)
-            expect(type(results) == "table" and #results > 0 and containsIdentity(results, expected), message)
+            expect(type(results) == "table" and #results > 0 and containsSame(results, expected), message)
             return results
         end
         local getfunctionhashFn = resolve("getfunctionhash")
         if type(getfunctionhashFn) == "function" then
             local hashResults = filtergc("function", { Hash = getfunctionhashFn(filtergcNanFn), IgnoreExecutor = false })
-            expect(type(hashResults) == "table" and containsIdentity(hashResults, filtergcNanFn),
-                "filtergc Hash did not find the probe function")
+            expect(type(hashResults) == "table" and containsSame(hashResults, filtergcNanFn),
+                "filtergc Hash did not find the test function")
             expectEq(#hashResults, 1, "filtergc Hash result count")
         end
         requireFunctionMatch({ Constants = { "lumenfgcsend", "lumenfgcsecond" }, IgnoreExecutor = false },
-            filtergcNanFn, "filtergc Constants did not find the probe function")
+            filtergcNanFn, "filtergc Constants did not find the test function")
         if storesConstant(filtergcNanFn, isNan) and storesConstant(filtergcNanFnTwo, isNan) then
             requireFunctionMatch({ Constants = { nan }, IgnoreExecutor = false }, filtergcNanFn,
-                "filtergc Constants did not match the NaN probe function")
+                "filtergc Constants did not match the NaN test function")
             requireFunctionMatch({ Constants = { nan }, IgnoreExecutor = false }, filtergcNanFnTwo,
-                "filtergc Constants did not match the second NaN probe function")
+                "filtergc Constants did not match the second NaN test function")
         end
         if storesConstant(filtergcNegZeroFn, function(value) return value == 0 end) then
             requireFunctionMatch({ Constants = { -0, "3" }, IgnoreExecutor = false },
-                filtergcNegZeroFn, "filtergc Constants did not match the -0 probe function")
+                filtergcNegZeroFn, "filtergc Constants did not match the -0 test function")
         end
         local impossible = filtergc("function", { Name = "__lumen_function_that_does_not_exist__", IgnoreExecutor = true })
         expect(not (type(impossible) == "table" and #impossible > 0),
             "filtergc returned functions for a nonexistent name")
-        requireFunctionMatch({ Upvalues = { upvalueProbe }, IgnoreExecutor = false }, filtergcNanFn,
-            "filtergc Upvalues did not find the probe function")
+        requireFunctionMatch({ Upvalues = { upvalueTest }, IgnoreExecutor = false }, filtergcNanFn,
+            "filtergc Upvalues did not find the test function")
     end)
 
     check("hookfunction rejects one argument and supports Lua-to-C replacement", function()
@@ -12903,7 +12395,7 @@ suiteRunners.suiteSUNCAlignment = function()
         restoreFn(coroutine.running, oldRunning)
     end)
 
-    check("hookfunction exact replacement matrix restores cleanly", function()
+    check("hookfunction restores every kind of replacement", function()
         local hookfunction = need("hookfunction")
         local cToLTriggered = false
         local okResume, oldResume = pcall(hookfunction, coroutine.resume, function(value)
@@ -12976,7 +12468,7 @@ suiteRunners.suiteSUNCAlignment = function()
         end
     end)
 
-    check("clonefunction preserves environment and stays independent of later hooks", function()
+    check("clonefunction keeps its environment and ignores later hooks", function()
         local clonefunction = need("clonefunction")
         local hookfunction = need("hookfunction")
         local function original(firstValue)
@@ -13001,14 +12493,14 @@ suiteRunners.suiteSUNCAlignment = function()
             end)
             globalEnv.setfenv = savedSetfenv
             expect(okEnv and envEqual, "clonefunction changed the closure environment")
-            local function emptyProbe() end
-            local emptyClone = clonefunction(emptyProbe)
+            local function emptyTest() end
+            local emptyClone = clonefunction(emptyTest)
             expectEq(getfenvFn(emptyClone), getfenvFn(), "empty function clone environment")
-            local function callerProbe()
+            local function callerTest()
                 return getfenvFn(2)
             end
-            local callerClone = clonefunction(callerProbe)
-            expectEq(callerClone(), callerProbe(), "caller environment through clone")
+            local callerClone = clonefunction(callerTest)
+            expectEq(callerClone(), callerTest(), "caller environment through clone")
         end
         local function snowProbe()
             return "Those who snow"
@@ -13104,7 +12596,7 @@ suiteRunners.suiteSUNCAlignment = function()
         end
     end)
 
-    check("closure classification covers native wraps and script closures", function()
+    check("closure checks handle wrapped and script functions", function()
         local iscclosure = need("iscclosure")
         local islclosure = need("islclosure")
         local isexecutorclosure = need("isexecutorclosure")
@@ -13150,7 +12642,7 @@ suiteRunners.suiteSUNCAlignment = function()
         expect(not okNoArg or noArgResult ~= true, "isexecutorclosure() with no argument returned true")
     end)
 
-    check("firetouchinterest synthesizes contact at a distance", function()
+    check("firetouchinterest works from a distance", function()
         local firetouchinterest = need("firetouchinterest")
         local gameObj = getGame()
         if not gameObj then skip("game unavailable") end
@@ -13181,12 +12673,12 @@ suiteRunners.suiteSUNCAlignment = function()
         firetouchinterest(root, touchPart, 1)
         firetouchinterest(root, touchPart, 0)
         local distance = (originalPosition - touchPart.CFrame.Position).Magnitude
-        expect(distance > 30, "touch probe parts were not more than 30 studs apart")
+        expect(distance > 30, "touch test parts were not more than 30 studs apart")
         expect(waitFor(function() return touched end, 2), "firetouchinterest did not trigger Touched at a distance")
         expect(correctPart, "Touched fired with the wrong part")
     end)
 
-    check("newcclosure preserves running thread identity and reports line -1", function()
+    check("newcclosure keeps the running thread and reports line -1", function()
         local newcclosure = need("newcclosure")
         local function original()
             return "wow"
@@ -13200,32 +12692,32 @@ suiteRunners.suiteSUNCAlignment = function()
         expectEq(runningWrapper(), coroutine.running(), "coroutine.running() identity inside newcclosure")
         local dbg = resolve("debug")
         if type(dbg) == "table" and type(dbg.info) == "function" then
-            local lineProbe = newcclosure(function() end)
-            local okLine, line = pcall(dbg.info, lineProbe, "l")
+            local lineTest = newcclosure(function() end)
+            local okLine, line = pcall(dbg.info, lineTest, "l")
             if okLine then
                 expectEq(tostring(line), "-1", "debug.info line for a newcclosure")
             end
         end
     end)
 
-    check("newcclosure yields through clone nestings and preserves typed arguments", function()
+    check("newcclosure yields through nested clones and keeps argument types", function()
         local newcclosure = need("newcclosure")
         local clonefunction = need("clonefunction")
         local taskLib = resolve("task") or task
         if not taskLib or type(taskLib.spawn) ~= "function" then
-            skip("task.spawn unavailable for yielding probes")
+            skip("task.spawn unavailable for the yield tests")
         end
-        local function yieldingIdentity(value)
+        local function yieldAndReturn(value)
             taskLib.wait()
             return value
         end
         local variants = {
-            newcclosure(yieldingIdentity),
-            clonefunction(newcclosure(yieldingIdentity)),
-            newcclosure(clonefunction(yieldingIdentity)),
-            clonefunction(newcclosure(clonefunction(yieldingIdentity))),
-            newcclosure(clonefunction(newcclosure(yieldingIdentity))),
-            clonefunction(newcclosure(clonefunction(newcclosure(yieldingIdentity)))),
+            newcclosure(yieldAndReturn),
+            clonefunction(newcclosure(yieldAndReturn)),
+            newcclosure(clonefunction(yieldAndReturn)),
+            clonefunction(newcclosure(clonefunction(yieldAndReturn))),
+            newcclosure(clonefunction(newcclosure(yieldAndReturn))),
+            clonefunction(newcclosure(clonefunction(newcclosure(yieldAndReturn)))),
         }
         for index, callback in ipairs(variants) do
             local finished, returned = false, nil
@@ -13243,7 +12735,7 @@ suiteRunners.suiteSUNCAlignment = function()
         trackInstance(bindable)
         local bufferCreate = resolve("buffer.create") or (buffer and buffer.create)
         if type(bufferCreate) ~= "function" then
-            skip("buffer.create unavailable for typed argument probe")
+            skip("buffer.create unavailable for the argument type test")
         end
         local DateTimeLib = resolve("DateTime") or DateTime
         local argumentFixture = table.pack(
@@ -13297,7 +12789,7 @@ suiteRunners.suiteSUNCAlignment = function()
         pcall(function() probe.Source = "return 1" end)
         local okA, hashA = pcall(getscripthash, probe)
         if not (okA and isDigest(hashA)) then
-            skip("created scripts expose no bytecode hash in this environment")
+            skip("new scripts have no bytecode hash here")
         end
         local okAgain, hashAgain = pcall(getscripthash, probe)
         expect(okAgain, "getscripthash errored on second call")
@@ -13372,7 +12864,7 @@ suiteRunners.suiteSUNCAlignment = function()
         end
     end)
 
-    check("getconnections exposes lifecycle, C, and foreign connection state", function()
+    check("getconnections handles Once, Wait, C and foreign connections", function()
         local getconnections = need("getconnections")
         local InstanceLib = need("Instance")
         local gameObj = getGame()
@@ -13496,7 +12988,7 @@ suiteRunners.suiteSUNCAlignment = function()
         expectEq(waiter.Enabled, false, ":Wait Enabled after firing")
     end)
 
-    check("connection Fire preserves binary arguments and hides the caller", function()
+    check("connection Fire keeps binary arguments and hides the caller", function()
         local getconnections = need("getconnections")
         local InstanceLib = need("Instance")
         local getfenvFn = resolve("getfenv") or getfenv
@@ -13509,11 +13001,11 @@ suiteRunners.suiteSUNCAlignment = function()
             end))
             local stackWrappers = getconnections(stackEvent.Event)
             local stackWrapper = type(stackWrappers) == "table" and stackWrappers[1]
-            expect(stackWrapper ~= nil, "no wrapper for the caller-visibility probe signal")
+            expect(stackWrapper ~= nil, "no connection for the caller test signal")
             if stackWrapper then
                 stackWrapper:Fire()
             end
-            expect(not callerVisible, "connection Fire exposed the caller frame")
+            expect(not callerVisible, "connection Fire showed the caller")
         end
         local folder = InstanceLib.new("Folder")
         trackInstance(folder)
@@ -13529,7 +13021,7 @@ suiteRunners.suiteSUNCAlignment = function()
             receivedValue = value
         end))
         local argumentConnections = getconnections(argumentEvent.Event)
-        expectEq(#argumentConnections, 1, "connection wrapper count for the argument probe")
+        expectEq(#argumentConnections, 1, "connection count for the argument test")
         expectEq(type(argumentConnections[1].Fire), "function", "wrapper Fire type")
         argumentConnections[1]:Fire(expectedArgument)
         expect(argumentReceived, "wrapper Fire did not trigger the connection")
@@ -13704,7 +13196,7 @@ suiteRunners.suiteSUNCAlignment = function()
                 end)
             end
             local okSet = pcall(function() humanoid.Health = 99 end)
-            expect(okSet, "could not set Humanoid.Health for the hidden-property probe")
+            expect(okSet, "could not set Humanoid.Health for the hidden property test")
             local okHidden, hiddenHealth = pcall(gethiddenproperty, humanoid, "Health_XML")
             expect(okHidden, "gethiddenproperty(Health_XML) errored")
             expectEq(hiddenHealth, 99, "Health_XML hidden value")
@@ -13747,29 +13239,29 @@ suiteRunners.suiteSUNCAlignment = function()
         local setscriptable = need("setscriptable")
         local isscriptable = need("isscriptable")
         local InstanceLib = need("Instance")
-        local typoProbe = InstanceLib.new("Part")
-        trackInstance(typoProbe)
-        local okTypo = pcall(setscriptable, typoProbe, "siz", true)
+        local typoTest = InstanceLib.new("Part")
+        trackInstance(typoTest)
+        local okTypo = pcall(setscriptable, typoTest, "siz", true)
         expect(okTypo, "setscriptable on a typo property errored")
-        expect(not pcall(function() return typoProbe.siz end),
+        expect(not pcall(function() return typoTest.siz end),
             "typo property became indexable after setscriptable")
-        local readableProbe = InstanceLib.new("Part")
-        trackInstance(readableProbe)
-        setscriptable(readableProbe, "formFactorRaw", true)
+        local readableTest = InstanceLib.new("Part")
+        trackInstance(readableTest)
+        setscriptable(readableTest, "formFactorRaw", true)
         expect(waitFor(function()
-            return isscriptable(readableProbe, "formFactorRaw") == true
+            return isscriptable(readableTest, "formFactorRaw") == true
         end, 6), "isscriptable did not report formFactorRaw after enabling")
-        local okRead, rawValue = pcall(function() return readableProbe.formFactorRaw end)
+        local okRead, rawValue = pcall(function() return readableTest.formFactorRaw end)
         expect(okRead, "hidden property could not be indexed after setscriptable")
         expectEq(tostring(rawValue), "Enum.FormFactor.Brick", "formFactorRaw value")
-        local hiddenProbe = InstanceLib.new("Part")
-        trackInstance(hiddenProbe)
-        setscriptable(hiddenProbe, "formFactorRaw", false)
-        expect(not pcall(function() return hiddenProbe.formFactorRaw end),
+        local hiddenTest = InstanceLib.new("Part")
+        trackInstance(hiddenTest)
+        setscriptable(hiddenTest, "formFactorRaw", false)
+        expect(not pcall(function() return hiddenTest.formFactorRaw end),
             "hidden property remained indexable after disabling scriptable")
     end)
 
-    check("isscriptable reports initially-hidden and toggled properties", function()
+    check("isscriptable reports hidden and changed properties", function()
         local isscriptable = need("isscriptable")
         local setscriptable = need("setscriptable")
         local InstanceLib = need("Instance")
@@ -13794,7 +13286,7 @@ suiteRunners.suiteSUNCAlignment = function()
         expectEq(isreadonly({}), false, "isreadonly(plain table)")
     end)
 
-    check("setthreadidentity applies capability limits at identities 0, 2, 6, and 8", function()
+    check("setthreadidentity changes what identities 0, 2, 6 and 8 can do", function()
         local setthreadidentity = need("setthreadidentity")
         local getthreadidentity = need("getthreadidentity")
         local InstanceLib = need("Instance")
@@ -13853,7 +13345,7 @@ suiteRunners.suiteSUNCAlignment = function()
     check("gethui returns a stable hidden container outside CoreGui", function()
         local gethui = need("gethui")
         if type(resolve("setthreadidentity")) ~= "function" then
-            skip("setthreadidentity needed for the gethui probe")
+            skip("setthreadidentity needed for the gethui test")
         end
         local gameObj = getGame()
         if not gameObj then skip("game unavailable") end
@@ -13877,7 +13369,7 @@ suiteRunners.suiteSUNCAlignment = function()
         local getscriptbytecode = need("getscriptbytecode")
         local scripts = collectBaseScripts(true)
         if #scripts == 0 then
-            skip("no candidate scripts were available")
+            skip("no scripts were available")
         end
         local checked = 0
         for _, scriptObj in ipairs(scripts) do
@@ -13900,7 +13392,7 @@ suiteRunners.suiteSUNCAlignment = function()
         local decompile = need("decompile")
         local compile = loadstring or load
         if type(compile) ~= "function" then
-            skip("no Luau compiler is available to validate decompiler output")
+            skip("no Luau compiler is available to check the decompiled source")
         end
         local getscriptbytecode = resolve("getscriptbytecode")
         if type(getscriptbytecode) ~= "function" then
@@ -13908,7 +13400,7 @@ suiteRunners.suiteSUNCAlignment = function()
         end
         local scripts = collectBaseScripts(true)
         if #scripts == 0 then
-            skip("no candidate scripts were available")
+            skip("no scripts were available")
         end
         local checked, produced = 0, 0
         for _, scriptObj in ipairs(scripts) do
@@ -13963,18 +13455,18 @@ suiteRunners.suiteSUNCAlignment = function()
         if type(genv) == "function" then
             local genvTable = genv()
             local keyName = uniqueName("lllllllll")
-            local sentinel = uniqueName("envprobevalue")
+            local placeholder = uniqueName("envprobevalue")
             deferCheckCleanup(function()
                 pcall(function() genvTable[keyName] = nil end)
             end)
             -- Chunks must see getgenv(). The reverse is not required: sUNC lets a
             -- thread keep its own global writes to itself.
-            genvTable[keyName] = sentinel
+            genvTable[keyName] = placeholder
             local envChunk = compile("return " .. keyName)
             expect(type(envChunk) == "function", "loadstring environment chunk failed to compile")
             local okEnvRun, seenValue = pcall(envChunk)
             expect(okEnvRun, "loadstring environment chunk errored")
-            expectEq(seenValue, sentinel, "getgenv() value read by a loadstring chunk")
+            expectEq(seenValue, placeholder, "getgenv() value read by a loadstring chunk")
         end
         local mathChunk = compile("return ... + 1")
         expect(type(mathChunk) == "function", "loadstring vararg chunk failed to compile")
@@ -13992,7 +13484,7 @@ suiteRunners.suiteSUNCAlignment = function()
         end
         local scripts = collectBaseScripts(true)
         if #scripts == 0 then
-            skip("no candidate scripts were available")
+            skip("no scripts were available")
         end
         local checked = 0
         for _, scriptObj in ipairs(scripts) do
@@ -14056,7 +13548,7 @@ suiteRunners.suiteSUNCAlignment = function()
         expect(waitFor(function() return closeFired end, 1), "socket OnClose did not fire after Close")
     end)
 
-    check("Drawing render properties round-trip exact values", function()
+    check("Drawing render properties keep exact values", function()
         local DrawingLib = resolve("Drawing") or Drawing
         if type(DrawingLib) ~= "table" or type(DrawingLib.new) ~= "function" then
             missing("Drawing.new")
@@ -14104,7 +13596,7 @@ suiteRunners.suiteSUNCAlignment = function()
         pcall(function() circle.Color = previousColor end)
     end)
 
-    check("Drawing rejects proxies and spoofed values and cleardrawcache invalidates objects", function()
+    check("Drawing rejects fake values and cleardrawcache removes objects", function()
         local DrawingLib = resolve("Drawing") or Drawing
         if type(DrawingLib) ~= "table" or type(DrawingLib.new) ~= "function" then
             missing("Drawing.new")
@@ -14135,21 +13627,21 @@ suiteRunners.suiteSUNCAlignment = function()
         deferCheckCleanup(function()
             pcall(function() line:Remove() end)
         end)
-        local spoofed = {}
+        local fakeUserdata = {}
         if type(newproxyFn) == "function" then
-            spoofed = newproxyFn(true)
+            fakeUserdata = newproxyFn(true)
         end
         local getrawmetatableFn = resolve("getrawmetatable")
         if type(getrawmetatableFn) == "function" then
-            local okMt, spoofedMt = pcall(getrawmetatableFn, spoofed)
-            if okMt and type(spoofedMt) == "table" then
-                pcall(function() spoofedMt.__type = "Color3" end)
+            local okMt, fakeMetatable = pcall(getrawmetatableFn, fakeUserdata)
+            if okMt and type(fakeMetatable) == "table" then
+                pcall(function() fakeMetatable.__type = "Color3" end)
             end
         end
-        expect(not pcall(function() line.Color = spoofed end),
-            "Drawing accepted a spoofed Color3 value")
-        expect(not pcall(function() line.Position = spoofed end),
-            "Drawing accepted a spoofed Position value")
+        expect(not pcall(function() line.Color = fakeUserdata end),
+            "Drawing accepted a fake Color3 value")
+        expect(not pcall(function() line.Position = fakeUserdata end),
+            "Drawing accepted a fake Position value")
         local textObject = DrawingLib.new("Text")
         expect(textObject ~= nil, "Drawing.new Text returned nil")
         deferCheckCleanup(function()
@@ -14195,7 +13687,7 @@ suiteRunners.suiteSUNCAlignment = function()
         end
     end)
 
-    check("call context APIs tolerate repeated calls", function()
+    check("checkcaller and similar functions can be called repeatedly", function()
         local checkcallerFn = need("checkcaller")
         local getcallingscriptFn = need("getcallingscript")
         local getnamecallmethodFn = need("getnamecallmethod")
@@ -14226,10 +13718,6 @@ suiteRunners.suiteSUNCAlignment = function()
     end)
 end
 
- 
- 
- 
-
 suiteRunners.suiteDebugLibrary = function()
     section("Debug Library", "core")
 
@@ -14244,7 +13732,7 @@ suiteRunners.suiteDebugLibrary = function()
         return ok and type(val) == "function"
     end
 
-    check("debug library is a populated table", function()
+    check("debug library has its functions", function()
         local lib = dbg()
         expectType(lib, "table", "debug")
         local expected = {
@@ -14264,12 +13752,12 @@ suiteRunners.suiteDebugLibrary = function()
                 absent[#absent + 1] = name
             end
         end
-         
-        expect(#present >= 3, fmt("debug surface too thin: only %d of %d members", #present, #expected))
+
+        expect(#present >= 3, fmt("debug has only %d of %d functions", #present, #expected))
         return fmt("present=%d absent=%d", #present, #absent)
     end)
 
-    check("debug.info / debug.getinfo report function metadata", function()
+    check("debug.info / debug.getinfo describe a function", function()
         local lib = dbg()
         local function sample(a, b) return a + b end
         if hasMember(lib, "info") then
@@ -14279,7 +13767,7 @@ suiteRunners.suiteDebugLibrary = function()
             local okA, arity = pcall(lib.info, sample, "a")
             expect(okS and type(source) == "string", "debug.info source")
             expect(okL and type(line) == "number" and line > 0, "debug.info line")
-             
+
             if okN and name ~= nil then expectType(name, "string", "debug.info name") end
             if okA and arity ~= nil then expectType(arity, "number", "debug.info arity") end
             local okLevel, levelSrc = pcall(lib.info, 1, "s")
@@ -14308,7 +13796,7 @@ suiteRunners.suiteDebugLibrary = function()
         end
     end)
 
-    check("debug.traceback produces a usable stack string", function()
+    check("debug.traceback returns a usable stack trace", function()
         local lib = dbg()
         if not hasMember(lib, "traceback") then skip("debug.traceback unavailable") end
         local trace = lib.traceback("Lumen-marker")
@@ -14319,7 +13807,7 @@ suiteRunners.suiteDebugLibrary = function()
         expectType(leveled, "string", "leveled traceback")
     end)
 
-    check("debug.getlocal / setlocal inspect call-frame locals", function()
+    check("debug.getlocal / setlocal read and write locals", function()
         local lib = dbg()
         if not hasMember(lib, "getlocal") then skip("debug.getlocal unavailable") end
         local seenA, seenB, foundSlot = false, false, nil
@@ -14327,7 +13815,7 @@ suiteRunners.suiteDebugLibrary = function()
             local localA, localB
             localA = 42
             localB = "Lumen-local"
-             
+
             local i = 1
             while true do
                 -- level 1 is pcall's C frame; probe() is level 2.
@@ -14360,12 +13848,12 @@ suiteRunners.suiteDebugLibrary = function()
         expect(seenB, "debug.getlocal did not return localB = 'Lumen-local'")
         if hasMember(lib, "setlocal") then
             expect(didSet and a == 99, "debug.setlocal mutation")
-            return "getlocal+setlocal verified"
+            return "getlocal and setlocal tested"
         end
-        return "getlocal probed"
+        return "getlocal tested"
     end)
 
-    check("debug.getupvalue / setupvalue / getupvalues round-trip", function()
+    check("debug.getupvalue / setupvalue / getupvalues", function()
         local lib = dbg()
         local getuv = hasMember(lib, "getupvalue") and lib.getupvalue or resolve("getupvalue")
         local setuv = hasMember(lib, "setupvalue") and lib.setupvalue or resolve("setupvalue")
@@ -14377,7 +13865,6 @@ suiteRunners.suiteDebugLibrary = function()
         capture = 100
         local function holder() return capture end
         if type(getuv) == "function" then
-             
             local ok, a, b = pcall(getuv, holder, 1)
             local value = nil
             if ok then
@@ -14400,12 +13887,12 @@ suiteRunners.suiteDebugLibrary = function()
             for _, value in pairs(values) do
                 if value == 100 then foundCapture = true break end
             end
-            expect(foundCapture, "debug.getupvalues omitted the captured value")
+            expect(foundCapture, "debug.getupvalues left out the upvalue")
         end
         if type(setuv) == "function" then
             deferCheckCleanup(function()
                 setuv(holder, 1, 100)
-                expectEq(holder(), 100, "cleanup restored captured upvalue")
+                expectEq(holder(), 100, "cleanup restored the upvalue")
             end)
             local okSet, setErr = pcall(setuv, holder, 1, 250)
             expect(okSet, "debug.setupvalue failed: " .. tostring(setErr))
@@ -14416,7 +13903,7 @@ suiteRunners.suiteDebugLibrary = function()
         end
     end)
 
-    check("debug.getconstant / setconstant / getconstants round-trip", function()
+    check("debug.getconstant / setconstant / getconstants", function()
         local lib = dbg()
         local getc = hasMember(lib, "getconstant") and lib.getconstant or resolve("getconstant")
         local setc = hasMember(lib, "setconstant") and lib.setconstant or resolve("setconstant")
@@ -14452,7 +13939,7 @@ suiteRunners.suiteDebugLibrary = function()
         end
         if type(setc) == "function" then
             if foundIdx == nil then
-                skip("debug.setconstant cannot be verified without a readable constant index")
+                skip("debug.setconstant cannot be tested without a readable constant")
             end
             deferCheckCleanup(function()
                 setc(sample, foundIdx, "Lumen-const-original")
@@ -14471,7 +13958,7 @@ suiteRunners.suiteDebugLibrary = function()
         end
     end)
 
-    check("debug.getstack / setstack read and write frame slots", function()
+    check("debug.getstack / setstack read and write the stack", function()
         local lib = dbg()
         local gets = hasMember(lib, "getstack") and lib.getstack or resolve("getstack")
         local sets = hasMember(lib, "setstack") and lib.setstack or resolve("setstack")
@@ -14481,7 +13968,7 @@ suiteRunners.suiteDebugLibrary = function()
         local function probe()
             local slot
             slot = "Lumen-stack-original"
-             
+
             for level = 0, 2 do
                 for index = 1, 8 do
                     local ok, val = pcall(gets, level, index)
@@ -14513,7 +14000,7 @@ suiteRunners.suiteDebugLibrary = function()
                     end
                 end
             end
-             
+
             for level = 0, 2 do
                 local ok, tbl = pcall(gets, level)
                 if ok and type(tbl) == "table" then
@@ -14529,7 +14016,7 @@ suiteRunners.suiteDebugLibrary = function()
                                 expect(changed, "debug.setstack did not mutate the active local")
                                 expect(okVerify and type(verify) == "table"
                                     and verify[k] == "Lumen-stack-mutated",
-                                    "debug.getstack did not observe the setstack value")
+                                    "debug.getstack did not see the setstack value")
                                 expect(okRestore, "debug.setstack could not restore local: " .. tostring(restoreErr))
                                 expectEq(slot, "Lumen-stack-original", "debug.setstack restoration")
                                 lastSetFailure = nil
@@ -14546,7 +14033,7 @@ suiteRunners.suiteDebugLibrary = function()
         expect(lastSetFailure == nil, lastSetFailure or "debug.setstack")
     end)
 
-    check("debug.getproto / getprotos inspect nested closures", function()
+    check("debug.getproto / getprotos find inner functions", function()
         local lib = dbg()
         local getp = hasMember(lib, "getproto") and lib.getproto or resolve("getproto")
         local getps = hasMember(lib, "getprotos") and lib.getprotos or resolve("getprotos")
@@ -14596,7 +14083,7 @@ suiteRunners.suiteDebugLibrary = function()
         expect(ok and type(reg) == "table", "debug.getregistry table")
     end)
 
-    check("debug.getmetatable / setmetatable operate on tables", function()
+    check("debug.getmetatable / setmetatable work on tables", function()
         local lib = dbg()
         if not hasMember(lib, "getmetatable") and not hasMember(lib, "setmetatable") then
             skip("debug get/setmetatable unavailable")
@@ -14614,7 +14101,7 @@ suiteRunners.suiteDebugLibrary = function()
             local ok, got = pcall(lib.getmetatable, t)
             expect(ok and got == mt, "debug.getmetatable mismatch")
         end
-         
+
         pcall(setmetatable, t, nil)
     end)
 
@@ -14622,7 +14109,7 @@ suiteRunners.suiteDebugLibrary = function()
         local lib = dbg()
         local getf = hasMember(lib, "getfenv") and lib.getfenv or nil
         local setf = hasMember(lib, "setfenv") and lib.setfenv or nil
-         
+
         if type(getf) ~= "function" then getf = resolve("getfenv") end
         if type(setf) ~= "function" then setf = resolve("setfenv") end
         if type(getf) ~= "function" then skip("debug.getfenv / getfenv unavailable") end
@@ -14645,7 +14132,7 @@ suiteRunners.suiteDebugLibrary = function()
         if not hasMember(lib, "getuservalue") and not hasMember(lib, "setuservalue") then
             skip("debug uservalue APIs unavailable")
         end
-         
+
         local ud = nil
         if type(newproxy) == "function" then
             local ok, v = pcall(newproxy, true)
@@ -14658,9 +14145,9 @@ suiteRunners.suiteDebugLibrary = function()
             local ok, setErr = pcall(lib.setuservalue, ud, payload)
             expect(ok, "debug.setuservalue failed: " .. tostring(setErr))
             local okG, got = pcall(lib.getuservalue, ud)
-            expect(okG and got == payload, "uservalue round-trip")
+            expect(okG and got == payload, "uservalue read back")
         else
-            skip("both getter and setter are required to verify uservalue behavior")
+            skip("both the getter and the setter are needed")
         end
     end)
 
@@ -14690,7 +14177,7 @@ suiteRunners.suiteDebugLibrary = function()
         end
     end)
 
-    check("debug library members are stable across repeated access", function()
+    check("debug library functions stay the same", function()
         local lib = dbg()
         local names = { "info", "traceback", "getinfo", "getupvalue", "setupvalue",
             "getlocal", "setlocal", "getregistry", "profilebegin", "profileend" }
@@ -14702,17 +14189,13 @@ suiteRunners.suiteDebugLibrary = function()
                 stable = stable + 1
             end
         end
-        expect(stable >= 1, "no stable debug library members observed")
+        expect(stable >= 1, "no debug function stayed the same")
         return fmt("stable=%d", stable)
     end)
 end
 
- 
- 
- 
-
-suiteRunners.suiteClientSurface = function()
-    section("Client Surface", "extended")
+suiteRunners.suiteClientObjects = function()
+    section("Client Objects", "extended")
 
     local function getInstanceLib()
         local lib = findInstanceLib()
@@ -14723,7 +14206,7 @@ suiteRunners.suiteClientSurface = function()
     local function tryNew(InstanceLib, className)
         local ok, inst = pcall(InstanceLib.new, className)
         if not ok or inst == nil then return nil end
-         
+
         local okType, t = pcall(function() return typeof(inst) end)
         local okClass, class = pcall(function() return inst.ClassName end)
         if okType and t == "Instance" and okClass and class == className then
@@ -14734,58 +14217,44 @@ suiteRunners.suiteClientSurface = function()
         return nil
     end
 
-    check("expanded Instance class census (client-constructible)", function()
+    check("Instance classes can be created on the client", function()
         local InstanceLib = getInstanceLib()
-         
-         
+
         local classes = {
-             
             "Folder", "Model", "Configuration", "Camera",
             "StringValue", "BoolValue", "IntValue", "NumberValue", "ObjectValue",
             "Vector3Value", "CFrameValue", "Color3Value", "BrickColorValue", "RayValue",
-             
             "Part", "WedgePart", "CornerWedgePart", "TrussPart", "MeshPart",
             "SpawnLocation", "Seat", "VehicleSeat",
-             
             "Script", "LocalScript", "ModuleScript",
-             
             "RemoteEvent", "RemoteFunction", "BindableEvent", "BindableFunction",
-             
             "ScreenGui", "BillboardGui", "SurfaceGui",
             "Frame", "ScrollingFrame", "CanvasGroup",
             "TextLabel", "TextButton", "TextBox",
             "ImageLabel", "ImageButton",
             "ViewportFrame", "VideoFrame",
-             
             "UIListLayout", "UIGridLayout", "UITableLayout", "UIPageLayout",
             "UIPadding", "UIScale", "UIStroke", "UICorner", "UIGradient",
             "UIAspectRatioConstraint", "UISizeConstraint", "UITextSizeConstraint",
-             
             "Decal", "Texture", "SurfaceAppearance",
             "ParticleEmitter", "Trail", "Beam", "Fire", "Smoke", "Sparkles",
             "Highlight", "SelectionBox", "SelectionSphere",
             "PointLight", "SpotLight", "SurfaceLight",
             "Sound", "SoundGroup",
-             
             "Humanoid", "HumanoidDescription", "Animation", "AnimationController",
             "Animator", "Bone", "Accessory", "Shirt", "Pants", "ShirtGraphic",
             "BodyColors", "CharacterMesh",
-             
             "Attachment", "Motor6D", "Weld", "WeldConstraint",
             "HingeConstraint", "RopeConstraint", "RodConstraint", "SpringConstraint",
             "AlignPosition", "AlignOrientation", "BallSocketConstraint",
             "PrismaticConstraint", "CylindricalConstraint", "UniversalConstraint",
             "NoCollisionConstraint", "RigidConstraint",
-             
             "ClickDetector", "ProximityPrompt",
             "Tool", "Backpack",
-             
             "PathfindingModifier", "PathfindingLink",
             "Sky", "Atmosphere", "BloomEffect", "BlurEffect", "ColorCorrectionEffect",
             "DepthOfFieldEffect", "SunRaysEffect",
             "WorldModel",
-             
-             
         }
         local created, failed = 0, {}
         for _, className in ipairs(classes) do
@@ -14796,12 +14265,12 @@ suiteRunners.suiteClientSurface = function()
                 failed[#failed + 1] = className
             end
         end
-         
+
         expect(created >= (#classes - 8),
             fmt("too many Instance.new failures: %d/%d failed (%s)",
                 #failed, #classes, concat(failed, ", ")))
         if config.printCensus then
-            printFn(fmt("        [census] classes created=%d/%d failed=%d%s",
+            printFn(fmt("        [count] classes created=%d/%d failed=%d%s",
                 created, #classes, #failed,
                 #failed > 0 and (" (" .. concat(failed, ", ") .. ")") or ""))
         end
@@ -14832,13 +14301,13 @@ suiteRunners.suiteClientSurface = function()
         end
         expect(found, "TextLabel not in GetDescendants")
         label.Parent = nil
-         
+
         expect(label.Parent == nil, "unparent clears Parent")
         expectEq(frame:FindFirstChild("Lumen_Label"), nil, "FindFirstChild after unparent")
         frame.Parent = nil
     end)
 
-    check("GUI control property round-trips", function()
+    check("GUI properties keep their values", function()
         local InstanceLib = getInstanceLib()
         local frame = tryNew(InstanceLib, "Frame")
         local label = tryNew(InstanceLib, "TextLabel")
@@ -14901,7 +14370,7 @@ suiteRunners.suiteClientSurface = function()
         return fmt("parented=%d/%d", parented, #layoutNames)
     end)
 
-    check("parent/child lifecycle: reparent, destroy, ancestry", function()
+    check("changing parents, destroying and ancestry", function()
         local InstanceLib = getInstanceLib()
         local root = tryNew(InstanceLib, "Folder")
         local child = tryNew(InstanceLib, "Folder")
@@ -14916,17 +14385,17 @@ suiteRunners.suiteClientSurface = function()
         expectEq(child.Parent, root, "child.Parent")
         expect(grand:IsDescendantOf(root), "IsDescendantOf root")
         expect(child:IsAncestorOf(grand), "IsAncestorOf grand")
-         
+
         grand.Parent = root
         expectEq(grand.Parent, root, "reparent to root")
         expect(grand.Parent ~= child, "reparented child no longer under old parent")
-         
+
         child:Destroy()
         local parentCleared = false
         pcall(function()
             parentCleared = (child.Parent == nil)
         end)
-         
+
         if not parentCleared then
             local okAccess = pcall(function() return child.Parent end)
             parentCleared = not okAccess
@@ -14960,7 +14429,7 @@ suiteRunners.suiteClientSurface = function()
         expect(#desc >= 4, "GetDescendants includes nested")
     end)
 
-    check("common client service methods are callable", function()
+    check("common client service methods can be called", function()
         local gameObj = resolve("game")
         if not gameObj then missing("game") end
 
@@ -14985,7 +14454,7 @@ suiteRunners.suiteClientSurface = function()
                     local okM, fn = pcall(function() return service[methodName] end)
                     if okM and type(fn) == "function" then
                         callable = callable + 1
-                         
+
                         if methodName == "JSONEncode" then
                             pcall(fn, service, { a = 1 })
                         elseif methodName == "GenerateGUID" then
@@ -15005,9 +14474,9 @@ suiteRunners.suiteClientSurface = function()
                 end
             end
         end
-        expect(callable >= 8, fmt("too few service methods callable (%d); missing=%s",
+        expect(callable >= 8, fmt("too few service methods work (%d); missing=%s",
             callable, concat(missingMethods, ", ")))
-        return fmt("callable=%d missing=%d", callable, #missingMethods)
+        return fmt("working=%d missing=%d", callable, #missingMethods)
     end)
 
     check("StarterGui / PlayerGui style containers accept ScreenGui", function()
@@ -15018,7 +14487,7 @@ suiteRunners.suiteClientSurface = function()
         if not gui then skip("ScreenGui unavailable") end
         gui.Name = "Lumen_ClientGui"
         local parented = false
-         
+
         local okP, players = pcall(function() return gameObj:GetService("Players") end)
         if okP and players then
             local lp = nil
@@ -15039,8 +14508,7 @@ suiteRunners.suiteClientSurface = function()
                 parented = ok and gui.Parent == starterGui
             end
         end
-         
-         
+
         expect(parented, "ScreenGui was rejected by both PlayerGui and StarterGui")
         pcall(function() gui.Parent = nil end)
         return "parented"
@@ -15069,9 +14537,6 @@ suiteRunners.suiteClientSurface = function()
     end)
 end
 
- 
- 
- 
 suiteRunners.benchmarkFnsSource = [[
     local benchmarks = {}
 
@@ -15215,7 +14680,6 @@ suiteRunners.benchmarkFnsSource = [[
     return { fns = benchmarks, registry = BENCHMARKS }
 ]]
 
- 
 suiteRunners.getBenchmarkData = function()
     if suiteRunners.benchmarkFns and suiteRunners.benchmarks then
         return suiteRunners.benchmarkFns, suiteRunners.benchmarks
@@ -15263,14 +14727,13 @@ suiteRunners.suiteBenchmarks = function()
     end)
     if not config.runBenchmarks then return end
 
-     
     local _, loadedBenchmarks = suiteRunners.getBenchmarkData()
     check("benchmark: loadstring unavailable", function()
         if not loadedBenchmarks then
             skip("loadstring/load not available in this environment")
         end
         expect(type(loadedBenchmarks) == "table" and #loadedBenchmarks > 0,
-            "benchmark registry compiled via loadstring/load")
+            "benchmarks compiled with loadstring")
         return fmt("fallback not triggered (%d benchmarks loaded)", #loadedBenchmarks)
     end)
     if not loadedBenchmarks then return end
@@ -15282,7 +14745,7 @@ suiteRunners.suiteBenchmarks = function()
             if type(floorNs) == "number" and floorNs > 0 then
                 return fmt("below timer floor (< %.2f ns/op)", floorNs)
             end
-            return "below timer floor (unresolved)"
+            return "too fast to time"
         end
         if bench.relative ~= nil then
             return fmt("%.2f ns/op, %.2fx baseline (%.2f ms/sample)",
@@ -15341,9 +14804,7 @@ suiteRunners.suiteBenchmarks = function()
             end
 
             if type(fn) ~= "function" then
-                 
-                 
-                skip("benchmark produced no callable target for " .. b.name)
+                skip("benchmark has nothing to run for " .. b.name)
             end
 
             local bench = suiteRunners.runBenchmarkSteady(b.name, fn, config.benchmarkBudget, config.benchmarkSamples, b.opsPerCall or 1)
@@ -15364,8 +14825,6 @@ suiteRunners.suiteBenchmarks = function()
         return "present; not timed"
     end, { tier = "experimental" })
 
-     
-
     local function findBench(name)
         for _, b in ipairs(results.benchmarks) do
             if b.name == name then return b end
@@ -15373,9 +14832,7 @@ suiteRunners.suiteBenchmarks = function()
         return nil
     end
 
-    check("benchmark: timer resolution is adequate", function()
-         
-         
+    check("benchmark: timer is precise enough", function()
         local smallest = math.huge
         local last = cpuNow()
         local steps = 0
@@ -15389,7 +14846,7 @@ suiteRunners.suiteBenchmarks = function()
             end
         end
         if steps == 0 then
-            skip("os.clock did not advance during the bounded timer-resolution test")
+            skip("os.clock did not move while the timer was tested")
         end
         if steps < 3 then
             skip(fmt("os.clock advanced only %d times during the bounded timer-resolution test", steps))
@@ -15399,10 +14856,6 @@ suiteRunners.suiteBenchmarks = function()
     end, { tier = "experimental" })
 
     check("benchmark: pure-Luau control loop", function()
-         
-         
-         
-         
         local t = { 1, 2, 3, 4 }
         local acc = 0
         local bench = suiteRunners.runBenchmarkSteady("Luau control (arith+index)", function()
@@ -15418,8 +14871,6 @@ suiteRunners.suiteBenchmarks = function()
     end, { tier = "experimental" })
 
     check("benchmark: results are stable run to run", function()
-         
-         
         local Vector3Lib = libs.Vector3 or resolve("Vector3")
         local a = Vector3Lib and Vector3Lib.new(1, 2, 3)
         if not a then skip("Vector3 not available") end
@@ -15427,8 +14878,8 @@ suiteRunners.suiteBenchmarks = function()
         -- Three attempts: a pause between the two runs says nothing about the client.
         local drift
         for _ = 1, 3 do
-            local first = suiteRunners.runBenchmarkSteady("stability probe", fnUnderTest, config.benchmarkBudget, config.benchmarkSamples)
-            local second = suiteRunners.runBenchmarkSteady("stability probe", fnUnderTest, config.benchmarkBudget, config.benchmarkSamples)
+            local first = suiteRunners.runBenchmarkSteady("stability test", fnUnderTest, config.benchmarkBudget, config.benchmarkSamples)
+            local second = suiteRunners.runBenchmarkSteady("stability test", fnUnderTest, config.benchmarkBudget, config.benchmarkSamples)
             if first.nsPerOp ~= nil and second.nsPerOp ~= nil then
                 local hi = max(first.grossNs, second.grossNs)
                 local lo = min(first.grossNs, second.grossNs)
@@ -15437,12 +14888,12 @@ suiteRunners.suiteBenchmarks = function()
                 if drift <= 1.5 then break end
             end
         end
-        if drift == nil then skip("stability probe is below the timer floor") end
+        if drift == nil then skip("the stability test is too fast to time") end
         expect(drift <= 1.5, fmt("identical code varied %.2fx between runs", drift))
         return fmt("run-to-run drift %.2fx", drift)
     end, { tier = "experimental" })
 
-    check("benchmark: noise across all results", function()
+    check("benchmark: results are not too noisy", function()
         local noisy = {}
         for _, b in ipairs(results.benchmarks) do
             if b.spread and b.spread > 0.5 then
@@ -15458,7 +14909,7 @@ suiteRunners.suiteBenchmarks = function()
             #noisy, #results.benchmarks, allowed)
     end, { tier = "experimental" })
 
-    check("benchmark: sibling datatypes cost the same order of magnitude", function()
+    check("benchmark: Vector2 and Vector3 speeds are close", function()
         local v2 = findBench("Vector2 + *")
         local v3 = findBench("Vector3 + *")
         local v2n = findBench("Vector2.new")
@@ -15474,7 +14925,7 @@ suiteRunners.suiteBenchmarks = function()
         end
         -- Both constructors allocate the same shape, so they should cost the same.
         -- Arithmetic does not: Vector3 is a native VM value in current clients and
-        -- Vector2 is still a userdata, so Vector2 legitimately costs several times
+        -- Vector2 is still a userdata, so Vector2 really does cost several times
         -- more for identical source. A wrapped datatype shows up as the native side
         -- losing that advantage, never as the ratio itself.
         local ctor = ratio(v2n.nsPerOp, v3n.nsPerOp)
@@ -15502,17 +14953,10 @@ suiteRunners.suiteBenchmarks = function()
     end, { tier = "experimental" })
 end
 
- 
- 
- 
+suiteRunners.suiteLuauBehavior = function()
+    section("Luau Behavior", "core")
 
- 
- 
- 
-suiteRunners.suiteRuntimeSemantics = function()
-    section("Runtime Semantics", "core")
-
-    check("string.pack round-trips random integers and doubles", function()
+    check("string.unpack reads what string.pack wrote", function()
         local n, x = math.random(-1000000, 1000000), math.random() * 1000000
         local packed = string.pack("<i4d", n, x)
         expectEq(string.packsize("<i4d"), 12, "packsize")
@@ -15524,16 +14968,16 @@ suiteRunners.suiteRuntimeSemantics = function()
         expectEq(nextPos, 13, "next position")
     end)
 
-    check("string.pack honours endianness and string formats", function()
+    check("string.pack follows byte order and string formats", function()
         local v = math.random(256, 65535)
         local big = string.pack(">I2", v)
         expectEq(string.byte(big, 1), math.floor(v / 256), "big-endian high byte")
         expectEq(string.byte(big, 2), v % 256, "big-endian low byte")
         local text = uniqueName("pack")
-        expectEq(string.unpack("z", string.pack("z", text)), text, "zero-terminated round-trip")
+        expectEq(string.unpack("z", string.pack("z", text)), text, "zero-terminated string")
         local prefixed = string.pack("s1", text)
         expectEq(string.byte(prefixed, 1), #text, "length prefix")
-        expectEq(string.unpack("s1", prefixed), text, "prefixed round-trip")
+        expectEq(string.unpack("s1", prefixed), text, "string with a length prefix")
     end)
 
     check("utf8.offset finds character boundaries in multi-byte text", function()
@@ -15607,7 +15051,7 @@ suiteRunners.suiteRuntimeSemantics = function()
         local text = "a\0b" .. uniqueName("buf")
         local b = buffer.fromstring(text)
         expectEq(buffer.len(b), #text, "buffer length")
-        expectEq(buffer.tostring(b), text, "round-trip with NUL")
+        expectEq(buffer.tostring(b), text, "string with a NUL byte")
         expectEq(buffer.readstring(b, 1, 2), "\0b", "substring")
         expect(not pcall(buffer.writeu32, b, #text - 3, 1), "write past the end must error")
         expect(not pcall(buffer.readu8, b, -1), "negative offset must error")
@@ -15633,7 +15077,7 @@ suiteRunners.suiteRuntimeSemantics = function()
         expectEq(select("#", table.unpack(packed, 2, 1)), 0, "empty range")
     end)
 
-    check("table.sort orders random data with a custom comparator", function()
+    check("table.sort sorts random data with a custom function", function()
         local data, sum = {}, 0
         for i = 1, 200 do
             data[i] = math.random(1, 1000)
@@ -15650,7 +15094,7 @@ suiteRunners.suiteRuntimeSemantics = function()
         expectEq(after, sum, "sum unchanged by sorting")
     end)
 
-    check("table.isfrozen reports shallow freezing and unfrozen clones", function()
+    check("table.isfrozen is false for inner tables and clones", function()
         local inner = { 1 }
         local t = { inner = inner }
         expectEq(table.isfrozen(t), false, "before freeze")
@@ -15663,7 +15107,7 @@ suiteRunners.suiteRuntimeSemantics = function()
         expect(t.extra == nil, "writing the clone leaves the original alone")
     end)
 
-    check("coroutine.close finalises a suspended coroutine", function()
+    check("coroutine.close ends a suspended coroutine", function()
         local co = coroutine.create(function() coroutine.yield(1) return 2 end)
         coroutine.resume(co)
         expectEq(coroutine.status(co), "suspended", "status after yield")
@@ -15693,7 +15137,7 @@ suiteRunners.suiteRuntimeSemantics = function()
         expectEq(handled, payload.code * 2, "handler return value")
     end)
 
-    check("__iter drives generalized iteration", function()
+    check("__iter controls for loops", function()
         local key, value = uniqueName("key"), math.random(1, 1000000)
         local calls = 0
         local proxy = setmetatable({}, { __iter = function()
@@ -15707,7 +15151,7 @@ suiteRunners.suiteRuntimeSemantics = function()
         expectEq(seenValue, value, "iterated value")
     end)
 
-    check("length, unary, division, concat and order metamethods dispatch", function()
+    check("length, unary, division, concat and order metamethods run", function()
         local n = math.random(10, 1000)
         local mt = {
             __len = function() return n end,
@@ -15726,7 +15170,7 @@ suiteRunners.suiteRuntimeSemantics = function()
         expectEq(a <= b, false, "__le")
     end)
 
-    check("math.noise is zero on the integer lattice only", function()
+    check("math.noise is zero only at whole numbers", function()
         for _ = 1, 5 do
             expectNear(math.noise(math.random(-100, 100), math.random(-100, 100), math.random(-100, 100)), 0, 1e-9, "lattice noise")
         end
@@ -15739,20 +15183,20 @@ suiteRunners.suiteRuntimeSemantics = function()
         expect(nonZero >= 8, "noise between lattice points should vary")
     end)
 
-    check("os.date and os.time round-trip a UTC timestamp", function()
+    check("os.date and os.time agree on a UTC time", function()
         local stamp = math.random(86400, 1900000000)
         local parts = os.date("!*t", stamp)
-        expectEq(os.time(parts), stamp, "timestamp after round-trip")
+        expectEq(os.time(parts), stamp, "timestamp after converting back")
         local epoch = os.date("!*t", 0)
         expectEq(epoch.year, 1970, "epoch year")
         expectEq(epoch.yday, 1, "epoch day of year")
     end)
 end
 
-suiteRunners.suiteInstanceBehaviour = function()
-    section("Instance Behaviour", "core")
+suiteRunners.suiteInstanceBehavior = function()
+    section("Instance Behavior", "core")
 
-    check("attributes round-trip typed values and clear with nil", function()
+    check("attributes keep typed values and clear with nil", function()
         local InstanceLib, V3, C3 = need("Instance"), need("Vector3"), need("Color3")
         local folder = trackInstance(InstanceLib.new("Folder"))
         local text, number = uniqueName("attr"), math.random(1, 1000000)
@@ -15824,7 +15268,7 @@ suiteRunners.suiteInstanceBehaviour = function()
         expect(removed == child, "ChildRemoved argument")
     end)
 
-    check("descendant signals observe nested instances", function()
+    check("descendant signals see nested instances", function()
         local InstanceLib = need("Instance")
         local root = trackInstance(InstanceLib.new("Folder"))
         local middle = InstanceLib.new("Folder")
@@ -15869,7 +15313,7 @@ suiteRunners.suiteInstanceBehaviour = function()
         expect(not part:IsDescendantOf(part), "not a descendant of itself")
     end)
 
-    check("child lookups distinguish exact class from inheritance", function()
+    check("child lookups tell exact class and inherited class apart", function()
         local InstanceLib = need("Instance")
         local folder = trackInstance(InstanceLib.new("Folder"))
         local part = InstanceLib.new("Part")
@@ -15940,7 +15384,7 @@ suiteRunners.suiteInstanceBehaviour = function()
         expect(copy:FindFirstChild("Drop") == nil, "non-archivable child skipped")
     end)
 
-    check("Clone remaps references inside the copied tree", function()
+    check("Clone updates references inside the copied tree", function()
         local InstanceLib = need("Instance")
         local model = trackInstance(InstanceLib.new("Model"))
         local target = InstanceLib.new("Folder")
@@ -15995,7 +15439,7 @@ suiteRunners.suiteInstanceBehaviour = function()
         expectNear(a.Position.Y, ty, 1e-2, "part followed the pivot")
     end)
 
-    check("HttpService:GenerateGUID returns unique well-formed ids", function()
+    check("HttpService:GenerateGUID returns unique valid IDs", function()
         local http = need("game"):GetService("HttpService")
         local hex = "%x%x%x%x"
         local pattern = "^" .. hex .. hex .. "%-" .. hex .. "%-" .. hex .. "%-" .. hex .. "%-" .. hex .. hex .. hex .. "$"
@@ -16116,7 +15560,7 @@ suiteRunners.suiteDatatypeMath = function()
         expectNear(mid.Y.Scale, 0.25, 1e-6, "midpoint Y scale")
     end)
 
-    check("Color3 hex conversion round-trips random colours", function()
+    check("Color3 hex conversion works both ways", function()
         local C3 = need("Color3")
         local r, g, b = math.random(0, 255), math.random(0, 255), math.random(0, 255)
         local hex = string.format("%02x%02x%02x", r, g, b)
@@ -16143,7 +15587,7 @@ suiteRunners.suiteDatatypeMath = function()
         local stamp = math.random(86400, 1900000000)
         local moment = D.fromUnixTimestamp(stamp)
         local parsed = D.fromIsoDate(moment:ToIsoDate())
-        expectEq(parsed.UnixTimestamp, stamp, "ISO round-trip")
+        expectEq(parsed.UnixTimestamp, stamp, "date converted to ISO and back")
         local utc, parts = moment:ToUniversalTime(), os.date("!*t", stamp)
         expectEq(utc.Year, parts.year, "year")
         expectEq(utc.Month, parts.month, "month")
@@ -16157,12 +15601,10 @@ Lumen.api = {
     section = section, check = check, skip = skip, need = need,
     expect = expect, expectEq = expectEq, expectType = expectType,
     expectTypeof = expectTypeof, expectNear = expectNear,
-    evidence = EVIDENCE_STATE.case,
+    evidence = CHECK_LOG.case,
     deferCleanup = deferCheckCleanup,
 }
 
- 
- 
 suiteRunners.suiteExtendedClosures = function()
     section("Extended Closures", "extended")
 
@@ -16265,7 +15707,7 @@ suiteRunners.suiteExtendedClosures = function()
         expectEq(subject(), true, "function on the stack after showing it again")
     end)
 
-    check("isnewcclosure recognises only newcclosure results", function()
+    check("isnewcclosure is true only for newcclosure results", function()
         local isnewcclosure = need("isnewcclosure")
         local newcclosure = need("newcclosure")
         expectEq(isnewcclosure(newcclosure(function() end)), true, "newcclosure result")
@@ -16523,7 +15965,7 @@ suiteRunners.suiteExtendedThreads = function()
         expectEq(seen.During, true, "isparallel after task.desynchronize")
     end)
 
-    check("isexecutorthread separates executor and game threads", function()
+    check("isexecutorthread tells executor and game threads apart", function()
         local isexecutorthread = need("isexecutorthread")
         local spawned = taskLib.spawn(function() taskLib.wait(10) end)
         deferCheckCleanup(function() pcall(taskLib.cancel, spawned) end)
@@ -16844,7 +16286,7 @@ suiteRunners.suiteExtendedInstancesFiles = function()
         expectEq(entry.Priority, 123, "Priority")
     end)
 
-    check("iscorescript recognises Roblox's own scripts", function()
+    check("iscorescript is true for Roblox's own scripts", function()
         local iscorescript = need("iscorescript")
         local own = trackInstance(need("Instance").new("ModuleScript"))
         expectEq(iscorescript(own), false, "a script made here")
@@ -16994,18 +16436,18 @@ suiteRunners.suiteExtendedInstancesFiles = function()
 
     check("game:HttpPost sends a body and returns the response", function()
         local gameObj = getGame()
-        local nonce = uniqueName("LumenPost")
+        local uniqueText = uniqueName("LumenPost")
         local ok, body
         for attempt = 1, 3 do
             ok, body = pcall(function()
-                return gameObj:HttpPost(config.networkPostTestUrl, "Lumen-" .. nonce, "text/plain")
+                return gameObj:HttpPost(config.networkPostTestUrl, "Lumen-" .. uniqueText, "text/plain")
             end)
-            if ok and type(body) == "string" and find(body, nonce, 1, true) then break end
+            if ok and type(body) == "string" and find(body, uniqueText, 1, true) then break end
             if attempt < 3 then taskLib.wait(attempt) end
         end
         expect(ok, "HttpPost errored: " .. tostring(body))
         expectType(body, "string", "HttpPost result")
-        expect(find(body, nonce, 1, true) ~= nil, "the test server did not receive the posted body")
+        expect(find(body, uniqueText, 1, true) ~= nil, "the test server did not receive the posted body")
     end)
 end
 
@@ -17156,7 +16598,7 @@ Lumen.suites = {
     { name = "Language", run = suiteRunners.suiteLanguage },
     { name = "Debug Library", run = suiteRunners.suiteDebugLibrary },
     { name = "Executor Closures", run = suiteRunners.suiteExecutorClosures },
-    { name = "Executor Reflection", run = suiteRunners.suiteExecutorReflection },
+    { name = "Executor Metatables", run = suiteRunners.suiteExecutorMetatables },
     { name = "Executor Scripts", run = suiteRunners.suiteExecutorScripts },
     { name = "Executor Signals", run = suiteRunners.suiteExecutorSignals },
     { name = "Executor Interaction", run = suiteRunners.suiteExecutorInteraction },
@@ -17168,20 +16610,20 @@ Lumen.suites = {
     { name = "Executor Network", run = suiteRunners.suiteExecutorNetwork },
     { name = "UI Library Sources", run = suiteRunners.suiteUILibrarySources },
     { name = "Executor Misc", run = suiteRunners.suiteExecutorMisc },
-    { name = "Integrity", run = suiteRunners.suiteIntegrity },
+    { name = "Tampering", run = suiteRunners.suiteTampering },
     { name = "DataModel", run = suiteRunners.suiteDataModel },
     { name = "Datatypes", run = suiteRunners.suiteDatatypes },
     { name = "Enums", run = suiteRunners.suiteEnums },
-    { name = "Documented Surface", run = suiteRunners.suiteDocumentedSurface },
-    { name = "API Surface", run = suiteRunners.suiteAPISurface },
+    { name = "Roblox API", run = suiteRunners.suiteRobloxApi },
+    { name = "API Functions", run = suiteRunners.suiteApiFunctions },
     { name = "Detection", run = suiteRunners.suiteDetection },
     { name = "Environment Loggers", run = suiteRunners.suiteEnvironmentLoggers },
     { name = "Proxy & Wrapper Detection", run = suiteRunners.suiteProxyWrapperDetection },
-    { name = "UNC Compatibility", run = suiteRunners.suiteUNCCompatibility },
-    { name = "sUNC Alignment", run = suiteRunners.suiteSUNCAlignment },
-    { name = "Client Surface", run = suiteRunners.suiteClientSurface },
-    { name = "Runtime Semantics", run = suiteRunners.suiteRuntimeSemantics },
-    { name = "Instance Behaviour", run = suiteRunners.suiteInstanceBehaviour },
+    { name = "UNC", run = suiteRunners.suiteUnc },
+    { name = "sUNC", run = suiteRunners.suiteSunc },
+    { name = "Client Objects", run = suiteRunners.suiteClientObjects },
+    { name = "Luau Behavior", run = suiteRunners.suiteLuauBehavior },
+    { name = "Instance Behavior", run = suiteRunners.suiteInstanceBehavior },
     { name = "Datatype Math", run = suiteRunners.suiteDatatypeMath },
     { name = "Extended Closures", run = suiteRunners.suiteExtendedClosures },
     { name = "Extended Threads", run = suiteRunners.suiteExtendedThreads },
@@ -17196,10 +16638,11 @@ ConfigMgr.suites = {}
 for index, suite in ipairs(Lumen.suites) do
     ConfigMgr.suites[index] = { name = suite.name, run = suite.run }
 end
+
 local RUN_ACTIVE = nil
 
 function Lumen.run(options)
-    -- Two concurrent runs share results, counts and EVIDENCE_STATE, so a second
+    -- Two concurrent runs share results, counts and CHECK_LOG, so a second
     -- entry duplicates every check and can nil another check's cleanup list.
     local currentThread = coroutine.running()
     -- Includes a nested call on the same thread, which would reset shared results.
@@ -17207,7 +16650,7 @@ function Lumen.run(options)
         and coroutine.status(RUN_ACTIVE) ~= "dead" then
         error("Lumen: a run is already in progress; wait for it to finish before starting another", 0)
     end
-     
+
     if type(options) == "table" and options.printConfigOnly then
         return Lumen.showConfig()
     end
@@ -17241,18 +16684,18 @@ function Lumen.run(options)
     local finished
     local captureStopped = false
     local okRun, runErr = xpcall(function()
-        EnvGate.requireRobloxOrExplain()
+        RobloxCheck.requireRobloxOrExplain()
         resetRun()
         CrashLog.reset()
-        results.environment = Reporting.collectEnvironment()
+        results.environment = Reporting.readEnvironment()
         Reporting.printHeader()
 
         appendCrashLog("Lumen " .. tostring(Lumen.version) .. " run started")
         appendCrashLog("executor=" .. tostring(results.environment and results.environment.executor))
-        appendCrashLog("ambient.game=" .. tostring(AMBIENT and AMBIENT.game ~= nil)
-            .. " ambient.writefile=" .. tostring(AMBIENT and AMBIENT.writefile ~= nil))
+        appendCrashLog("script.game=" .. tostring(SCRIPT_GLOBALS and SCRIPT_GLOBALS.game ~= nil)
+            .. " script.writefile=" .. tostring(SCRIPT_GLOBALS and SCRIPT_GLOBALS.writefile ~= nil))
 
-        pcall(captureOriginals)
+        pcall(saveOriginals)
         CrashLog.startRobloxErrorCapture()
 
         local suiteDelay = tonumber(config.delayBetweenSuites) or 0
@@ -17273,7 +16716,7 @@ function Lumen.run(options)
             if suiteDelay > 0 and type(taskLib.wait) == "function" then
                 pcall(taskLib.wait, suiteDelay)
             end
-             
+
             addTime(type(entry) == "table" and tostring(entry.name or "Custom") or "Custom")
             if index % 3 == 0 then
                 appendCrashLog("checkpoint after suite #" .. tostring(index))
