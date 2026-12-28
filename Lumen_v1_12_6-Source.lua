@@ -1147,6 +1147,7 @@ end
  
 
 local SCORE_API_URL = "https://lumen-score-api.newtoncero.workers.dev"
+local SCORES_PAGE_URL = "https://lumen-configurator-site.newtoncero.workers.dev/"
 
 local DEFAULTS = {
     saveToDevice = true, outputPath = "Lumen_report.json", saveTextReport = true,
@@ -3654,10 +3655,11 @@ function ScoreApi.postScorePayload(path)
         Headers = { ["Content-Type"] = "application/json" },
         Body = payload,
     })
-    if not ok then return nil, nil, "request failed: " .. tostring(response) end
-    if type(response) ~= "table" then return nil, nil, "executor returned an invalid response" end
+    if not ok then return nil, nil, "request failed: " .. tostring(response), true end
+    if type(response) ~= "table" then return nil, nil, "executor returned an invalid response", true end
 
     local status = tonumber(safeGet(response, "StatusCode", 0)) or 0
+    if status == 0 then return nil, nil, "no reply from the score server", true end
     local responseBody = safeGet(response, "Body", "")
     if type(responseBody) ~= "string" then responseBody = "" end
     local decoded = ScoreApi.decodeScoreApiResponse(responseBody)
@@ -3669,6 +3671,31 @@ function ScoreApi.postScorePayload(path)
         return nil, responseBody, fmt("HTTP %d%s", status, message and (": " .. message) or "")
     end
     return decoded or {}, responseBody, nil
+end
+
+-- The page a result gets, worked out from the result itself. Some environments send
+-- the upload but never hand back the reply that holds the link. The score API works
+-- out the same key in linkKey (score-api/src/index.js), so change both together.
+function ScoreApi.expectedUrl(kind)
+    local parts = { ScoreApi.scoreExecutorName(), Lumen.version, tostring(results.scores.overall.scoreOutOf100) }
+    for _, test in ipairs((ScoreApi.buildScoreDetails())) do
+        parts[#parts + 1] = test.category
+        parts[#parts + 1] = test.name
+        parts[#parts + 1] = test.status
+    end
+    local text = concat(parts, "\n")
+    local a, b, c, d = 1, 2, 3, 4
+    for i = 1, #text do
+        local value = byte(text, i)
+        a = (a * 1000003 + value) % 2147483647
+        b = (b * 999983 + value) % 2147483629
+        c = (c * 917503 + value) % 2147483587
+        d = (d * 786433 + value) % 2147483579
+    end
+    local hex = fmt("%08x%08x%08x%08x", a, b, c, d)
+    local key = concat({ sub(hex, 1, 8), sub(hex, 9, 12), sub(hex, 13, 16), sub(hex, 17, 20), sub(hex, 21) }, "-")
+    local api = gsub(gsub(SCORE_API_URL, ":", "%%3A"), "/", "%%2F")
+    return SCORES_PAGE_URL .. "?" .. kind .. "=" .. key .. "&api=" .. api
 end
 
 function ScoreApi.hasScoredChecks()
@@ -3684,8 +3711,10 @@ function ScoreApi.submitScore()
         return { ok = false, error = "no checks ran, so there is nothing to score" }
     end
 
-    local decoded, responseBody, err = ScoreApi.postScorePayload("/scores")
-    if not decoded then return { ok = false, error = err } end
+    local decoded, responseBody, err, noReply = ScoreApi.postScorePayload("/scores")
+    if not decoded then
+        return { ok = false, error = err, expectedUrl = noReply and ScoreApi.expectedUrl("score") or nil }
+    end
 
     local result = decoded.result
     local rank = type(result) == "table" and tonumber(result.rank) or nil
@@ -3707,8 +3736,10 @@ function ScoreApi.createUnlistedShare()
     if not ScoreApi.hasScoredChecks() then
         return { ok = false, error = "no checks ran, so there is nothing to share" }
     end
-    local decoded, responseBody, err = ScoreApi.postScorePayload("/shares")
-    if not decoded then return { ok = false, error = err } end
+    local decoded, responseBody, err, noReply = ScoreApi.postScorePayload("/shares")
+    if not decoded then
+        return { ok = false, error = err, expectedUrl = noReply and ScoreApi.expectedUrl("share") or nil }
+    end
 
     local shareUrl = decoded.shareUrl
     if type(shareUrl) ~= "string" then
@@ -3781,6 +3812,9 @@ function Reporting.printUploadOutcome()
         elseif results.scoreSubmission.ok then
             printFn(fmt("[Lumen] Scoreboard rank: #%d", results.scoreSubmission.rank))
             printFn("[Lumen] Share result: " .. results.scoreSubmission.scoreUrl)
+        elseif results.scoreSubmission.expectedUrl then
+            printFn("[Lumen] Sent, but not confirmed: " .. results.scoreSubmission.error)
+            printFn("[Lumen] If it arrived, your score is here: " .. results.scoreSubmission.expectedUrl)
         else
             printFn("[Lumen] Score submission failed: " .. results.scoreSubmission.error)
         end
@@ -3788,6 +3822,9 @@ function Reporting.printUploadOutcome()
     if results.scoreShare then
         if results.scoreShare.ok then
             printFn("[Lumen] Unlisted share: " .. results.scoreShare.shareUrl)
+        elseif results.scoreShare.expectedUrl then
+            printFn("[Lumen] Sent, but not confirmed: " .. results.scoreShare.error)
+            printFn("[Lumen] If it arrived, your unlisted share is here: " .. results.scoreShare.expectedUrl)
         else
             printFn("[Lumen] Unlisted share failed: " .. results.scoreShare.error)
         end
@@ -3826,6 +3863,9 @@ function Reporting.buildReportText()
         elseif results.scoreSubmission.ok then
             add(fmt("Scoreboard   : rank #%d", results.scoreSubmission.rank))
             add("Share result : " .. results.scoreSubmission.scoreUrl)
+        elseif results.scoreSubmission.expectedUrl then
+            add("Scoreboard   : sent, not confirmed - " .. results.scoreSubmission.error)
+            add("Expected link: " .. results.scoreSubmission.expectedUrl)
         else
             add("Scoreboard   : submission failed - " .. results.scoreSubmission.error)
         end
@@ -3833,6 +3873,9 @@ function Reporting.buildReportText()
     if results.scoreShare then
         if results.scoreShare.ok then
             add("Unlisted share: " .. results.scoreShare.shareUrl)
+        elseif results.scoreShare.expectedUrl then
+            add("Unlisted share: sent, not confirmed - " .. results.scoreShare.error)
+            add("Expected link: " .. results.scoreShare.expectedUrl)
         else
             add("Unlisted share failed: " .. results.scoreShare.error)
         end
@@ -4386,6 +4429,9 @@ function Reporting.finish()
             link = results.scoreSubmission.scoreUrl
         elseif results.scoreShare and results.scoreShare.ok then
             link = results.scoreShare.shareUrl
+        else
+            link = (results.scoreSubmission and results.scoreSubmission.expectedUrl)
+                or (results.scoreShare and results.scoreShare.expectedUrl)
         end
         if config.copyShareLink ~= false and type(link) == "string" and link ~= "" then
             local okCopy, copyApi = ReportExport.tryClipboard(link)
