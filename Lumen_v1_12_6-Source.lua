@@ -3326,8 +3326,6 @@ function ScoreApi.buildUpload()
         tests = tests,
         categories = categories,
         detailsTruncated = detailsTruncated,
-        runId = results.challengeRunId,
-        challenges = results.challengeResponses,
     })
 end
 
@@ -3429,130 +3427,6 @@ function ScoreApi.hasScoredChecks()
     return scored and scored.pass + scored.fail + scored.missing > 0
 end
 
--- Each handler runs one server challenge through the executor's own function,
--- reusing the same resolution the checks use. Every handler is wrapped in pcall
--- by runChallenges, and a missing function makes need() throw, so a handler that
--- cannot answer simply returns nothing and that check stays self-reported. A
--- handler never affects the run.
-ScoreApi.challengeHandlers = {
-    base64 = function(input)
-        local dec = need("base64decode")
-        local enc = need("base64encode")
-        local raw = dec(input.bytes)
-        if type(raw) ~= "string" then return nil end
-        local out = enc(raw)
-        return type(out) == "string" and out or nil
-    end,
-
-    sha256 = function(input)
-        local hash = need("crypt.hash")
-        local dec = need("base64decode")
-        local raw = dec(input.bytes)
-        if type(raw) ~= "string" then return nil end
-        local ok, digest = pcall(hash, raw, "sha256")
-        if not ok or type(digest) ~= "string" then
-            ok, digest = pcall(hash, "sha256", raw)
-        end
-        if not ok or type(digest) ~= "string" then return nil end
-        if #digest == 32 then return hexOf(digest) end
-        if #digest == 64 and not find(digest, "%X") then return lower(digest) end
-        return nil
-    end,
-
-    bufferBytes = function(input)
-        local bufferLib = need("buffer")
-        local dec = need("base64decode")
-        local raw = dec(input.bytes)
-        if type(raw) ~= "string" then return nil end
-        local buf = bufferLib.create(#raw)
-        for i = 1, #raw do bufferLib.writeu8(buf, i - 1, byte(raw, i)) end
-        local out = {}
-        for i = 1, #raw do out[i] = bufferLib.readu8(buf, i - 1) end
-        return out
-    end,
-
-    vectorMath = function(input)
-        local V = need("Vector3")
-        local a, b = input.a, input.b
-        if type(a) ~= "table" or type(b) ~= "table" then return nil end
-        local va = V.new(a[1], a[2], a[3])
-        local vb = V.new(b[1], b[2], b[3])
-        local s = va + vb
-        return { sum = { s.X, s.Y, s.Z }, dot = va:Dot(vb) }
-    end,
-
-    compress = function(input)
-        local pack = need("lz4compress")
-        local unpack = need("lz4decompress")
-        local dec = need("base64decode")
-        local enc = need("base64encode")
-        local raw = dec(input.bytes)
-        if type(raw) ~= "string" then return nil end
-        local packed = pack(raw)
-        if type(packed) ~= "string" then return nil end
-        local okU, restored = pcall(unpack, packed, #raw)
-        if not okU or restored ~= raw then okU, restored = pcall(unpack, packed) end
-        if not okU or type(restored) ~= "string" then return nil end
-        return { compressed = enc(packed), recovered = enc(restored) }
-    end,
-
-    crypt = function(input)
-        local encrypt = need("crypt.encrypt")
-        local decrypt = need("crypt.decrypt")
-        local dec = need("base64decode")
-        local enc = need("base64encode")
-        local raw = dec(input.bytes)
-        if type(raw) ~= "string" then return nil end
-        local b64e = resolveApi("base64encode")
-        local key = type(b64e) == "function" and b64e(rep("\1", 32)) or rep("\1", 32)
-        local ok, cipher, iv = pcall(encrypt, raw, key, nil, "CBC")
-        if not ok or type(cipher) ~= "string" then return nil end
-        local okD, back = pcall(decrypt, cipher, key, iv, "CBC")
-        if not okD or type(back) ~= "string" then return nil end
-        return { cipher = enc(cipher), recovered = enc(back) }
-    end,
-}
-
--- Asks the server for a run ticket, answers each challenge with the executor's
--- real functions, and stashes the responses for buildUpload. Any failure leaves
--- the run self-reported. This is best-effort and never raises out of here.
-function ScoreApi.runChallenges()
-    local requestFn = resolveApi("request")
-    if type(requestFn) ~= "function" then return end
-
-    local okReply, reply = ScoreApi.sendWithTimeout(requestFn, {
-        Url = SCORE_API_URL .. "/run/start",
-        Method = "POST",
-        Headers = { ["Content-Type"] = "application/json" },
-        Body = "{}",
-    })
-    if not okReply or type(reply) ~= "table" then return end
-    local status = tonumber(safeGet(reply, "StatusCode", 0)) or 0
-    if status < 200 or status >= 300 then return end
-    local decoded = ScoreApi.readScoreReply(safeGet(reply, "Body", ""))
-    if type(decoded) ~= "table" then return end
-    local runId, items = decoded.runId, decoded.items
-    if type(runId) ~= "string" or type(items) ~= "table" then return end
-
-    local responses = {}
-    local answered = false
-    for _, item in ipairs(items) do
-        if type(item) == "table" and type(item.family) == "string" and type(item.input) == "table" then
-            local handler = ScoreApi.challengeHandlers[item.family]
-            if handler then
-                local ok, value = pcall(handler, item.input)
-                if ok and value ~= nil then
-                    responses[item.family] = value
-                    answered = true
-                end
-            end
-        end
-    end
-
-    results.challengeRunId = runId
-    if answered then results.challengeResponses = responses end
-end
-
 function ScoreApi.submitScore()
     if not config.submitScore then
         return { ok = false, localOnly = true, error = "disabled by submitScore=false" }
@@ -3560,8 +3434,6 @@ function ScoreApi.submitScore()
     if not ScoreApi.hasScoredChecks() then
         return { ok = false, error = "no checks ran, so there is nothing to score" }
     end
-
-    pcall(ScoreApi.runChallenges)
 
     local decoded, responseBody, err, noReply = ScoreApi.sendUpload("/scores")
     if not decoded then
