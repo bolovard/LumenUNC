@@ -1,6 +1,6 @@
 # Lumen v1.12.6
 
-> **Note:** This script is currently outdated, and developers are actively working on an update.
+> **Note:** if you are currently experiencing any bugs on your executor or environment logger with LumenUNC, issue a report in this repository
 
 Executor and environment logger ENV benchmark
 
