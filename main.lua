@@ -1,5 +1,5 @@
 --[[
-    Isotope 1.12.6: main file of the split version. SPDX-License-Identifier: GPL-3.0-only
+    Isotope 1.12.6: main file of the split version. SPDX-License-Identifier: LicenseRef-Isotope-1.0
     Runs the check files next to it and makes one score of them. Made from the main script by
     split-checks.mjs, so do not edit it here, except CHECKS_FROM near the end.
     The website's loader hands out a signed copy of these files, which can post to the
@@ -8,10 +8,10 @@
 --[[
     Isotope v1.12.6
 
-    SPDX-License-Identifier: GPL-3.0-only
-    Copyright (C) 2026 Isotope project.
+    SPDX-License-Identifier: LicenseRef-Isotope-1.0
+    Copyright (C) 2026 bolovard and the Isotope project. All rights reserved.
     License notice: see ISOTOPE_SOURCE_LICENSE.txt.
-    Full license: https://www.gnu.org/licenses/gpl-3.0.html
+    Full license: https://isotope-unc.newtoncero.workers.dev/ISOTOPE_SOURCE_LICENSE.txt
 ]]
 
 local Isotope = {}
@@ -1058,7 +1058,9 @@ function ConfigMgr.readConfig()
     add(genv.IsotopeDebug)
     add(_G.LumenConfig)
     add(_G.IsotopeConfig)
-    if type(genv.Isotope) == "table" then add(genv.Isotope.config) end
+    -- Only settings put there by hand. A copy that already ran leaves its own settings here,
+    -- and those must not win over the ones that were just set.
+    if type(genv.Isotope) == "table" and type(genv.Isotope.run) ~= "function" then add(genv.Isotope.config) end
     pcall(function()
         add(rawget(genv, "eUNCConfig"))
         add(rawget(genv, "eUNCDebug"))
@@ -1884,6 +1886,172 @@ local TEST_IDS = { version = 1, registry = {
     ['EncodingService encodes and compresses buffers'] = "ISOTOPE-T0601",
     ['TweenService:SmoothDamp moves a value to its target'] = "ISOTOPE-T0602",
     ['tweens change their state and finish on the goal'] = "ISOTOPE-T0603",
+    ['base functions treat rare arguments the right way'] = "ISOTOPE-T0604",
+    ['game scripts have no plugin and their own _G'] = "ISOTOPE-T0605",
+    ["loadstring compiles all of Luau's syntax"] = "ISOTOPE-T0606",
+    ['coroutines keep their errors and end for good'] = "ISOTOPE-T0607",
+    ['buffers start empty and keep to their size'] = "ISOTOPE-T0608",
+    ["os and debug have exactly Roblox's functions"] = "ISOTOPE-T0609",
+    ['vector works per axis and equals Vector3'] = "ISOTOPE-T0610",
+    ['task starts and cancels threads of every kind'] = "ISOTOPE-T0611",
+    ['engine functions word their errors like Luau'] = "ISOTOPE-T0612",
+    ["core functions give Luau's results"] = "ISOTOPE-T0613",
+    ["metatables of text, tables and proxies are Luau's own"] = "ISOTOPE-T0614",
+    ['setfenv gives a chunk its own globals'] = "ISOTOPE-T0615",
+    ['SharedTable takes text and number keys only'] = "ISOTOPE-T0616",
+    ['the script runs on Luau, not on another Lua'] = "ISOTOPE-T0617",
+    ['CFrame constructors agree with each other'] = "ISOTOPE-T0618",
+    ['CFrame:AngleBetween measures the turn between two CFrames'] = "ISOTOPE-T0619",
+    ['CFrame parts agree with GetComponents'] = "ISOTOPE-T0620",
+    ['older CFrame names still work'] = "ISOTOPE-T0621",
+    ['Color3 measures brightness and contrast'] = "ISOTOPE-T0622",
+    ['Color3 constructors fill in, scale and convert'] = "ISOTOPE-T0623",
+    ['UDim2 has Width and Height and prints its floats'] = "ISOTOPE-T0624",
+    ['BrickColor finds colors by name, number and nearest color'] = "ISOTOPE-T0625",
+    ['BrickColor has its named colors and its palette'] = "ISOTOPE-T0626",
+    ['ColorSequence keeps its keypoints'] = "ISOTOPE-T0627",
+    ['ColorSequenceKeypoint keeps its time and color'] = "ISOTOPE-T0628",
+    ['NumberSequence copies its keypoints'] = "ISOTOPE-T0629",
+    ['NumberSequenceKeypoint and NumberRange store 32-bit numbers'] = "ISOTOPE-T0630",
+    ['int16 vectors divide and wrap around'] = "ISOTOPE-T0631",
+    ["Random gives Roblox's numbers for a seed"] = "ISOTOPE-T0632",
+    ['FloatCurveKey allows tangents only where they fit'] = "ISOTOPE-T0633",
+    ['a FloatCurve sorts, replaces and blends its keys'] = "ISOTOPE-T0634",
+    ['ValueCurveKey and RotationCurveKey keep their fields'] = "ISOTOPE-T0635",
+    ['CatalogSearchParams keeps every setting'] = "ISOTOPE-T0636",
+    ['Faces turns on exactly the given faces'] = "ISOTOPE-T0637",
+    ['Axes turns on whole axes for single faces'] = "ISOTOPE-T0638",
+    ['PhysicalProperties knows every material'] = "ISOTOPE-T0639",
+    ['PhysicalProperties takes weights and absorption'] = "ISOTOPE-T0640",
+    ["Font names, weights and styles follow Roblox's rules"] = "ISOTOPE-T0641",
+    ['SecurityCapabilities adds, removes and finds capabilities'] = "ISOTOPE-T0642",
+    ['DateTime formats every token'] = "ISOTOPE-T0643",
+    ['DateTime carries over, rounds down and has its limits'] = "ISOTOPE-T0644",
+    ['Content reads its address and rejects wrong IDs'] = "ISOTOPE-T0645",
+    ['CFrame inverses, axes and errors follow the math'] = "ISOTOPE-T0646",
+    ['Vector3 fills in zeros and keeps its rules'] = "ISOTOPE-T0647",
+    ['DockWidgetPluginGuiInfo keeps its sizes'] = "ISOTOPE-T0648",
+    ['Path2DControlPoint keeps its tangents'] = "ISOTOPE-T0649",
+    ['ad, analytics and animation enums have their items'] = "ISOTOPE-T0650",
+    ['asset, audio and avatar enums have their items'] = "ISOTOPE-T0651",
+    ['enums that services use have their items'] = "ISOTOPE-T0652",
+    ["Roblox's enums from A to B exist"] = "ISOTOPE-T0653",
+    ["Roblox's enums from C to D exist"] = "ISOTOPE-T0654",
+    ["Roblox's enums from E to H exist"] = "ISOTOPE-T0655",
+    ["Roblox's enums from V to W exist"] = "ISOTOPE-T0656",
+    ["enum items have Roblox's numbers"] = "ISOTOPE-T0657",
+    ['enum lookups are exact and give the same item'] = "ISOTOPE-T0658",
+    ['connection errors have their own names and numbers'] = "ISOTOPE-T0659",
+    ['game and its services cannot be copied or destroyed'] = "ISOTOPE-T0660",
+    ["instances use Roblox's locked metatable"] = "ISOTOPE-T0661",
+    ['the camera has its functions and properties'] = "ISOTOPE-T0662",
+    ['sky, light and screen effects have their properties'] = "ISOTOPE-T0663",
+    ['fire, smoke and explosions have their properties'] = "ISOTOPE-T0664",
+    ['constraints and forces have their properties'] = "ISOTOPE-T0665",
+    ['Frame and TextLabel properties have the right types'] = "ISOTOPE-T0666",
+    ['Part and Humanoid properties have the right types'] = "ISOTOPE-T0667",
+    ['more classes can be created'] = "ISOTOPE-T0668",
+    ['InstanceHandle points at an instance'] = "ISOTOPE-T0669",
+    ['script is nil or a script'] = "ISOTOPE-T0670",
+    ['raycast and overlap settings accept changes'] = "ISOTOPE-T0671",
+    ['newer instances keep their properties'] = "ISOTOPE-T0672",
+    ['movers, meshes, seats and layouts keep their properties'] = "ISOTOPE-T0673",
+    ['scripts and modules can be created but not read'] = "ISOTOPE-T0674",
+    ['an Animator loads animations'] = "ISOTOPE-T0675",
+    ['events fire when SignalBehavior says so'] = "ISOTOPE-T0676",
+    ['instances clean up, announce changes and reject wrong names'] = "ISOTOPE-T0677",
+    ['attributes and tags survive a copy'] = "ISOTOPE-T0678",
+    ['GetDebugId gives each instance its own number'] = "ISOTOPE-T0679",
+    ["layouts, frames and tools start with Roblox's values"] = "ISOTOPE-T0680",
+    ['a Humanoid switches its states'] = "ISOTOPE-T0681",
+    ['deferred work sees instances in the right order'] = "ISOTOPE-T0682",
+    ['properties keep to their limits'] = "ISOTOPE-T0683",
+    ['RunService has its functions, signals and state'] = "ISOTOPE-T0684",
+    ['RunService binds and predicts with valid arguments only'] = "ISOTOPE-T0685",
+    ['Lighting has its functions, properties and signal'] = "ISOTOPE-T0686",
+    ['Lighting moves the sun and the moon with the clock'] = "ISOTOPE-T0687",
+    ['Lighting tells when it changes'] = "ISOTOPE-T0688",
+    ['TweenService creates tweens from valid arguments only'] = "ISOTOPE-T0689",
+    ['TweenService:GetValue starts at 0 and ends at 1'] = "ISOTOPE-T0690",
+    ['TweenService:SmoothDamp moves vectors and CFrames'] = "ISOTOPE-T0691",
+    ['PathfindingService and its paths have their members'] = "ISOTOPE-T0692",
+    ['PathfindingService finds a way across a floor'] = "ISOTOPE-T0693",
+    ['Workspace has its functions, properties and signals'] = "ISOTOPE-T0694",
+    ['Workspace reports physics and server time'] = "ISOTOPE-T0695",
+    ['CollectionService has its functions and signals'] = "ISOTOPE-T0696",
+    ['CollectionService keeps tags on instances'] = "ISOTOPE-T0697",
+    ['CollectionService signals fire once for each change'] = "ISOTOPE-T0698",
+    ['game has its functions, properties and signals'] = "ISOTOPE-T0699",
+    ['LogService has its functions and signal'] = "ISOTOPE-T0700",
+    ['LogService remembers what was printed'] = "ISOTOPE-T0701",
+    ['LogService fills names into its messages'] = "ISOTOPE-T0702",
+    ['LogService:Error throws a table with the message'] = "ISOTOPE-T0703",
+    ['LogService loggers keep their names and paths'] = "ISOTOPE-T0704",
+    ['InsertService has its functions and keeps its children'] = "ISOTOPE-T0705",
+    ['InsertService loads assets or refuses with a reason'] = "ISOTOPE-T0706",
+    ['a Collection follows matching instances'] = "ISOTOPE-T0707",
+    ['more services can be found'] = "ISOTOPE-T0708",
+    ['SoundService has its functions and properties'] = "ISOTOPE-T0709",
+    ['SoundService listens from a camera, a point or a part'] = "ISOTOPE-T0710",
+    ['NetworkClient has its signals and stays quiet'] = "ISOTOPE-T0711",
+    ['BrowserService is blocked or has its signals'] = "ISOTOPE-T0712",
+    ['LocalizationService has its functions and properties'] = "ISOTOPE-T0713",
+    ['LocalizationService lists the tables that apply'] = "ISOTOPE-T0714",
+    ["the player's translator keeps unknown text"] = "ISOTOPE-T0715",
+    ['PhysicsService has its functions'] = "ISOTOPE-T0716",
+    ['PhysicsService keeps the group Default'] = "ISOTOPE-T0717",
+    ['Stats counts frames, memory and instances'] = "ISOTOPE-T0718",
+    ['ContentProvider has its functions, properties and signal'] = "ISOTOPE-T0719",
+    ['ContentProvider:PreloadAsync waits and reports each asset'] = "ISOTOPE-T0720",
+    ['GenerationService rejects wrong meshes and inputs'] = "ISOTOPE-T0721",
+    ['HeapProfilerService is closed to scripts'] = "ISOTOPE-T0722",
+    ['MatchmakingService refuses attributes from a client'] = "ISOTOPE-T0723",
+    ['HttpService writes JSON the way Roblox does'] = "ISOTOPE-T0724",
+    ['forces move parts, and parts touch'] = "ISOTOPE-T0725",
+    ['Debris has its functions and returns at once'] = "ISOTOPE-T0726",
+    ['Debris treats each item on its own'] = "ISOTOPE-T0727",
+    ['TextService has its functions and measures fonts'] = "ISOTOPE-T0728",
+    ['VoiceChatService keeps its inner functions in the engine'] = "ISOTOPE-T0729",
+    ['every connection to a signal is its own'] = "ISOTOPE-T0730",
+    ['ContextActionService has its functions and signals'] = "ISOTOPE-T0731",
+    ['ContextActionService keeps priority, order and texts'] = "ISOTOPE-T0732",
+    ['UserInputService has its functions, properties and signals'] = "ISOTOPE-T0733",
+    ['UserInputService answers about keys, mouse and gamepads'] = "ISOTOPE-T0734",
+    ['the local character can jump'] = "ISOTOPE-T0735",
+    ['Players has its functions, properties and signals'] = "ISOTOPE-T0736",
+    ['Players lists players and rejects wrong lookups'] = "ISOTOPE-T0737",
+    ['the local player has its functions, properties and signals'] = "ISOTOPE-T0738",
+    ["Players looks up users on Roblox's website"] = "ISOTOPE-T0739",
+    ['Players builds characters from descriptions'] = "ISOTOPE-T0740",
+    ['StarterPlayer has its script folders and properties'] = "ISOTOPE-T0741",
+    ["StarterPlayer sets the player's defaults and keeps zoom in order"] = "ISOTOPE-T0742",
+    ['Teams lists the teams right below it'] = "ISOTOPE-T0743",
+    ['MarketplaceService has its functions and signals'] = "ISOTOPE-T0744",
+    ['MarketplaceService describes products'] = "ISOTOPE-T0745",
+    ['MarketplaceService answers about the local player only'] = "ISOTOPE-T0746",
+    ['AdService has its functions and hands out rewards'] = "ISOTOPE-T0747",
+    ['User describes the local player and survives as text'] = "ISOTOPE-T0748",
+    ["CoreGui holds Roblox's own interface"] = "ISOTOPE-T0749",
+    ['Chat has its functions, properties and signal'] = "ISOTOPE-T0750",
+    ['GuiService has its functions, properties and signals'] = "ISOTOPE-T0751",
+    ['GuiService switches menus and sends notifications'] = "ISOTOPE-T0752",
+    ['PlayerViewService gives the device camera'] = "ISOTOPE-T0753",
+    ['VRService has its functions, properties and signals'] = "ISOTOPE-T0754",
+    ['VRService tracks nothing without a headset'] = "ISOTOPE-T0755",
+    ['HapticService knows which motors can vibrate'] = "ISOTOPE-T0756",
+    ['IntegrityService trusts nothing a client sets'] = "ISOTOPE-T0757",
+    ['BadgeService answers about badges'] = "ISOTOPE-T0758",
+    ['GroupService describes groups and roles'] = "ISOTOPE-T0759",
+    ['SocialService has its functions and signals'] = "ISOTOPE-T0760",
+    ['SocialService lists events and parties'] = "ISOTOPE-T0761",
+    ['UserService describes users'] = "ISOTOPE-T0762",
+    ['CommerceService sells only to players'] = "ISOTOPE-T0763",
+    ['PolicyService describes the rules for the local player'] = "ISOTOPE-T0764",
+    ['StarterGui has its functions and properties'] = "ISOTOPE-T0765",
+    ["StarterGui switches Roblox's own interface"] = "ISOTOPE-T0766",
+    ['TextChatService has its functions, properties and signals'] = "ISOTOPE-T0767",
+    ['text channels and chat commands are set up'] = "ISOTOPE-T0768",
+    ['ConfigService gives no settings to a client'] = "ISOTOPE-T0769",
 } }
 
 TEST_IDS.get = function(name)
@@ -6917,6 +7085,176 @@ local function getService(name)
     return service
 end
 
+local Cases = {}
+
+function Cases.run(list)
+    local wrong = {}
+    for _, case in ipairs(list) do
+        local ok, value = pcall(case[2])
+        if not ok and type(value) == "table" and (value.__isotope_missing or value.__isotope_skip) then error(value, 0) end
+        local passed = ok and value == true
+        CHECK_LOG.assertion("condition", case[1], true, value, passed)
+        if not passed then insert(wrong, ok and case[1] or case[1] .. " (" .. sub(tostring(value), 1, 120) .. ")") end
+    end
+    if #list == 0 then error("there was nothing to compare", 0) end
+    if #wrong > 5 then wrong = { concat(wrong, "; ", 1, 5), fmt("and %d more", #wrong - 5) } end
+    if #wrong > 0 then error("not right: " .. concat(wrong, "; "), 0) end
+end
+
+function Cases.fails(fn, ...)
+    return not pcall(fn, ...)
+end
+
+function Cases.new(class, parent, props)
+    local item = trackInstance(need("Instance").new(class))
+    if type(props) == "table" then
+        for key, value in pairs(props) do item[key] = value end
+    end
+    if parent then item.Parent = parent end
+    return item
+end
+
+function Cases.asks(object, method, judge, ...)
+    local answer = table.pack(pcall(object[method], object, ...))
+    if not answer[1] then return type(answer[2]) == "string" end
+    return judge(unpack(answer, 2, answer.n)) == true
+end
+
+function Cases.fields(value, types)
+    if type(value) ~= "table" then return false end
+    for wanted, names in pairs(types) do
+        for name in gmatch(names, "%S+") do
+            if typeof(value[name]) ~= wanted then return false end
+        end
+    end
+    return true
+end
+
+function Cases.read(object, name, gated)
+    local ok, value = pcall(function() return object[name] end)
+    if ok then return value end
+    if gated and find(tostring(value), "lacking", 1, true) then return nil, true end
+    error(value, 0)
+end
+
+function Cases.members(object, spec, list)
+    list = list or {}
+    local gated = {}
+    for name in gmatch(spec.gated or "", "%S+") do gated[name] = true end
+    for name in gmatch(spec.calls or "", "%S+") do
+        insert(list, { name .. " is a function that needs its object", function()
+            local value, refused = Cases.read(object, name, gated[name])
+            return refused or (type(value) == "function" and not pcall(value))
+        end })
+    end
+    for name in gmatch(spec.events or "", "%S+") do
+        insert(list, { name .. " is a signal that cannot be replaced or called", function()
+            local signal, refused = Cases.read(object, name, gated[name])
+            if refused then return true end
+            if typeof(signal) ~= "RBXScriptSignal" then return false end
+            local connection = trackConnection(signal:Connect(function() end))
+            local connected = typeof(connection) == "RBXScriptConnection" and connection.Connected
+            connection:Disconnect()
+            return connected == true and connection.Connected == false
+                and not pcall(function() object[name] = signal end) and not pcall(function() return signal() end)
+        end })
+    end
+    for wanted, names in pairs(spec.props or {}) do
+        local enum = match(wanted, "^Enum%.(%w+)$")
+        for name in gmatch(names, "%S+") do
+            insert(list, { name .. " is a " .. wanted, function()
+                local value, refused = Cases.read(object, name, gated[name])
+                if refused then return true end
+                if enum then return typeof(value) == "EnumItem" and value.EnumType == need("Enum")[enum] end
+                return typeof(value) == wanted
+            end })
+        end
+    end
+    for name, values in pairs(spec.sets or {}) do
+        insert(list, { name .. " keeps what is written to it", function()
+            local before = object[name]
+            deferCheckCleanup(function() object[name] = before end)
+            local kept = true
+            for _, value in ipairs(values) do
+                object[name] = value
+                local now = object[name]
+                kept = kept and (now == value or (type(value) == "number" and abs(now - value) < 1e-3))
+            end
+            object[name] = before
+            return kept and object[name] == before
+        end })
+    end
+    return list
+end
+
+function Cases.classes(specs)
+    local list = {}
+    for class, spec in pairs(specs) do
+        local item = Cases.new(class)
+        insert(list, { class .. " is a " .. class, function() return item.ClassName == class and item:IsA(class) end })
+        for _, case in ipairs(Cases.members(item, spec)) do insert(list, { class .. "." .. case[1], case[2] }) end
+    end
+    Cases.run(list)
+end
+
+function Cases.hidden(object, names, list)
+    for name, enum in gmatch(names, "(%w+)=(%w+)") do
+        insert(list, { name .. " is hidden or an item of " .. enum, function()
+            local ok, value = pcall(function() return object[name] end)
+            return not ok or (typeof(value) == "EnumItem" and value.EnumType == need("Enum")[enum])
+        end })
+    end
+end
+
+function Cases.service(name, spec, list)
+    local gameObj, service = getGame(), getService(name)
+    list = Cases.members(service, spec or {}, list)
+    insert(list, 1, { "one object under game", function()
+        return typeof(service) == "Instance" and type(service) == "userdata" and service.ClassName == name
+            and gameObj:GetService(name) == service and gameObj:FindService(name) == service
+            and service.Parent == gameObj and tostring(service) == service.Name and service:GetFullName() == service.Name
+            and table.find(gameObj:GetChildren(), service) ~= nil
+    end })
+    insert(list, 2, { "its class", function()
+        return service:IsA(name) and service:IsA("Instance") and not service:IsA(name == "Workspace" and "Players" or "Workspace")
+    end })
+    insert(list, 3, { "cannot be created", function() return Cases.fails(need("Instance").new, name) end })
+    insert(list, 4, { "cannot be copied", function()
+        local copied, copy = pcall(function() return service:Clone() end)
+        return not copied or copy == nil
+    end })
+    insert(list, 5, { "names itself in the error for an unknown member", function()
+        local fake = uniqueName("Fake")
+        local ok, message = pcall(function() return service[fake] end)
+        return not ok and find(tostring(message), fake .. " is not a valid member of " .. name, 1, true) ~= nil
+    end })
+    Cases.run(list)
+end
+
+function Cases.datatype(name, make, fields, constructors, list)
+    list = list or {}
+    insert(list, { "typeof is " .. name, function()
+        local value = make()
+        return typeof(value) == name and type(value) == (name == "Vector3" and "vector" or "userdata")
+    end })
+    for field in gmatch(fields, "%S+") do
+        insert(list, { field .. " cannot be written", function()
+            local value = make()
+            local before = value[field]
+            return Cases.fails(function() value[field] = before end) and (type(before) == "table" or value[field] == before)
+        end })
+    end
+    insert(list, { "an unknown field is named in the error", function()
+        local fake = uniqueName("Fake")
+        local ok, message = pcall(function() return make()[fake] end)
+        return not ok and find(tostring(message), "is not a valid member of " .. name, 1, true) ~= nil
+    end })
+    for path in gmatch(constructors, "%S+") do
+        insert(list, { path .. " is an engine function", function() return debug.info(need(path), "s") == "[C]" end })
+    end
+    Cases.run(list)
+end
+
 local function getPlayerScripts()
     local g = resolve("game")
     if not g then return nil end
@@ -7366,6 +7704,12 @@ local CHECK_SUITES = {
     { "Datatype Details", "Datatype" },
     { "Instance Details", "Roblox" },
     { "Roblox Services", "Roblox" },
+    { "Luau Edge Cases", "Luau" },
+    { "Datatype Edge Cases", "Datatype" },
+    { "Enum Details", "Datatype" },
+    { "Instance Edge Cases", "Roblox" },
+    { "Engine Services", "Roblox" },
+    { "Player Services", "Roblox" },
     { "Benchmarks", "Benchmark" },
 }
 -- The signed copy (score-api/src/wrapper.lua) hands the check files over itself.
