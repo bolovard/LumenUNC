@@ -1,24 +1,24 @@
 --[[
-    Lumen v1.12.6
+    Isotope v1.12.6
 
     SPDX-License-Identifier: GPL-3.0-only
-    Copyright (C) 2026 Lumen project.
-    License notice: see LUMEN_SOURCE_LICENSE.txt.
+    Copyright (C) 2026 Isotope project.
+    License notice: see ISOTOPE_SOURCE_LICENSE.txt.
     Full license: https://www.gnu.org/licenses/gpl-3.0.html
 ]]
 
-local Lumen = {}
-Lumen.name = "Lumen"
-Lumen.version = "1.12.6"
-Lumen.build = "2026-12-25"
+local Isotope = {}
+Isotope.name = "Isotope"
+Isotope.version = "1.12.6"
+Isotope.build = "2026-12-25"
 
-local lumenTypeofPolyfill
+local isotopeTypeofPolyfill
 if type(typeof) ~= "function" then
     typeof = function(value)
         local t = type(value)
         return t
     end
-    lumenTypeofPolyfill = typeof
+    isotopeTypeofPolyfill = typeof
 end
 
 local warnFn = warn or print
@@ -60,13 +60,13 @@ function RobloxCheck.requireRobloxOrExplain(opts)
     opts = opts or {}
     if RobloxCheck.isRobloxEnvironment({ shallow = opts.shallow }) then
         if opts.shallow then
-            pcall(warnFn, "Lumen: this looks like an env logger, so some functions may be missing")
+            pcall(warnFn, "Isotope: this looks like an env logger, so some functions may be missing")
         end
         return true
     end
     local msg = table.concat({
-        "Lumen: this does not look like a Roblox environment.",
-        "  Lumen needs Roblox Luau with a real `game`.",
+        "Isotope: this does not look like a Roblox environment.",
+        "  Isotope needs Roblox Luau with a real `game`.",
         "  This is probably plain Lua or Luau outside of Roblox.",
         "  Run it in a Roblox client with an executor, in a Studio plugin,",
         "  or in an environment logger, so `game`, `Instance` and executor functions exist.",
@@ -468,14 +468,14 @@ end
 local MISSING_MT = {}
 MISSING_MT.__tostring = function(self) return "missing API: " .. tostring(self.name) end
 local function missing(name)
-    error(setmetatable({ name = name, __lumen_missing = true }, MISSING_MT), 0)
+    error(setmetatable({ name = name, __isotope_missing = true }, MISSING_MT), 0)
 end
 
 local SKIP_MT = {}
 SKIP_MT.__tostring = function(self) return "skipped: " .. tostring(self.reason) end
 local ConfigMgr
 local function skip(reason)
-    error(setmetatable({ reason = reason, __lumen_skip = true }, SKIP_MT), 0)
+    error(setmetatable({ reason = reason, __isotope_skip = true }, SKIP_MT), 0)
 end
 
 local section
@@ -502,7 +502,7 @@ local function skipSuite(category, flagName)
         categoryStats[currentCategory].skip = categoryStats[currentCategory].skip + 1
         totalTests = totalTests + 1
         if config.printIndividualResults then
-            local line = "[Lumen]   check: " .. flagName .. " enabled [SKIP]"
+            local line = "[Isotope]   check: " .. flagName .. " enabled [SKIP]"
             printFn(line)
             if config.printDetails or config.printDiagnostics then
                 printFn("        " .. reason)
@@ -586,7 +586,7 @@ end
 CHECK_LOG.append = function(record)
     if type(CHECK_LOG.active) ~= "table" then return nil end
     CHECK_LOG.sequence = CHECK_LOG.sequence + 1
-    record.id = tostring(CHECK_LOG.testId or "LUMEN-UNKNOWN") .. ":E" .. tostring(CHECK_LOG.sequence)
+    record.id = tostring(CHECK_LOG.testId or "ISOTOPE-UNKNOWN") .. ":E" .. tostring(CHECK_LOG.sequence)
     CHECK_LOG.active[#CHECK_LOG.active + 1] = record
     return record.id
 end
@@ -754,7 +754,7 @@ end
 local uniqueCounter = 0
 local function uniqueName(prefix)
     uniqueCounter = uniqueCounter + 1
-    return tostring(prefix or "Lumen") .. "_" .. tostring(math.random(100000, 999999))
+    return tostring(prefix or "Isotope") .. "_" .. tostring(math.random(100000, 999999))
         .. "_" .. tostring(uniqueCounter)
 end
 
@@ -938,16 +938,16 @@ local function isLClosure(fn)
     return false
 end
 
-local SCORE_API_URL = "https://lumen-score-api.newtoncero.workers.dev"
+local SCORE_API_URL = "https://isotope-score-api.newtoncero.workers.dev"
 local RUN_SIGN, RUN_TICKET, RUN_TRAPS = ...
 if type(RUN_SIGN) ~= "function" or type(RUN_TICKET) ~= "string" or type(RUN_TRAPS) ~= "string" then
     RUN_SIGN, RUN_TICKET, RUN_TRAPS = nil, "", ""
 end
-local SCORES_PAGE_URL = "https://lumen-configurator-site.newtoncero.workers.dev/"
+local SCORES_PAGE_URL = "https://isotope-unc.newtoncero.workers.dev/"
 
 local DEFAULTS = {
-    saveToDevice = true, outputPath = "Lumen_report.json", saveTextReport = true,
-    enableCrashLog = true, crashLogPath = "Lumen_crashlog.txt",
+    saveToDevice = true, outputPath = "Isotope_report.json", saveTextReport = true,
+    enableCrashLog = true, crashLogPath = "Isotope_crashlog.txt",
     submitScore = false, shareResult = true, copyShareLink = true,
     printIndividualResults = true, printSubtests = false, printDetails = false,
     printDiagnostics = false, printTimings = false, printCensus = false,
@@ -1002,10 +1002,12 @@ function ConfigMgr.readConfig()
     for key, value in pairs(DEFAULTS) do cfg[key] = value end
     local genv = getExecutorEnv()
     local function add(source) ConfigMgr.applyConfigTable(cfg, source) end
-    add(genv.LumenConfig)
-    add(genv.LumenDebug)
+    add(genv.LumenConfig) -- the old name still works
+    add(genv.IsotopeConfig)
+    add(genv.IsotopeDebug)
     add(_G.LumenConfig)
-    if type(genv.Lumen) == "table" then add(genv.Lumen.config) end
+    add(_G.IsotopeConfig)
+    if type(genv.Isotope) == "table" then add(genv.Isotope.config) end
     pcall(function()
         add(rawget(genv, "eUNCConfig"))
         add(rawget(genv, "eUNCDebug"))
@@ -1017,7 +1019,7 @@ function ConfigMgr.readConfig()
 end
 
 local config = ConfigMgr.readConfig()
-Lumen.config = config
+Isotope.config = config
 
 local STATUS_TAG = { pass = "[PASS]", fail = "[FAIL]", missing = "[MISS]", skip = "[SKIP]" }
 local STATUS_ORDER = { "pass", "fail", "missing", "skip" }
@@ -1037,7 +1039,7 @@ local function deferCheckCleanup(fn)
         error("deferCleanup expects a function", 2)
     end
     if type(activeCheckCleanup) ~= "table" then
-        error("deferCleanup must be called from inside an active Lumen check", 2)
+        error("deferCleanup must be called from inside an active Isotope check", 2)
     end
     insert(activeCheckCleanup, fn)
 end
@@ -1117,10 +1119,10 @@ end
 
 local function resetRun()
     results = {
-        name = Lumen.name,
-        version = Lumen.version,
-        build = Lumen.build,
-        standard = "LumenUNC",
+        name = Isotope.name,
+        version = Isotope.version,
+        build = Isotope.build,
+        standard = "IsotopeUNC",
         startedAt = wallNow(),
         finishedAt = nil,
         suiteTimes = {},
@@ -1213,7 +1215,7 @@ section = function(name, tier)
                 printFn("")
                 printFn("[" .. name .. "] (" .. currentTier .. ")")
             else
-                printFn("[Lumen] running: " .. name)
+                printFn("[Isotope] running: " .. name)
             end
         end
     end
@@ -1222,525 +1224,619 @@ end
 local appendCrashLog
 
 local TEST_IDS = { version = 1, registry = {
-    ['API functions: '] = "LUMEN-T0001",
-    ['BillboardGui and SurfaceGui accept Frame children'] = "LUMEN-T0002",
-    ['BindableEvent and BindableFunction work locally'] = "LUMEN-T0003",
-    ['BrickColor constructors'] = "LUMEN-T0004",
-    ['CFrame FuzzyEq'] = "LUMEN-T0005",
-    ['CFrame Lerp and Orthonormalize'] = "LUMEN-T0006",
-    ['CFrame PointToWorldSpace/VectorToWorldSpace'] = "LUMEN-T0007",
-    ['CFrame ToEulerAngles and ToAxisAngle'] = "LUMEN-T0008",
-    ['CFrame ToWorldSpace/ToObjectSpace'] = "LUMEN-T0009",
-    ['CFrame components and vectors'] = "LUMEN-T0010",
-    ['CFrame inverse and multiplication'] = "LUMEN-T0011",
-    ['CFrame.new constructors'] = "LUMEN-T0012",
-    ['CollectionService adds and removes tags'] = "LUMEN-T0013",
-    ['Color3 Lerp and toHSV'] = "LUMEN-T0014",
-    ['Color3 constructors and components'] = "LUMEN-T0015",
-    ['ColorSequence and Keypoints'] = "LUMEN-T0016",
-    ['DataModel is available'] = "LUMEN-T0017",
-    ['DateTime construction and methods'] = "LUMEN-T0018",
-    ['DateTime errors are not faked'] = "LUMEN-T0019",
-    ['Drawing properties reject invalid types'] = "LUMEN-T0020",
-    ['Drawing helper functions agree'] = "LUMEN-T0021",
-    ['Drawing.Fonts has the standard fonts'] = "LUMEN-T0022",
-    ['Drawing:Destroy removes the object'] = "LUMEN-T0023",
-    ['Drawing.new creates Circle/Square/Image/Quad/Triangle'] = "LUMEN-T0024",
-    ['Drawing.new creates a Line'] = "LUMEN-T0025",
-    ['Drawing.new creates a Text object'] = "LUMEN-T0026",
-    ['Enum items keep the same values'] = "LUMEN-T0027",
-    ['Enum is available'] = "LUMEN-T0028",
-    ['Enum iteration and GetEnumItems'] = "LUMEN-T0029",
-    ['Enum lookups reject unknown names and values'] = "LUMEN-T0030",
-    ['every item of every enum can be looked up'] = "LUMEN-T0031",
-    ['Enum:GetEnums returns all enum types'] = "LUMEN-T0032",
-    ['Font construction'] = "LUMEN-T0033",
-    ['GUI properties keep their values'] = "LUMEN-T0034",
-    ['GUI hierarchy ScreenGui → Frame → TextLabel parents correctly'] = "LUMEN-T0035",
-    ['GetChildren / GetDescendants ordering and counts'] = "LUMEN-T0036",
-    ['HttpService JSON helpers work without network'] = "LUMEN-T0037",
-    ['creating, moving and removing Instances fires signals'] = "LUMEN-T0038",
-    ['Instance metatable cannot be faked'] = "LUMEN-T0039",
-    ['Instance properties reflect changes'] = "LUMEN-T0040",
-    ['Instance.new creates all basic types'] = "LUMEN-T0041",
-    ['Instance:Clone produces an identical copy'] = "LUMEN-T0042",
-    ['Instance:Destroy removes from parent and disconnects'] = "LUMEN-T0043",
-    ['Instance:FindFirstChild and :WaitForChild'] = "LUMEN-T0044",
-    ['Instance:GetChildren/GetDescendants'] = "LUMEN-T0045",
-    ['Instance:IsA matches the inheritance chain'] = "LUMEN-T0046",
-    ['Lighting properties can be read'] = "LUMEN-T0047",
-    ['Luau syntax features execute'] = "LUMEN-T0048",
-    ['NumberRange constructors'] = "LUMEN-T0049",
-    ['NumberSequence and Keypoints'] = "LUMEN-T0050",
-    ['PhysicalProperties construction'] = "LUMEN-T0051",
-    ['Players.LocalPlayer exists or is nil'] = "LUMEN-T0052",
-    ['Random construction and methods'] = "LUMEN-T0053",
-    ['Ray construction and properties'] = "LUMEN-T0054",
-    ['Rect construction and properties'] = "LUMEN-T0055",
-    ['Region3 construction and properties'] = "LUMEN-T0056",
-    ['ReplicatedStorage and ServerStorage can be reached'] = "LUMEN-T0057",
-    ['RunService events fire'] = "LUMEN-T0058",
-    ['RunService knows the client and fires frame events'] = "LUMEN-T0059",
-    ['StarterGui / PlayerGui style containers accept ScreenGui'] = "LUMEN-T0060",
-    ['Studio-only services are not exposed to a client'] = "LUMEN-T0061",
-    ['TweenInfo construction'] = "LUMEN-T0062",
-    ['TweenInfo keeps its settings and tweens play'] = "LUMEN-T0063",
-    ['UDim and UDim2 constructors'] = "LUMEN-T0064",
-    ['UI layout objects parent under Frame'] = "LUMEN-T0065",
-    ['getsenv reads an active script environment'] = "LUMEN-T0066",
-    ['Vector2 arithmetic'] = "LUMEN-T0067",
-    ['Vector2 math operations'] = "LUMEN-T0068",
-    ['Vector2.new and components'] = "LUMEN-T0069",
-    ['Vector2int16 construction'] = "LUMEN-T0070",
-    ['Vector3 FuzzyEq and component access'] = "LUMEN-T0071",
-    ['Vector3 arithmetic'] = "LUMEN-T0072",
-    ['Vector3 math operations'] = "LUMEN-T0073",
-    ['Vector3.new and components'] = "LUMEN-T0074",
-    ['Vector3int16 construction'] = "LUMEN-T0075",
-    ['WebSocket.connect echoes a message'] = "LUMEN-T0076",
-    ['Workspace:Blockcast hits a known part'] = "LUMEN-T0077",
-    ['Workspace:GetPartBoundsInBox finds a known part'] = "LUMEN-T0078",
-    ['Workspace:GetPartBoundsInRadius finds a known part'] = "LUMEN-T0079",
-    ['Workspace:Raycast hits a known part'] = "LUMEN-T0080",
-    ['Workspace:Raycast respects Exclude filters and misses'] = "LUMEN-T0081",
-    ['Workspace:Spherecast hits a known part'] = "LUMEN-T0082",
-    ['enum items match their name and value'] = "LUMEN-T0083",
-    ['appendfile appends to an existing file'] = "LUMEN-T0084",
-    ['base64 handles binary and multi-byte data'] = "LUMEN-T0085",
-    ['base64decode matches the RFC 4648 examples'] = "LUMEN-T0086",
-    ['base64encode matches the RFC 4648 examples'] = "LUMEN-T0087",
-    ['benchmark: '] = "LUMEN-T0088",
-    ['benchmark: loadstring unavailable'] = "LUMEN-T0089",
-    ['benchmark: results are not too noisy'] = "LUMEN-T0090",
-    ['benchmark: pure-Luau control loop'] = "LUMEN-T0091",
-    ['benchmark: results are stable run to run'] = "LUMEN-T0092",
-    ['benchmark: Vector2 and Vector3 speeds are close'] = "LUMEN-T0093",
-    ['benchmark: timer is precise enough'] = "LUMEN-T0094",
-    ['benchmarks enabled'] = "LUMEN-T0095",
-    ['bit32 bit operations'] = "LUMEN-T0096",
-    ['print, warn and error were not replaced'] = "LUMEN-T0097",
-    ['buffer fill/fromstring/tostring'] = "LUMEN-T0098",
-    ['buffer read and write'] = "LUMEN-T0099",
-    ['cache functions work together'] = "LUMEN-T0100",
-    ['globals saved at the start did not change'] = "LUMEN-T0101",
-    ['checkcaller is true on the executor thread'] = "LUMEN-T0102",
-    ['cloned and wrapped functions differ from the original'] = "LUMEN-T0103",
-    ['clonefunction creates a separate function'] = "LUMEN-T0104",
-    ['compareinstances matches a cloneref to its original'] = "LUMEN-T0105",
-    ['cloneref and compareinstances share instance state'] = "LUMEN-T0106",
-    ['common client service methods can be called'] = "LUMEN-T0107",
-    ['connection Fire calls the function'] = "LUMEN-T0108",
-    ['core datatypes are available'] = "LUMEN-T0109",
-    ['coroutine create/resume/yield'] = "LUMEN-T0110",
-    ['coroutine environment stays separate'] = "LUMEN-T0111",
-    ['coroutine yield/resume passes values and reports status'] = "LUMEN-T0112",
-    ['coroutine.isyieldable inside a coroutine'] = "LUMEN-T0113",
-    ['coroutine.isyieldable reflects the running thread'] = "LUMEN-T0114",
-    ['coroutine.running returns the main thread or a coroutine'] = "LUMEN-T0115",
-    ['coroutine.wrap passes values'] = "LUMEN-T0116",
-    ['crypt.base64encode/decode agree with base64encode/decode'] = "LUMEN-T0117",
-    ['crypt.encrypt output depends on key'] = "LUMEN-T0118",
-    ['crypt.decrypt undoes crypt.encrypt'] = "LUMEN-T0119",
-    ['crypt.generatebytes returns new bytes of the right size'] = "LUMEN-T0120",
-    ['crypt.generatekey returns a different key each time'] = "LUMEN-T0121",
-    ['crypt.hash is repeatable and changes with the input'] = "LUMEN-T0122",
-    ['crypt.hash matches known hashes'] = "LUMEN-T0123",
-    ['common enums have their items'] = "LUMEN-T0124",
-    ['debug library has its functions'] = "LUMEN-T0125",
-    ['debug library is not replaced by a logging proxy'] = "LUMEN-T0126",
-    ['debug library functions stay the same'] = "LUMEN-T0127",
-    ['debug profile and memory category calls'] = "LUMEN-T0128",
-    ['debug traceback and source still work'] = "LUMEN-T0129",
-    ['debug.getconstant / setconstant / getconstants'] = "LUMEN-T0130",
-    ['debug.getfenv / setfenv control a function environment'] = "LUMEN-T0131",
-    ['debug.getmetatable / setmetatable work on tables'] = "LUMEN-T0133",
-    ['debug.getregistry returns a table'] = "LUMEN-T0135",
-    ['debug.getstack / setstack read and write the stack'] = "LUMEN-T0136",
-    ['debug.getupvalue / setupvalue / getupvalues'] = "LUMEN-T0137",
-    ['debug.info / debug.getinfo describe a function'] = "LUMEN-T0139",
-    ['debug.info reports correct line numbers'] = "LUMEN-T0140",
-    ['debug.info reports source and line'] = "LUMEN-T0141",
-    ['debug.info source tells C and Lua apart'] = "LUMEN-T0142",
-    ['debug.profilebegin / profileend and memory categories'] = "LUMEN-T0143",
-    ['debug.traceback contains a stack trace'] = "LUMEN-T0145",
-    ['debug.traceback returns a usable stack trace'] = "LUMEN-T0146",
-    ['decompile returns source for a script'] = "LUMEN-T0147",
-    ['delfile removes a file'] = "LUMEN-T0148",
-    ['Axes and Faces datatypes work'] = "LUMEN-T0149",
-    ['Roblox services can be found'] = "LUMEN-T0150",
-    ['container and value classes can be created'] = "LUMEN-T0151",
-    ['other datatypes can be created'] = "LUMEN-T0152",
-    ['service properties and methods can be read'] = "LUMEN-T0153",
-    ['dofile executes a file immediately'] = "LUMEN-T0154",
-    ['engine and Lua functions can be told apart'] = "LUMEN-T0155",
-    ['environment is the same inside pcall'] = "LUMEN-T0156",
-    ['environment changes survive pcall and coroutines'] = "LUMEN-T0157",
-    ['errors and stack traces look real'] = "LUMEN-T0158",
-    ['error levels and stack information'] = "LUMEN-T0159",
-    ['coroutine.resume catches errors'] = "LUMEN-T0160",
-    ['executor and game have different globals'] = "LUMEN-T0161",
-    ['executor environment is separate from the game'] = "LUMEN-T0162",
-    ['executor environment is not a proxy of _G'] = "LUMEN-T0163",
-    ['Instance classes can be created on the client'] = "LUMEN-T0164",
-    ['filtergc accepts function filters'] = "LUMEN-T0165",
-    ['filtergc returns filtered results'] = "LUMEN-T0166",
-    ['fireclickdetector fires MouseClick'] = "LUMEN-T0167",
-    ['fireclickdetector runs on a ClickDetector'] = "LUMEN-T0168",
-    ['fireproximityprompt fires Triggered'] = "LUMEN-T0169",
-    ['fireproximityprompt runs on a ProximityPrompt'] = "LUMEN-T0170",
-    ['firesignal calls a connected function with arguments'] = "LUMEN-T0171",
-    ['firesignal calls connected functions'] = "LUMEN-T0172",
-    ['firetouchinterest fires Touched'] = "LUMEN-T0173",
-    ['metatable of game is not wrapped'] = "LUMEN-T0174",
-    ['game:GetService errors for invalid names'] = "LUMEN-T0175",
-    ['game:GetService returns same instance on repeated calls'] = "LUMEN-T0176",
-    ['game:GetService returns valid services'] = "LUMEN-T0177",
-    ['game:HttpGet returns the response body'] = "LUMEN-T0178",
-    ['getactors and runonactor work with Actors'] = "LUMEN-T0179",
-    ['getcallbackvalue reads BindableFunction.OnInvoke'] = "LUMEN-T0180",
-    ['getcallbackvalue returns a stored callback'] = "LUMEN-T0181",
-    ['getcallingscript returns nil or a BaseScript'] = "LUMEN-T0182",
-    ['getconnections lists a live connection'] = "LUMEN-T0183",
-    ['getconnections returns an empty list for a fresh signal'] = "LUMEN-T0184",
-    ['getconnections returns live connections'] = "LUMEN-T0185",
-    ['getconstant/setconstant read and write constants'] = "LUMEN-T0186",
-    ['getconstants lists a function\'s constants'] = "LUMEN-T0187",
-    ['getcustomasset maps a file to an asset URL'] = "LUMEN-T0188",
-    ['getexecutorname and getexecutor match identifyexecutor'] = "LUMEN-T0189",
-    ['getfenv returns usable environments'] = "LUMEN-T0190",
-    ['getfenv(0) is an environment table'] = "LUMEN-T0191",
-    ['getfpscap and setfpscap read and restore the frame cap'] = "LUMEN-T0192",
-    ['getfunctionhash is stable and unique per function'] = "LUMEN-T0193",
-    ['getfunctionhash is stable for identical bytecode'] = "LUMEN-T0194",
-    ['getgc sees a new function'] = "LUMEN-T0195",
-    ['getgc includes closures created by this script'] = "LUMEN-T0196",
-    ['getgc returns live values'] = "LUMEN-T0197",
-    ['getgenv has game'] = "LUMEN-T0198",
-    ['getgenv keeps globals'] = "LUMEN-T0199",
-    ['getgenv returns a table'] = "LUMEN-T0200",
-    ['getgenv returns the same table on every call'] = "LUMEN-T0201",
-    ['getgenv table is the same one between calls'] = "LUMEN-T0202",
-    ['gethui returns a container that accepts UI'] = "LUMEN-T0203",
-    ['gethui returns a hidden UI container'] = "LUMEN-T0204",
-    ['gethwid returns the same ID each time'] = "LUMEN-T0205",
-    ['getinstances includes a newly parented instance'] = "LUMEN-T0206",
-    ['getinstances returns a table containing live instances'] = "LUMEN-T0207",
-    ['getloadedmodules returns ModuleScripts'] = "LUMEN-T0208",
-    ['getnamecallmethod can be called outside a namecall'] = "LUMEN-T0209",
-    ['getnilinstances includes an unparented instance'] = "LUMEN-T0210",
-    ['getnilinstances includes unparented instances'] = "LUMEN-T0211",
-    ['getobjects loads an asset'] = "LUMEN-T0212",
-    ['getproto/getprotos find inner functions'] = "LUMEN-T0213",
-    ['getrawmetatable returns the real metatable of locked tables'] = "LUMEN-T0214",
-    ['getrawmetatable returns the metatable of game'] = "LUMEN-T0215",
-    ['getrawmetatable returns the real table metatable'] = "LUMEN-T0216",
-    ['getreg returns a filled registry'] = "LUMEN-T0217",
-    ['getrenv returns the game environment'] = "LUMEN-T0218",
-    ['getrunningscripts returns BaseScripts'] = "LUMEN-T0219",
-    ['getscriptbytecode returns bytecode'] = "LUMEN-T0220",
-    ['getscriptclosure returns a Lua closure'] = "LUMEN-T0221",
-    ['getscriptfromthread returns the script for the running thread'] = "LUMEN-T0222",
-    ['getscripthash returns a SHA-384 digest for compiled scripts'] = "LUMEN-T0223",
-    ['getscripts includes a Script instance'] = "LUMEN-T0224",
-    ['getstack/setstack read and write locals'] = "LUMEN-T0225",
-    ['getthreadidentity returns a number'] = "LUMEN-T0226",
-    ['getupvalue/setupvalue read and write upvalues'] = "LUMEN-T0227",
-    ['getupvalues lists every upvalue'] = "LUMEN-T0228",
-    ['list of globals stays the same'] = "LUMEN-T0229",
-    ['global constructors are C closures'] = "LUMEN-T0230",
-    ['global tables have no proxy chain'] = "LUMEN-T0231",
-    ['global writes are not secretly intercepted'] = "LUMEN-T0232",
-    ['setscriptable changes and restores an Instance property'] = "LUMEN-T0233",
-    ['gethiddenproperty reads what sethiddenproperty set'] = "LUMEN-T0234",
-    ['getfunctionhash works before and after hookfunction'] = "LUMEN-T0235",
-    ['hookfunction forwards arguments and multiple returns'] = "LUMEN-T0236",
-    ['hookfunction hooks and restores a C function'] = "LUMEN-T0237",
-    ['hookfunction can be undone'] = "LUMEN-T0238",
-    ['hookfunction returns the real original'] = "LUMEN-T0239",
-    ['hookfunction replaces and restores a Lua function'] = "LUMEN-T0240",
-    ['hookmetamethod hooks __index and restores it'] = "LUMEN-T0241",
-    ['identifyexecutor returns a name and optional version'] = "LUMEN-T0242",
-    ['iscclosure and islclosure tell C and Lua apart'] = "LUMEN-T0243",
-    ['isexecutorclosure tells executor and engine functions apart'] = "LUMEN-T0244",
-    ['isfile tells files and folders apart'] = "LUMEN-T0245",
-    ['isrbxactive returns a boolean'] = "LUMEN-T0246",
-    ['isrenderobj and render properties work on Drawing objects'] = "LUMEN-T0247",
-    ['keypress/keyrelease pair'] = "LUMEN-T0248",
-    ['listfiles lists created files'] = "LUMEN-T0249",
-    ['listfiles returns an empty table for an empty folder'] = "LUMEN-T0250",
-    ['loadfile compiles a file without executing it'] = "LUMEN-T0251",
-    ['loadstring chunks see the executor environment'] = "LUMEN-T0252",
-    ['loadstring compiles and runs a chunk'] = "LUMEN-T0253",
-    ['lz4decompress undoes lz4compress'] = "LUMEN-T0254",
-    ['makefolder, isfolder and delfolder'] = "LUMEN-T0255",
-    ['math.fmod/modf and modulo operator'] = "LUMEN-T0256",
-    ['math.noise is repeatable and in range'] = "LUMEN-T0257",
-    ['math.random range and seeds'] = "LUMEN-T0258",
-    ['math.round/sign/clamp'] = "LUMEN-T0259",
-    ['metatable metamethods'] = "LUMEN-T0260",
-    ['missing children are nil, not stand-in instances'] = "LUMEN-T0261",
-    ['mouse1click/mouse2click fire'] = "LUMEN-T0262",
-    ['mouse1press/mouse1release pair'] = "LUMEN-T0263",
-    ['mouse2press/mouse2release pair'] = "LUMEN-T0264",
-    ['mousemoveabs moves the mouse absolutely'] = "LUMEN-T0265",
-    ['mousemoverel moves the mouse relatively'] = "LUMEN-T0266",
-    ['mousescroll scrolls the mouse wheel'] = "LUMEN-T0267",
-    ['namecall hook sees GetService and passes it on'] = "LUMEN-T0268",
-    ['namecall logging does not change the method name'] = "LUMEN-T0269",
-    ['web requests take a realistic time'] = "LUMEN-T0270",
-    ['newcclosure keeps varargs'] = "LUMEN-T0271",
-    ['newcclosure produces a callable C closure'] = "LUMEN-T0272",
-    ['newcclosure wrapper counts as a C closure'] = "LUMEN-T0273",
-    ['no known logger globals are visible'] = "LUMEN-T0274",
-    ['original __namecall is an engine C closure'] = "LUMEN-T0275",
-    ['os.clock/os.time/os.date'] = "LUMEN-T0276",
-    ['pairs and ipairs on game return instances'] = "LUMEN-T0277",
-    ['changing parents, destroying and ancestry'] = "LUMEN-T0278",
-    ['pcall and xpcall errors'] = "LUMEN-T0279",
-    ['data store services can be found'] = "LUMEN-T0280",
-    ['queue_on_teleport exists (not called)'] = "LUMEN-T0281",
-    ['raw and normal global lookups match'] = "LUMEN-T0282",
-    ['rawequal/rawget/rawset bypass metamethods'] = "LUMEN-T0283",
-    ['rawget and normal access match on executor globals'] = "LUMEN-T0284",
-    ['rconsolecreate and rconsoledestroy'] = "LUMEN-T0285",
-    ['rconsoleinfo, rconsolewarn and rconsoleerr'] = "LUMEN-T0286",
-    ['rconsoleinput exists (not called)'] = "LUMEN-T0287",
-    ['rconsoleprint writes without error'] = "LUMEN-T0288",
-    ['rconsolesettitle updates the title'] = "LUMEN-T0289",
-    ['readfile errors for a missing file'] = "LUMEN-T0290",
-    ['replicatesignal checks signal arguments'] = "LUMEN-T0291",
-    ['request rejects bad arguments'] = "LUMEN-T0292",
-    ['request returns a full response table'] = "LUMEN-T0293",
-    ['request sends a custom header and a POST body'] = "LUMEN-T0294",
-    ['require on a ModuleScript returns a table'] = "LUMEN-T0295",
-    ['restorefunction restores the first original across stacked hooks'] = "LUMEN-T0296",
-    ['debug functions return function details'] = "LUMEN-T0297",
-    ['cleardrawcache exists'] = "LUMEN-T0336",
-    ['saveinstance saves the running place'] = "LUMEN-T0298",
-    ['select and varargs'] = "LUMEN-T0299",
-    ['sensitive functions are not secretly wrapped'] = "LUMEN-T0300",
-    ['getclipboard returns what setclipboard copied'] = "LUMEN-T0301",
-    ['setfenv/getfenv control a function environment'] = "LUMEN-T0302",
-    ['setfenv/getfenv(0) does not leak into other closures'] = "LUMEN-T0303",
-    ['setnamecallmethod changes the active namecall'] = "LUMEN-T0304",
-    ['setrawmetatable replaces a locked metatable'] = "LUMEN-T0305",
-    ['setreadonly turns write protection on and off'] = "LUMEN-T0306",
-    ['setthreadidentity changes the identity and back'] = "LUMEN-T0307",
-    ['shared is a plain table'] = "LUMEN-T0308",
-    ['shared table is not a proxy of the executor environment'] = "LUMEN-T0309",
-    ['services with side effects can be found'] = "LUMEN-T0310",
-    ['logged functions stay the same in getgc'] = "LUMEN-T0311",
-    ['string.byte and string.char'] = "LUMEN-T0312",
-    ['string.find/match/gmatch/gsub'] = "LUMEN-T0313",
-    ['string.format specifiers'] = "LUMEN-T0314",
-    ['string.split handles empty fields'] = "LUMEN-T0315",
-    ['string.sub/rep/reverse/len'] = "LUMEN-T0316",
-    ['suite completed without crashing'] = "LUMEN-T0317",
-    ['table.clear and table.clone'] = "LUMEN-T0318",
-    ['table.find and table.create'] = "LUMEN-T0319",
-    ['table.freeze blocks changes'] = "LUMEN-T0320",
-    ['table.insert/remove/concat/sort'] = "LUMEN-T0321",
-    ['task.cancel stops a delayed thread'] = "LUMEN-T0322",
-    ['task.delay respects its schedule'] = "LUMEN-T0323",
-    ['task.spawn and task.defer run'] = "LUMEN-T0324",
-    ['task.wait returns a number'] = "LUMEN-T0325",
-    ['temporary global is fully removed'] = "LUMEN-T0326",
-    ['temporary metamethod hook is fully removed'] = "LUMEN-T0327",
-    ['tonumber parsing'] = "LUMEN-T0328",
-    ['utf8 encode and decode'] = "LUMEN-T0329",
-    ['vector library operations'] = "LUMEN-T0335",
-    ['vector, CFrame and UI datatypes have their constructors'] = "LUMEN-T0330",
-    ['common executor functions were not replaced'] = "LUMEN-T0331",
-    ['common globals have the right types'] = "LUMEN-T0332",
-    ['readfile returns what writefile saved'] = "LUMEN-T0333",
-    ['newcclosure yields the way UNC or sUNC describes'] = "LUMEN-T0334",
-    ['crypt.random returns new bytes of the right size'] = "LUMEN-T0337",
-    ['crypt.hmac matches a known HMAC-SHA256'] = "LUMEN-T0338",
-    ['isfunctionhooked reports hook state'] = "LUMEN-T0339",
-    ['getconnections entries have state fields and Defer'] = "LUMEN-T0340",
-    ['cache.replace swaps name-lookup results'] = "LUMEN-T0341",
-    ['getrenv writes reach game globals'] = "LUMEN-T0342",
-    ['request rejects non-http schemes'] = "LUMEN-T0343",
-    ['clearqueueonteleport exists (not called)'] = "LUMEN-T0344",
-    ['getfunctionhash throws for C closures'] = "LUMEN-T0345",
-    ["hookfunction keeps the function's debug info"] = "LUMEN-T0346",
-    ['hookfunction swaps upvalues with the hook'] = "LUMEN-T0347",
-    ['hookfunction passes nil arguments through'] = "LUMEN-T0348",
-    ['cache.invalidate forgets an instance until it is found again'] = "LUMEN-T0349",
-    ['cache.iscached is false after invalidate and true for a cached instance'] = "LUMEN-T0350",
-    ['getcallbackvalue rejects invalid instances and returns the assigned callback'] = "LUMEN-T0351",
-    ['cloneref keeps the type and can reach the game tree'] = "LUMEN-T0352",
-    ['compareinstances matches nested clonerefs but not Instance clones'] = "LUMEN-T0353",
-    ['getrenv has its own _G and globals, separate from getgenv'] = "LUMEN-T0354",
-    ['firesignal passes arguments to GUI and property signals and hides the caller'] = "LUMEN-T0355",
-    ['base64encode of long input adds no newline and decodes back'] = "LUMEN-T0356",
-    ['lz4compress starts small input with byte 48 and shrinks repeated input'] = "LUMEN-T0357",
-    ['getgc(true) contains function, table, and userdata values'] = "LUMEN-T0358",
-    ['getgenv shares globals with the current environment but not its function env'] = "LUMEN-T0359",
-    ['getloadedmodules returns no duplicate modules'] = "LUMEN-T0360",
-    ['setrawmetatable returns the object and sets the exact metatable'] = "LUMEN-T0361",
-    ['getscripts excludes CoreGui and CorePackages descendants'] = "LUMEN-T0362",
-    ['getsenv returns the same environment and it has script'] = "LUMEN-T0363",
-    ['debug.getproto rejects bad indexes and inactive functions cannot be called'] = "LUMEN-T0364",
-    ['debug constant and upvalue APIs reject invalid arguments'] = "LUMEN-T0365",
-    ['debug.getinfo reports typed fields for a Lua function'] = "LUMEN-T0366",
-    ['debug.getstack reads another thread and rejects huge indexes'] = "LUMEN-T0367",
-    ['getfunctionhash differs for vararg, changed and empty functions'] = "LUMEN-T0368",
-    ['filtergc default options return a table and returnOne returns the function'] = "LUMEN-T0369",
-    ['filtergc matches tables and functions by keys, values, hash, and NaN constants'] = "LUMEN-T0370",
-    ['hookfunction rejects one argument and supports Lua-to-C replacement'] = "LUMEN-T0371",
-    ['hookfunction supports newcclosure replacements in both directions'] = "LUMEN-T0372",
-    ['hookfunction restores every kind of replacement'] = "LUMEN-T0373",
-    ['clonefunction keeps its environment and ignores later hooks'] = "LUMEN-T0374",
-    ['restorefunction restores Lua, C, and native replacements'] = "LUMEN-T0375",
-    ['closure checks handle wrapped and script functions'] = "LUMEN-T0376",
-    ['firetouchinterest works from a distance'] = "LUMEN-T0377",
-    ['newcclosure keeps the running thread and reports line -1'] = "LUMEN-T0378",
-    ['newcclosure yields through nested clones and keeps argument types'] = "LUMEN-T0379",
-    ['getscripthash changes with source and hashes client scripts'] = "LUMEN-T0380",
-    ['request reports Content-Length matching the body and decodes JSON'] = "LUMEN-T0381",
-    ['fireclickdetector fires unparented detectors and selects events by third argument'] = "LUMEN-T0382",
-    ['getconnections handles Once, Wait, C and foreign connections'] = "LUMEN-T0383",
-    ['connection Fire keeps binary arguments and hides the caller'] = "LUMEN-T0384",
-    ['filesystem creates nested folders and files and lists the root'] = "LUMEN-T0385",
-    ['writefile rejects dangerous extensions and appendfile/loadfile handle data and arguments'] = "LUMEN-T0386",
-    ['gethiddenproperty reads specific hidden values and rejects invalid names'] = "LUMEN-T0387",
-    ['setscriptable makes hidden properties indexable by name'] = "LUMEN-T0388",
-    ['isscriptable reports hidden and changed properties'] = "LUMEN-T0389",
-    ['isreadonly detects table.freeze'] = "LUMEN-T0390",
-    ['setthreadidentity changes what identities 0, 2, 6 and 8 can do'] = "LUMEN-T0391",
-    ['gethui returns a stable hidden container outside CoreGui'] = "LUMEN-T0392",
-    ['getscriptbytecode returns bytecode with a valid header byte'] = "LUMEN-T0393",
-    ['decompile output recompiles'] = "LUMEN-T0394",
-    ['loadstring chunks see the executor environment and world'] = "LUMEN-T0395",
-    ['loadstring rejects raw bytecode'] = "LUMEN-T0396",
-    ['WebSocket rejects invalid URLs and fires OnClose when closed'] = "LUMEN-T0397",
-    ['Drawing render properties keep exact values'] = "LUMEN-T0398",
-    ['Drawing rejects fake values and cleardrawcache removes objects'] = "LUMEN-T0399",
-    ['checkcaller and similar functions can be called repeatedly'] = "LUMEN-T0400",
-    ['getrawmetatable(game) exposes a table while getmetatable(game) is non-nil'] = "LUMEN-T0401",
-    ['string.unpack reads what string.pack wrote'] = "LUMEN-T0402",
-    ['string.pack follows byte order and string formats'] = "LUMEN-T0403",
-    ['utf8.offset finds character boundaries in multi-byte text'] = "LUMEN-T0404",
-    ['utf8.len reports the first invalid byte'] = "LUMEN-T0405",
-    ['bit32 rotates match arithmetic on random words'] = "LUMEN-T0406",
-    ['buffer integer accessors wrap correctly at type limits'] = "LUMEN-T0407",
-    ['buffer stores multi-byte integers little-endian'] = "LUMEN-T0408",
-    ['buffer keeps f64 exact and rounds f32'] = "LUMEN-T0409",
-    ['buffer strings keep NUL bytes and enforce bounds'] = "LUMEN-T0410",
-    ['table.move copies overlapping ranges safely'] = "LUMEN-T0411",
-    ['table.pack and table.unpack keep nil holes and ranges'] = "LUMEN-T0412",
-    ['table.sort sorts random data with a custom function'] = "LUMEN-T0413",
-    ['table.isfrozen is false for inner tables and clones'] = "LUMEN-T0414",
-    ['coroutine.close ends a suspended coroutine'] = "LUMEN-T0415",
-    ['coroutine errors keep the original error object'] = "LUMEN-T0416",
-    ['xpcall hands table errors to its handler and returns the result'] = "LUMEN-T0417",
-    ['__iter controls for loops'] = "LUMEN-T0418",
-    ['length, unary, division, concat and order metamethods run'] = "LUMEN-T0419",
-    ['math.noise is zero only at whole numbers'] = "LUMEN-T0420",
-    ['os.date and os.time agree on a UTC time'] = "LUMEN-T0421",
-    ['attributes keep typed values and clear with nil'] = "LUMEN-T0422",
-    ['attributes reject over-long names and table values'] = "LUMEN-T0423",
-    ['attribute change signals report the attribute name'] = "LUMEN-T0424",
-    ['GetPropertyChangedSignal fires only for its own property'] = "LUMEN-T0425",
-    ['ValueBase.Changed passes the new value'] = "LUMEN-T0426",
-    ['ChildAdded and ChildRemoved report the moved instance'] = "LUMEN-T0427",
-    ['descendant signals see nested instances'] = "LUMEN-T0428",
-    ['AncestryChanged reports the child and its new parent'] = "LUMEN-T0429",
-    ['ancestor lookups walk up by name, class and inheritance'] = "LUMEN-T0430",
-    ['child lookups tell exact class and inherited class apart'] = "LUMEN-T0431",
-    ['GetFullName joins ancestor names with dots'] = "LUMEN-T0432",
-    ['ClearAllChildren destroys every child'] = "LUMEN-T0433",
-    ['Destroy permanently locks the Parent property'] = "LUMEN-T0434",
-    ['Clone skips instances that are not Archivable'] = "LUMEN-T0435",
-    ['Clone updates references inside the copied tree'] = "LUMEN-T0436",
-    ['instances reject unknown members and wrong property types'] = "LUMEN-T0437",
-    ['BasePart CFrame, Position and Orientation stay linked'] = "LUMEN-T0438",
-    ['Model:PivotTo moves parts and keeps their offsets'] = "LUMEN-T0439",
-    ['HttpService:GenerateGUID returns unique valid IDs'] = "LUMEN-T0440",
-    ['TweenService:GetValue matches the easing formulas'] = "LUMEN-T0441",
-    ['Vector3 per-component helpers match scalar math'] = "LUMEN-T0442",
-    ['Vector3:Angle is signed only when given an axis'] = "LUMEN-T0443",
-    ['CFrame.lookAt faces its target'] = "LUMEN-T0444",
-    ['CFrame rotation vectors stay orthonormal'] = "LUMEN-T0445",
-    ['CFrame point transforms match its component matrix'] = "LUMEN-T0446",
-    ['CFrame.fromMatrix rebuilds a CFrame from its basis'] = "LUMEN-T0447",
-    ['UDim2 addition, subtraction and Lerp work per component'] = "LUMEN-T0448",
-    ['Color3 hex conversion works both ways'] = "LUMEN-T0449",
-    ['Random streams repeat for the same seed and clone'] = "LUMEN-T0450",
-    ['DateTime ISO 8601 conversion matches os.date'] = "LUMEN-T0451",
-    ['hookproto replaces new closures of a function prototype'] = "LUMEN-T0452",
-    ['isprotohooked follows hookproto and restoreproto'] = "LUMEN-T0453",
-    ['restoreproto brings back the original prototype'] = "LUMEN-T0454",
-    ['setstackhidden hides a function from the call stack'] = "LUMEN-T0455",
-    ['isnewcclosure is true only for newcclosure results'] = "LUMEN-T0456",
-    ['newlclosure wraps a function in a Lua closure'] = "LUMEN-T0457",
-    ['getfunctionbytecode returns a function\'s own bytecode'] = "LUMEN-T0458",
-    ['trampolinecall runs a function under a chosen call stack'] = "LUMEN-T0459",
-    ['oth.hook replaces a C function and keeps the original callable'] = "LUMEN-T0460",
-    ['oth.unhook restores the original function'] = "LUMEN-T0461",
-    ['oth.is_hook_thread is true only inside a hook'] = "LUMEN-T0462",
-    ['oth.get_root_callback returns a function inside a hook'] = "LUMEN-T0463",
-    ['oth.get_original_thread returns the calling thread'] = "LUMEN-T0464",
-    ['debug.getcallstack lists the running functions in order'] = "LUMEN-T0465",
-    ['debug.isvalidlevel matches the real stack depth'] = "LUMEN-T0466",
-    ['debug.setinfo renames a function'] = "LUMEN-T0467",
-    ['makereadonly freezes a table'] = "LUMEN-T0468",
-    ['makewriteable unfreezes a table'] = "LUMEN-T0469",
-    ['getallthreads includes running and waiting threads'] = "LUMEN-T0470",
-    ['runonthread runs code on the given thread'] = "LUMEN-T0471",
-    ['getactorthreads lists threads running on an Actor'] = "LUMEN-T0472",
-    ['getactorfromthread maps a thread to its Actor'] = "LUMEN-T0473",
-    ['isparallel follows task.desynchronize'] = "LUMEN-T0474",
-    ['isexecutorthread tells executor and game threads apart'] = "LUMEN-T0475",
-    ['getscriptthread returns a script\'s running thread'] = "LUMEN-T0476",
-    ['createcommchannel carries values from an Actor'] = "LUMEN-T0477",
-    ['getcommchannel finds a channel by its id'] = "LUMEN-T0478",
-    ['gettenv returns a thread\'s environment'] = "LUMEN-T0479",
-    ['getmenv returns a module\'s environment'] = "LUMEN-T0480",
-    ['getoriginalenv returns a protected copy of the environment'] = "LUMEN-T0481",
-    ['hooksignal sees a signal and can block it'] = "LUMEN-T0482",
-    ['issignalhooked follows hooksignal and restoresignal'] = "LUMEN-T0483",
-    ['restoresignal removes a signal hook'] = "LUMEN-T0484",
-    ['getsignalarguments lists a signal\'s argument types'] = "LUMEN-T0485",
-    ['getsignalargumentsinfo names a signal\'s arguments'] = "LUMEN-T0486",
-    ['getsignalwhitelist lists the signals that can replicate'] = "LUMEN-T0487",
-    ['cansignalreplicate tells replicated signals apart'] = "LUMEN-T0488",
-    ['Signal.new creates a working signal'] = "LUMEN-T0489",
-    ['getproperties returns an instance\'s properties'] = "LUMEN-T0490",
-    ['gethiddenproperties returns only hidden properties'] = "LUMEN-T0491",
-    ['getmodules lists every ModuleScript'] = "LUMEN-T0492",
-    ['getrendersteppedlist finds a bound render step'] = "LUMEN-T0493",
-    ['iscorescript is true for Roblox\'s own scripts'] = "LUMEN-T0494",
-    ['isnetworkowner matches physics ownership'] = "LUMEN-T0495",
-    ['getfflag reads FastFlags'] = "LUMEN-T0496",
-    ['writecustomasset writes a file and returns its asset URL'] = "LUMEN-T0497",
-    ['renamefile renames a file inside its folder'] = "LUMEN-T0498",
-    ['movefile moves a file to another folder'] = "LUMEN-T0499",
-    ['DirectoryWatcher.new reports changed files'] = "LUMEN-T0500",
-    ['Regex.new matches and replaces with real regular expressions'] = "LUMEN-T0501",
-    ['Regex.Escape escapes every special character'] = "LUMEN-T0502",
-    ['game:HttpPost sends a body and returns the response'] = "LUMEN-T0503",
-    ['files outside the workspace cannot be read'] = "LUMEN-T0504",
-    ['loadfile rejects raw bytecode'] = "LUMEN-T0505",
-    ['web requests do not carry the Roblox login'] = "LUMEN-T0506",
-    ['scripts cannot spend Robux directly'] = "LUMEN-T0507",
-    ['scripts cannot send requests as the logged-in player'] = "LUMEN-T0508",
-    ['scripts cannot open programs or links outside Roblox'] = "LUMEN-T0509",
+    ['API functions: '] = "ISOTOPE-T0001",
+    ['BillboardGui and SurfaceGui accept Frame children'] = "ISOTOPE-T0002",
+    ['BindableEvent and BindableFunction work locally'] = "ISOTOPE-T0003",
+    ['BrickColor constructors'] = "ISOTOPE-T0004",
+    ['CFrame FuzzyEq'] = "ISOTOPE-T0005",
+    ['CFrame Lerp and Orthonormalize'] = "ISOTOPE-T0006",
+    ['CFrame PointToWorldSpace/VectorToWorldSpace'] = "ISOTOPE-T0007",
+    ['CFrame ToEulerAngles and ToAxisAngle'] = "ISOTOPE-T0008",
+    ['CFrame ToWorldSpace/ToObjectSpace'] = "ISOTOPE-T0009",
+    ['CFrame components and vectors'] = "ISOTOPE-T0010",
+    ['CFrame inverse and multiplication'] = "ISOTOPE-T0011",
+    ['CFrame.new constructors'] = "ISOTOPE-T0012",
+    ['CollectionService adds and removes tags'] = "ISOTOPE-T0013",
+    ['Color3 Lerp and toHSV'] = "ISOTOPE-T0014",
+    ['Color3 constructors and components'] = "ISOTOPE-T0015",
+    ['ColorSequence and Keypoints'] = "ISOTOPE-T0016",
+    ['DataModel is available'] = "ISOTOPE-T0017",
+    ['DateTime construction and methods'] = "ISOTOPE-T0018",
+    ['DateTime errors are not faked'] = "ISOTOPE-T0019",
+    ['Drawing properties reject invalid types'] = "ISOTOPE-T0020",
+    ['Drawing helper functions agree'] = "ISOTOPE-T0021",
+    ['Drawing.Fonts has the standard fonts'] = "ISOTOPE-T0022",
+    ['Drawing:Destroy removes the object'] = "ISOTOPE-T0023",
+    ['Drawing.new creates Circle/Square/Image/Quad/Triangle'] = "ISOTOPE-T0024",
+    ['Drawing.new creates a Line'] = "ISOTOPE-T0025",
+    ['Drawing.new creates a Text object'] = "ISOTOPE-T0026",
+    ['Enum items keep the same values'] = "ISOTOPE-T0027",
+    ['Enum is available'] = "ISOTOPE-T0028",
+    ['Enum iteration and GetEnumItems'] = "ISOTOPE-T0029",
+    ['Enum lookups reject unknown names and values'] = "ISOTOPE-T0030",
+    ['every item of every enum can be looked up'] = "ISOTOPE-T0031",
+    ['Enum:GetEnums returns all enum types'] = "ISOTOPE-T0032",
+    ['Font construction'] = "ISOTOPE-T0033",
+    ['GUI properties keep their values'] = "ISOTOPE-T0034",
+    ['GUI hierarchy ScreenGui → Frame → TextLabel parents correctly'] = "ISOTOPE-T0035",
+    ['GetChildren / GetDescendants ordering and counts'] = "ISOTOPE-T0036",
+    ['HttpService JSON helpers work without network'] = "ISOTOPE-T0037",
+    ['creating, moving and removing Instances fires signals'] = "ISOTOPE-T0038",
+    ['Instance metatable cannot be faked'] = "ISOTOPE-T0039",
+    ['Instance properties reflect changes'] = "ISOTOPE-T0040",
+    ['Instance.new creates all basic types'] = "ISOTOPE-T0041",
+    ['Instance:Clone produces an identical copy'] = "ISOTOPE-T0042",
+    ['Instance:Destroy removes from parent and disconnects'] = "ISOTOPE-T0043",
+    ['Instance:FindFirstChild and :WaitForChild'] = "ISOTOPE-T0044",
+    ['Instance:GetChildren/GetDescendants'] = "ISOTOPE-T0045",
+    ['Instance:IsA matches the inheritance chain'] = "ISOTOPE-T0046",
+    ['Lighting properties can be read'] = "ISOTOPE-T0047",
+    ['Luau syntax features execute'] = "ISOTOPE-T0048",
+    ['NumberRange constructors'] = "ISOTOPE-T0049",
+    ['NumberSequence and Keypoints'] = "ISOTOPE-T0050",
+    ['PhysicalProperties construction'] = "ISOTOPE-T0051",
+    ['Players.LocalPlayer exists or is nil'] = "ISOTOPE-T0052",
+    ['Random construction and methods'] = "ISOTOPE-T0053",
+    ['Ray construction and properties'] = "ISOTOPE-T0054",
+    ['Rect construction and properties'] = "ISOTOPE-T0055",
+    ['Region3 construction and properties'] = "ISOTOPE-T0056",
+    ['ReplicatedStorage and ServerStorage can be reached'] = "ISOTOPE-T0057",
+    ['RunService events fire'] = "ISOTOPE-T0058",
+    ['RunService knows the client and fires frame events'] = "ISOTOPE-T0059",
+    ['StarterGui / PlayerGui style containers accept ScreenGui'] = "ISOTOPE-T0060",
+    ['Studio-only services are not exposed to a client'] = "ISOTOPE-T0061",
+    ['TweenInfo construction'] = "ISOTOPE-T0062",
+    ['TweenInfo keeps its settings and tweens play'] = "ISOTOPE-T0063",
+    ['UDim and UDim2 constructors'] = "ISOTOPE-T0064",
+    ['UI layout objects parent under Frame'] = "ISOTOPE-T0065",
+    ['getsenv reads an active script environment'] = "ISOTOPE-T0066",
+    ['Vector2 arithmetic'] = "ISOTOPE-T0067",
+    ['Vector2 math operations'] = "ISOTOPE-T0068",
+    ['Vector2.new and components'] = "ISOTOPE-T0069",
+    ['Vector2int16 construction'] = "ISOTOPE-T0070",
+    ['Vector3 FuzzyEq and component access'] = "ISOTOPE-T0071",
+    ['Vector3 arithmetic'] = "ISOTOPE-T0072",
+    ['Vector3 math operations'] = "ISOTOPE-T0073",
+    ['Vector3.new and components'] = "ISOTOPE-T0074",
+    ['Vector3int16 construction'] = "ISOTOPE-T0075",
+    ['WebSocket.connect echoes a message'] = "ISOTOPE-T0076",
+    ['Workspace:Blockcast hits a known part'] = "ISOTOPE-T0077",
+    ['Workspace:GetPartBoundsInBox finds a known part'] = "ISOTOPE-T0078",
+    ['Workspace:GetPartBoundsInRadius finds a known part'] = "ISOTOPE-T0079",
+    ['Workspace:Raycast hits a known part'] = "ISOTOPE-T0080",
+    ['Workspace:Raycast respects Exclude filters and misses'] = "ISOTOPE-T0081",
+    ['Workspace:Spherecast hits a known part'] = "ISOTOPE-T0082",
+    ['enum items match their name and value'] = "ISOTOPE-T0083",
+    ['appendfile appends to an existing file'] = "ISOTOPE-T0084",
+    ['base64 handles binary and multi-byte data'] = "ISOTOPE-T0085",
+    ['base64decode matches the RFC 4648 examples'] = "ISOTOPE-T0086",
+    ['base64encode matches the RFC 4648 examples'] = "ISOTOPE-T0087",
+    ['benchmark: '] = "ISOTOPE-T0088",
+    ['benchmark: loadstring unavailable'] = "ISOTOPE-T0089",
+    ['benchmark: results are not too noisy'] = "ISOTOPE-T0090",
+    ['benchmark: pure-Luau control loop'] = "ISOTOPE-T0091",
+    ['benchmark: results are stable run to run'] = "ISOTOPE-T0092",
+    ['benchmark: Vector2 and Vector3 speeds are close'] = "ISOTOPE-T0093",
+    ['benchmark: timer is precise enough'] = "ISOTOPE-T0094",
+    ['benchmarks enabled'] = "ISOTOPE-T0095",
+    ['bit32 bit operations'] = "ISOTOPE-T0096",
+    ['print, warn and error were not replaced'] = "ISOTOPE-T0097",
+    ['buffer fill/fromstring/tostring'] = "ISOTOPE-T0098",
+    ['buffer read and write'] = "ISOTOPE-T0099",
+    ['cache functions work together'] = "ISOTOPE-T0100",
+    ['globals saved at the start did not change'] = "ISOTOPE-T0101",
+    ['checkcaller is true on the executor thread'] = "ISOTOPE-T0102",
+    ['cloned and wrapped functions differ from the original'] = "ISOTOPE-T0103",
+    ['clonefunction creates a separate function'] = "ISOTOPE-T0104",
+    ['compareinstances matches a cloneref to its original'] = "ISOTOPE-T0105",
+    ['cloneref and compareinstances share instance state'] = "ISOTOPE-T0106",
+    ['common client service methods can be called'] = "ISOTOPE-T0107",
+    ['connection Fire calls the function'] = "ISOTOPE-T0108",
+    ['core datatypes are available'] = "ISOTOPE-T0109",
+    ['coroutine create/resume/yield'] = "ISOTOPE-T0110",
+    ['coroutine environment stays separate'] = "ISOTOPE-T0111",
+    ['coroutine yield/resume passes values and reports status'] = "ISOTOPE-T0112",
+    ['coroutine.isyieldable inside a coroutine'] = "ISOTOPE-T0113",
+    ['coroutine.isyieldable reflects the running thread'] = "ISOTOPE-T0114",
+    ['coroutine.running returns the main thread or a coroutine'] = "ISOTOPE-T0115",
+    ['coroutine.wrap passes values'] = "ISOTOPE-T0116",
+    ['crypt.base64encode/decode agree with base64encode/decode'] = "ISOTOPE-T0117",
+    ['crypt.encrypt output depends on key'] = "ISOTOPE-T0118",
+    ['crypt.decrypt undoes crypt.encrypt'] = "ISOTOPE-T0119",
+    ['crypt.generatebytes returns new bytes of the right size'] = "ISOTOPE-T0120",
+    ['crypt.generatekey returns a different key each time'] = "ISOTOPE-T0121",
+    ['crypt.hash is repeatable and changes with the input'] = "ISOTOPE-T0122",
+    ['crypt.hash matches known hashes'] = "ISOTOPE-T0123",
+    ['common enums have their items'] = "ISOTOPE-T0124",
+    ['debug library has its functions'] = "ISOTOPE-T0125",
+    ['debug library is not replaced by a logging proxy'] = "ISOTOPE-T0126",
+    ['debug library functions stay the same'] = "ISOTOPE-T0127",
+    ['debug profile and memory category calls'] = "ISOTOPE-T0128",
+    ['debug traceback and source still work'] = "ISOTOPE-T0129",
+    ['debug.getconstant / setconstant / getconstants'] = "ISOTOPE-T0130",
+    ['debug.getfenv / setfenv control a function environment'] = "ISOTOPE-T0131",
+    ['debug.getmetatable / setmetatable work on tables'] = "ISOTOPE-T0133",
+    ['debug.getregistry returns a table'] = "ISOTOPE-T0135",
+    ['debug.getstack / setstack read and write the stack'] = "ISOTOPE-T0136",
+    ['debug.getupvalue / setupvalue / getupvalues'] = "ISOTOPE-T0137",
+    ['debug.info / debug.getinfo describe a function'] = "ISOTOPE-T0139",
+    ['debug.info reports correct line numbers'] = "ISOTOPE-T0140",
+    ['debug.info reports source and line'] = "ISOTOPE-T0141",
+    ['debug.info source tells C and Lua apart'] = "ISOTOPE-T0142",
+    ['debug.profilebegin / profileend and memory categories'] = "ISOTOPE-T0143",
+    ['debug.traceback contains a stack trace'] = "ISOTOPE-T0145",
+    ['debug.traceback returns a usable stack trace'] = "ISOTOPE-T0146",
+    ['decompile returns source for a script'] = "ISOTOPE-T0147",
+    ['delfile removes a file'] = "ISOTOPE-T0148",
+    ['Axes and Faces datatypes work'] = "ISOTOPE-T0149",
+    ['Roblox services can be found'] = "ISOTOPE-T0150",
+    ['container and value classes can be created'] = "ISOTOPE-T0151",
+    ['other datatypes can be created'] = "ISOTOPE-T0152",
+    ['service properties and methods can be read'] = "ISOTOPE-T0153",
+    ['dofile executes a file immediately'] = "ISOTOPE-T0154",
+    ['engine and Lua functions can be told apart'] = "ISOTOPE-T0155",
+    ['environment is the same inside pcall'] = "ISOTOPE-T0156",
+    ['environment changes survive pcall and coroutines'] = "ISOTOPE-T0157",
+    ['errors and stack traces look real'] = "ISOTOPE-T0158",
+    ['error levels and stack information'] = "ISOTOPE-T0159",
+    ['coroutine.resume catches errors'] = "ISOTOPE-T0160",
+    ['executor and game have different globals'] = "ISOTOPE-T0161",
+    ['executor environment is separate from the game'] = "ISOTOPE-T0162",
+    ['executor environment is not a proxy of _G'] = "ISOTOPE-T0163",
+    ['Instance classes can be created on the client'] = "ISOTOPE-T0164",
+    ['filtergc accepts function filters'] = "ISOTOPE-T0165",
+    ['filtergc returns filtered results'] = "ISOTOPE-T0166",
+    ['fireclickdetector fires MouseClick'] = "ISOTOPE-T0167",
+    ['fireclickdetector runs on a ClickDetector'] = "ISOTOPE-T0168",
+    ['fireproximityprompt fires Triggered'] = "ISOTOPE-T0169",
+    ['fireproximityprompt runs on a ProximityPrompt'] = "ISOTOPE-T0170",
+    ['firesignal calls a connected function with arguments'] = "ISOTOPE-T0171",
+    ['firesignal calls connected functions'] = "ISOTOPE-T0172",
+    ['firetouchinterest fires Touched'] = "ISOTOPE-T0173",
+    ['metatable of game is not wrapped'] = "ISOTOPE-T0174",
+    ['game:GetService errors for invalid names'] = "ISOTOPE-T0175",
+    ['game:GetService returns same instance on repeated calls'] = "ISOTOPE-T0176",
+    ['game:GetService returns valid services'] = "ISOTOPE-T0177",
+    ['game:HttpGet returns the response body'] = "ISOTOPE-T0178",
+    ['getactors and runonactor work with Actors'] = "ISOTOPE-T0179",
+    ['getcallbackvalue reads BindableFunction.OnInvoke'] = "ISOTOPE-T0180",
+    ['getcallbackvalue returns a stored callback'] = "ISOTOPE-T0181",
+    ['getcallingscript returns nil or a BaseScript'] = "ISOTOPE-T0182",
+    ['getconnections lists a live connection'] = "ISOTOPE-T0183",
+    ['getconnections returns an empty list for a fresh signal'] = "ISOTOPE-T0184",
+    ['getconnections returns live connections'] = "ISOTOPE-T0185",
+    ['getconstant/setconstant read and write constants'] = "ISOTOPE-T0186",
+    ['getconstants lists a function\'s constants'] = "ISOTOPE-T0187",
+    ['getcustomasset maps a file to an asset URL'] = "ISOTOPE-T0188",
+    ['getexecutorname and getexecutor match identifyexecutor'] = "ISOTOPE-T0189",
+    ['getfenv returns usable environments'] = "ISOTOPE-T0190",
+    ['getfenv(0) is an environment table'] = "ISOTOPE-T0191",
+    ['getfpscap and setfpscap read and restore the frame cap'] = "ISOTOPE-T0192",
+    ['getfunctionhash is stable and unique per function'] = "ISOTOPE-T0193",
+    ['getfunctionhash is stable for identical bytecode'] = "ISOTOPE-T0194",
+    ['getgc sees a new function'] = "ISOTOPE-T0195",
+    ['getgc includes closures created by this script'] = "ISOTOPE-T0196",
+    ['getgc returns live values'] = "ISOTOPE-T0197",
+    ['getgenv has game'] = "ISOTOPE-T0198",
+    ['getgenv keeps globals'] = "ISOTOPE-T0199",
+    ['getgenv returns a table'] = "ISOTOPE-T0200",
+    ['getgenv returns the same table on every call'] = "ISOTOPE-T0201",
+    ['getgenv table is the same one between calls'] = "ISOTOPE-T0202",
+    ['gethui returns a container that accepts UI'] = "ISOTOPE-T0203",
+    ['gethui returns a hidden UI container'] = "ISOTOPE-T0204",
+    ['gethwid returns the same ID each time'] = "ISOTOPE-T0205",
+    ['getinstances includes a newly parented instance'] = "ISOTOPE-T0206",
+    ['getinstances returns a table containing live instances'] = "ISOTOPE-T0207",
+    ['getloadedmodules returns ModuleScripts'] = "ISOTOPE-T0208",
+    ['getnamecallmethod can be called outside a namecall'] = "ISOTOPE-T0209",
+    ['getnilinstances includes an unparented instance'] = "ISOTOPE-T0210",
+    ['getnilinstances includes unparented instances'] = "ISOTOPE-T0211",
+    ['getobjects loads an asset'] = "ISOTOPE-T0212",
+    ['getproto/getprotos find inner functions'] = "ISOTOPE-T0213",
+    ['getrawmetatable returns the real metatable of locked tables'] = "ISOTOPE-T0214",
+    ['getrawmetatable returns the metatable of game'] = "ISOTOPE-T0215",
+    ['getrawmetatable returns the real table metatable'] = "ISOTOPE-T0216",
+    ['getreg returns a filled registry'] = "ISOTOPE-T0217",
+    ['getrenv returns the game environment'] = "ISOTOPE-T0218",
+    ['getrunningscripts returns BaseScripts'] = "ISOTOPE-T0219",
+    ['getscriptbytecode returns bytecode'] = "ISOTOPE-T0220",
+    ['getscriptclosure returns a Lua closure'] = "ISOTOPE-T0221",
+    ['getscriptfromthread returns the script for the running thread'] = "ISOTOPE-T0222",
+    ['getscripthash returns a SHA-384 digest for compiled scripts'] = "ISOTOPE-T0223",
+    ['getscripts includes a Script instance'] = "ISOTOPE-T0224",
+    ['getstack/setstack read and write locals'] = "ISOTOPE-T0225",
+    ['getthreadidentity returns a number'] = "ISOTOPE-T0226",
+    ['getupvalue/setupvalue read and write upvalues'] = "ISOTOPE-T0227",
+    ['getupvalues lists every upvalue'] = "ISOTOPE-T0228",
+    ['list of globals stays the same'] = "ISOTOPE-T0229",
+    ['global constructors are C closures'] = "ISOTOPE-T0230",
+    ['global tables have no proxy chain'] = "ISOTOPE-T0231",
+    ['global writes are not secretly intercepted'] = "ISOTOPE-T0232",
+    ['setscriptable changes and restores an Instance property'] = "ISOTOPE-T0233",
+    ['gethiddenproperty reads what sethiddenproperty set'] = "ISOTOPE-T0234",
+    ['getfunctionhash works before and after hookfunction'] = "ISOTOPE-T0235",
+    ['hookfunction forwards arguments and multiple returns'] = "ISOTOPE-T0236",
+    ['hookfunction hooks and restores a C function'] = "ISOTOPE-T0237",
+    ['hookfunction can be undone'] = "ISOTOPE-T0238",
+    ['hookfunction returns the real original'] = "ISOTOPE-T0239",
+    ['hookfunction replaces and restores a Lua function'] = "ISOTOPE-T0240",
+    ['hookmetamethod hooks __index and restores it'] = "ISOTOPE-T0241",
+    ['identifyexecutor returns a name and optional version'] = "ISOTOPE-T0242",
+    ['iscclosure and islclosure tell C and Lua apart'] = "ISOTOPE-T0243",
+    ['isexecutorclosure tells executor and engine functions apart'] = "ISOTOPE-T0244",
+    ['isfile tells files and folders apart'] = "ISOTOPE-T0245",
+    ['isrbxactive returns a boolean'] = "ISOTOPE-T0246",
+    ['isrenderobj and render properties work on Drawing objects'] = "ISOTOPE-T0247",
+    ['keypress/keyrelease pair'] = "ISOTOPE-T0248",
+    ['listfiles lists created files'] = "ISOTOPE-T0249",
+    ['listfiles returns an empty table for an empty folder'] = "ISOTOPE-T0250",
+    ['loadfile compiles a file without executing it'] = "ISOTOPE-T0251",
+    ['loadstring chunks see the executor environment'] = "ISOTOPE-T0252",
+    ['loadstring compiles and runs a chunk'] = "ISOTOPE-T0253",
+    ['lz4decompress undoes lz4compress'] = "ISOTOPE-T0254",
+    ['makefolder, isfolder and delfolder'] = "ISOTOPE-T0255",
+    ['math.fmod/modf and modulo operator'] = "ISOTOPE-T0256",
+    ['math.noise is repeatable and in range'] = "ISOTOPE-T0257",
+    ['math.random range and seeds'] = "ISOTOPE-T0258",
+    ['math.round/sign/clamp'] = "ISOTOPE-T0259",
+    ['metatable metamethods'] = "ISOTOPE-T0260",
+    ['missing children are nil, not stand-in instances'] = "ISOTOPE-T0261",
+    ['mouse1click/mouse2click fire'] = "ISOTOPE-T0262",
+    ['mouse1press/mouse1release pair'] = "ISOTOPE-T0263",
+    ['mouse2press/mouse2release pair'] = "ISOTOPE-T0264",
+    ['mousemoveabs moves the mouse absolutely'] = "ISOTOPE-T0265",
+    ['mousemoverel moves the mouse relatively'] = "ISOTOPE-T0266",
+    ['mousescroll scrolls the mouse wheel'] = "ISOTOPE-T0267",
+    ['namecall hook sees GetService and passes it on'] = "ISOTOPE-T0268",
+    ['namecall logging does not change the method name'] = "ISOTOPE-T0269",
+    ['web requests take a realistic time'] = "ISOTOPE-T0270",
+    ['newcclosure keeps varargs'] = "ISOTOPE-T0271",
+    ['newcclosure produces a callable C closure'] = "ISOTOPE-T0272",
+    ['newcclosure wrapper counts as a C closure'] = "ISOTOPE-T0273",
+    ['no known logger globals are visible'] = "ISOTOPE-T0274",
+    ['original __namecall is an engine C closure'] = "ISOTOPE-T0275",
+    ['os.clock/os.time/os.date'] = "ISOTOPE-T0276",
+    ['pairs and ipairs on game return instances'] = "ISOTOPE-T0277",
+    ['changing parents, destroying and ancestry'] = "ISOTOPE-T0278",
+    ['pcall and xpcall errors'] = "ISOTOPE-T0279",
+    ['data store services can be found'] = "ISOTOPE-T0280",
+    ['queue_on_teleport exists (not called)'] = "ISOTOPE-T0281",
+    ['raw and normal global lookups match'] = "ISOTOPE-T0282",
+    ['rawequal/rawget/rawset bypass metamethods'] = "ISOTOPE-T0283",
+    ['rawget and normal access match on executor globals'] = "ISOTOPE-T0284",
+    ['rconsolecreate and rconsoledestroy'] = "ISOTOPE-T0285",
+    ['rconsoleinfo, rconsolewarn and rconsoleerr'] = "ISOTOPE-T0286",
+    ['rconsoleinput exists (not called)'] = "ISOTOPE-T0287",
+    ['rconsoleprint writes without error'] = "ISOTOPE-T0288",
+    ['rconsolesettitle updates the title'] = "ISOTOPE-T0289",
+    ['readfile errors for a missing file'] = "ISOTOPE-T0290",
+    ['replicatesignal checks signal arguments'] = "ISOTOPE-T0291",
+    ['request rejects bad arguments'] = "ISOTOPE-T0292",
+    ['request returns a full response table'] = "ISOTOPE-T0293",
+    ['request sends a custom header and a POST body'] = "ISOTOPE-T0294",
+    ['require on a ModuleScript returns a table'] = "ISOTOPE-T0295",
+    ['restorefunction restores the first original across stacked hooks'] = "ISOTOPE-T0296",
+    ['debug functions return function details'] = "ISOTOPE-T0297",
+    ['cleardrawcache exists'] = "ISOTOPE-T0336",
+    ['saveinstance saves the running place'] = "ISOTOPE-T0298",
+    ['select and varargs'] = "ISOTOPE-T0299",
+    ['sensitive functions are not secretly wrapped'] = "ISOTOPE-T0300",
+    ['getclipboard returns what setclipboard copied'] = "ISOTOPE-T0301",
+    ['setfenv/getfenv control a function environment'] = "ISOTOPE-T0302",
+    ['setfenv/getfenv(0) does not leak into other closures'] = "ISOTOPE-T0303",
+    ['setnamecallmethod changes the active namecall'] = "ISOTOPE-T0304",
+    ['setrawmetatable replaces a locked metatable'] = "ISOTOPE-T0305",
+    ['setreadonly turns write protection on and off'] = "ISOTOPE-T0306",
+    ['setthreadidentity changes the identity and back'] = "ISOTOPE-T0307",
+    ['shared is a plain table'] = "ISOTOPE-T0308",
+    ['shared table is not a proxy of the executor environment'] = "ISOTOPE-T0309",
+    ['services with side effects can be found'] = "ISOTOPE-T0310",
+    ['logged functions stay the same in getgc'] = "ISOTOPE-T0311",
+    ['string.byte and string.char'] = "ISOTOPE-T0312",
+    ['string.find/match/gmatch/gsub'] = "ISOTOPE-T0313",
+    ['string.format specifiers'] = "ISOTOPE-T0314",
+    ['string.split handles empty fields'] = "ISOTOPE-T0315",
+    ['string.sub/rep/reverse/len'] = "ISOTOPE-T0316",
+    ['suite completed without crashing'] = "ISOTOPE-T0317",
+    ['table.clear and table.clone'] = "ISOTOPE-T0318",
+    ['table.find and table.create'] = "ISOTOPE-T0319",
+    ['table.freeze blocks changes'] = "ISOTOPE-T0320",
+    ['table.insert/remove/concat/sort'] = "ISOTOPE-T0321",
+    ['task.cancel stops a delayed thread'] = "ISOTOPE-T0322",
+    ['task.delay respects its schedule'] = "ISOTOPE-T0323",
+    ['task.spawn and task.defer run'] = "ISOTOPE-T0324",
+    ['task.wait returns a number'] = "ISOTOPE-T0325",
+    ['temporary global is fully removed'] = "ISOTOPE-T0326",
+    ['temporary metamethod hook is fully removed'] = "ISOTOPE-T0327",
+    ['tonumber parsing'] = "ISOTOPE-T0328",
+    ['utf8 encode and decode'] = "ISOTOPE-T0329",
+    ['vector library operations'] = "ISOTOPE-T0335",
+    ['vector, CFrame and UI datatypes have their constructors'] = "ISOTOPE-T0330",
+    ['common executor functions were not replaced'] = "ISOTOPE-T0331",
+    ['common globals have the right types'] = "ISOTOPE-T0332",
+    ['readfile returns what writefile saved'] = "ISOTOPE-T0333",
+    ['newcclosure yields the way UNC or sUNC describes'] = "ISOTOPE-T0334",
+    ['crypt.random returns new bytes of the right size'] = "ISOTOPE-T0337",
+    ['crypt.hmac matches a known HMAC-SHA256'] = "ISOTOPE-T0338",
+    ['isfunctionhooked reports hook state'] = "ISOTOPE-T0339",
+    ['getconnections entries have state fields and Defer'] = "ISOTOPE-T0340",
+    ['cache.replace swaps name-lookup results'] = "ISOTOPE-T0341",
+    ['getrenv writes reach game globals'] = "ISOTOPE-T0342",
+    ['request rejects non-http schemes'] = "ISOTOPE-T0343",
+    ['clearqueueonteleport exists (not called)'] = "ISOTOPE-T0344",
+    ['getfunctionhash throws for C closures'] = "ISOTOPE-T0345",
+    ["hookfunction keeps the function's debug info"] = "ISOTOPE-T0346",
+    ['hookfunction swaps upvalues with the hook'] = "ISOTOPE-T0347",
+    ['hookfunction passes nil arguments through'] = "ISOTOPE-T0348",
+    ['cache.invalidate forgets an instance until it is found again'] = "ISOTOPE-T0349",
+    ['cache.iscached is false after invalidate and true for a cached instance'] = "ISOTOPE-T0350",
+    ['getcallbackvalue rejects invalid instances and returns the assigned callback'] = "ISOTOPE-T0351",
+    ['cloneref keeps the type and can reach the game tree'] = "ISOTOPE-T0352",
+    ['compareinstances matches nested clonerefs but not Instance clones'] = "ISOTOPE-T0353",
+    ['getrenv has its own _G and globals, separate from getgenv'] = "ISOTOPE-T0354",
+    ['firesignal passes arguments to GUI and property signals and hides the caller'] = "ISOTOPE-T0355",
+    ['base64encode of long input adds no newline and decodes back'] = "ISOTOPE-T0356",
+    ['lz4compress starts small input with byte 48 and shrinks repeated input'] = "ISOTOPE-T0357",
+    ['getgc(true) contains function, table, and userdata values'] = "ISOTOPE-T0358",
+    ['getgenv shares globals with the current environment but not its function env'] = "ISOTOPE-T0359",
+    ['getloadedmodules returns no duplicate modules'] = "ISOTOPE-T0360",
+    ['setrawmetatable returns the object and sets the exact metatable'] = "ISOTOPE-T0361",
+    ['getscripts excludes CoreGui and CorePackages descendants'] = "ISOTOPE-T0362",
+    ['getsenv returns the same environment and it has script'] = "ISOTOPE-T0363",
+    ['debug.getproto rejects bad indexes and inactive functions cannot be called'] = "ISOTOPE-T0364",
+    ['debug constant and upvalue APIs reject invalid arguments'] = "ISOTOPE-T0365",
+    ['debug.getinfo reports typed fields for a Lua function'] = "ISOTOPE-T0366",
+    ['debug.getstack reads another thread and rejects huge indexes'] = "ISOTOPE-T0367",
+    ['getfunctionhash differs for vararg, changed and empty functions'] = "ISOTOPE-T0368",
+    ['filtergc default options return a table and returnOne returns the function'] = "ISOTOPE-T0369",
+    ['filtergc matches tables and functions by keys, values, hash, and NaN constants'] = "ISOTOPE-T0370",
+    ['hookfunction rejects one argument and supports Lua-to-C replacement'] = "ISOTOPE-T0371",
+    ['hookfunction supports newcclosure replacements in both directions'] = "ISOTOPE-T0372",
+    ['hookfunction restores every kind of replacement'] = "ISOTOPE-T0373",
+    ['clonefunction keeps its environment and ignores later hooks'] = "ISOTOPE-T0374",
+    ['restorefunction restores Lua, C, and native replacements'] = "ISOTOPE-T0375",
+    ['closure checks handle wrapped and script functions'] = "ISOTOPE-T0376",
+    ['firetouchinterest works from a distance'] = "ISOTOPE-T0377",
+    ['newcclosure keeps the running thread and reports line -1'] = "ISOTOPE-T0378",
+    ['newcclosure yields through nested clones and keeps argument types'] = "ISOTOPE-T0379",
+    ['getscripthash changes with source and hashes client scripts'] = "ISOTOPE-T0380",
+    ['request reports Content-Length matching the body and decodes JSON'] = "ISOTOPE-T0381",
+    ['fireclickdetector fires unparented detectors and selects events by third argument'] = "ISOTOPE-T0382",
+    ['getconnections handles Once, Wait, C and foreign connections'] = "ISOTOPE-T0383",
+    ['connection Fire keeps binary arguments and hides the caller'] = "ISOTOPE-T0384",
+    ['filesystem creates nested folders and files and lists the root'] = "ISOTOPE-T0385",
+    ['writefile rejects dangerous extensions and appendfile/loadfile handle data and arguments'] = "ISOTOPE-T0386",
+    ['gethiddenproperty reads specific hidden values and rejects invalid names'] = "ISOTOPE-T0387",
+    ['setscriptable makes hidden properties indexable by name'] = "ISOTOPE-T0388",
+    ['isscriptable reports hidden and changed properties'] = "ISOTOPE-T0389",
+    ['isreadonly detects table.freeze'] = "ISOTOPE-T0390",
+    ['setthreadidentity changes what identities 0, 2, 6 and 8 can do'] = "ISOTOPE-T0391",
+    ['gethui returns a stable hidden container outside CoreGui'] = "ISOTOPE-T0392",
+    ['getscriptbytecode returns bytecode with a valid header byte'] = "ISOTOPE-T0393",
+    ['decompile output recompiles'] = "ISOTOPE-T0394",
+    ['loadstring chunks see the executor environment and world'] = "ISOTOPE-T0395",
+    ['loadstring rejects raw bytecode'] = "ISOTOPE-T0396",
+    ['WebSocket rejects invalid URLs and fires OnClose when closed'] = "ISOTOPE-T0397",
+    ['Drawing render properties keep exact values'] = "ISOTOPE-T0398",
+    ['Drawing rejects fake values and cleardrawcache removes objects'] = "ISOTOPE-T0399",
+    ['checkcaller and similar functions can be called repeatedly'] = "ISOTOPE-T0400",
+    ['getrawmetatable(game) exposes a table while getmetatable(game) is non-nil'] = "ISOTOPE-T0401",
+    ['string.unpack reads what string.pack wrote'] = "ISOTOPE-T0402",
+    ['string.pack follows byte order and string formats'] = "ISOTOPE-T0403",
+    ['utf8.offset finds character boundaries in multi-byte text'] = "ISOTOPE-T0404",
+    ['utf8.len reports the first invalid byte'] = "ISOTOPE-T0405",
+    ['bit32 rotates match arithmetic on random words'] = "ISOTOPE-T0406",
+    ['buffer integer accessors wrap correctly at type limits'] = "ISOTOPE-T0407",
+    ['buffer stores multi-byte integers little-endian'] = "ISOTOPE-T0408",
+    ['buffer keeps f64 exact and rounds f32'] = "ISOTOPE-T0409",
+    ['buffer strings keep NUL bytes and enforce bounds'] = "ISOTOPE-T0410",
+    ['table.move copies overlapping ranges safely'] = "ISOTOPE-T0411",
+    ['table.pack and table.unpack keep nil holes and ranges'] = "ISOTOPE-T0412",
+    ['table.sort sorts random data with a custom function'] = "ISOTOPE-T0413",
+    ['table.isfrozen is false for inner tables and clones'] = "ISOTOPE-T0414",
+    ['coroutine.close ends a suspended coroutine'] = "ISOTOPE-T0415",
+    ['coroutine errors keep the original error object'] = "ISOTOPE-T0416",
+    ['xpcall hands table errors to its handler and returns the result'] = "ISOTOPE-T0417",
+    ['__iter controls for loops'] = "ISOTOPE-T0418",
+    ['length, unary, division, concat and order metamethods run'] = "ISOTOPE-T0419",
+    ['math.noise is zero only at whole numbers'] = "ISOTOPE-T0420",
+    ['os.date and os.time agree on a UTC time'] = "ISOTOPE-T0421",
+    ['attributes keep typed values and clear with nil'] = "ISOTOPE-T0422",
+    ['attributes reject over-long names and table values'] = "ISOTOPE-T0423",
+    ['attribute change signals report the attribute name'] = "ISOTOPE-T0424",
+    ['GetPropertyChangedSignal fires only for its own property'] = "ISOTOPE-T0425",
+    ['ValueBase.Changed passes the new value'] = "ISOTOPE-T0426",
+    ['ChildAdded and ChildRemoved report the moved instance'] = "ISOTOPE-T0427",
+    ['descendant signals see nested instances'] = "ISOTOPE-T0428",
+    ['AncestryChanged reports the child and its new parent'] = "ISOTOPE-T0429",
+    ['ancestor lookups walk up by name, class and inheritance'] = "ISOTOPE-T0430",
+    ['child lookups tell exact class and inherited class apart'] = "ISOTOPE-T0431",
+    ['GetFullName joins ancestor names with dots'] = "ISOTOPE-T0432",
+    ['ClearAllChildren destroys every child'] = "ISOTOPE-T0433",
+    ['Destroy permanently locks the Parent property'] = "ISOTOPE-T0434",
+    ['Clone skips instances that are not Archivable'] = "ISOTOPE-T0435",
+    ['Clone updates references inside the copied tree'] = "ISOTOPE-T0436",
+    ['instances reject unknown members and wrong property types'] = "ISOTOPE-T0437",
+    ['BasePart CFrame, Position and Orientation stay linked'] = "ISOTOPE-T0438",
+    ['Model:PivotTo moves parts and keeps their offsets'] = "ISOTOPE-T0439",
+    ['HttpService:GenerateGUID returns unique valid IDs'] = "ISOTOPE-T0440",
+    ['TweenService:GetValue matches the easing formulas'] = "ISOTOPE-T0441",
+    ['Vector3 per-component helpers match scalar math'] = "ISOTOPE-T0442",
+    ['Vector3:Angle is signed only when given an axis'] = "ISOTOPE-T0443",
+    ['CFrame.lookAt faces its target'] = "ISOTOPE-T0444",
+    ['CFrame rotation vectors stay orthonormal'] = "ISOTOPE-T0445",
+    ['CFrame point transforms match its component matrix'] = "ISOTOPE-T0446",
+    ['CFrame.fromMatrix rebuilds a CFrame from its basis'] = "ISOTOPE-T0447",
+    ['UDim2 addition, subtraction and Lerp work per component'] = "ISOTOPE-T0448",
+    ['Color3 hex conversion works both ways'] = "ISOTOPE-T0449",
+    ['Random streams repeat for the same seed and clone'] = "ISOTOPE-T0450",
+    ['DateTime ISO 8601 conversion matches os.date'] = "ISOTOPE-T0451",
+    ['hookproto replaces new closures of a function prototype'] = "ISOTOPE-T0452",
+    ['isprotohooked follows hookproto and restoreproto'] = "ISOTOPE-T0453",
+    ['restoreproto brings back the original prototype'] = "ISOTOPE-T0454",
+    ['setstackhidden hides a function from the call stack'] = "ISOTOPE-T0455",
+    ['isnewcclosure is true only for newcclosure results'] = "ISOTOPE-T0456",
+    ['newlclosure wraps a function in a Lua closure'] = "ISOTOPE-T0457",
+    ['getfunctionbytecode returns a function\'s own bytecode'] = "ISOTOPE-T0458",
+    ['trampolinecall runs a function under a chosen call stack'] = "ISOTOPE-T0459",
+    ['oth.hook replaces a C function and keeps the original callable'] = "ISOTOPE-T0460",
+    ['oth.unhook restores the original function'] = "ISOTOPE-T0461",
+    ['oth.is_hook_thread is true only inside a hook'] = "ISOTOPE-T0462",
+    ['oth.get_root_callback returns a function inside a hook'] = "ISOTOPE-T0463",
+    ['oth.get_original_thread returns the calling thread'] = "ISOTOPE-T0464",
+    ['debug.getcallstack lists the running functions in order'] = "ISOTOPE-T0465",
+    ['debug.isvalidlevel matches the real stack depth'] = "ISOTOPE-T0466",
+    ['debug.setinfo renames a function'] = "ISOTOPE-T0467",
+    ['makereadonly freezes a table'] = "ISOTOPE-T0468",
+    ['makewriteable unfreezes a table'] = "ISOTOPE-T0469",
+    ['getallthreads includes running and waiting threads'] = "ISOTOPE-T0470",
+    ['runonthread runs code on the given thread'] = "ISOTOPE-T0471",
+    ['getactorthreads lists threads running on an Actor'] = "ISOTOPE-T0472",
+    ['getactorfromthread maps a thread to its Actor'] = "ISOTOPE-T0473",
+    ['isparallel follows task.desynchronize'] = "ISOTOPE-T0474",
+    ['isexecutorthread tells executor and game threads apart'] = "ISOTOPE-T0475",
+    ['getscriptthread returns a script\'s running thread'] = "ISOTOPE-T0476",
+    ['createcommchannel carries values from an Actor'] = "ISOTOPE-T0477",
+    ['getcommchannel finds a channel by its id'] = "ISOTOPE-T0478",
+    ['gettenv returns a thread\'s environment'] = "ISOTOPE-T0479",
+    ['getmenv returns a module\'s environment'] = "ISOTOPE-T0480",
+    ['getoriginalenv returns a protected copy of the environment'] = "ISOTOPE-T0481",
+    ['hooksignal sees a signal and can block it'] = "ISOTOPE-T0482",
+    ['issignalhooked follows hooksignal and restoresignal'] = "ISOTOPE-T0483",
+    ['restoresignal removes a signal hook'] = "ISOTOPE-T0484",
+    ['getsignalarguments lists a signal\'s argument types'] = "ISOTOPE-T0485",
+    ['getsignalargumentsinfo names a signal\'s arguments'] = "ISOTOPE-T0486",
+    ['getsignalwhitelist lists the signals that can replicate'] = "ISOTOPE-T0487",
+    ['cansignalreplicate tells replicated signals apart'] = "ISOTOPE-T0488",
+    ['Signal.new creates a working signal'] = "ISOTOPE-T0489",
+    ['getproperties returns an instance\'s properties'] = "ISOTOPE-T0490",
+    ['gethiddenproperties returns only hidden properties'] = "ISOTOPE-T0491",
+    ['getmodules lists every ModuleScript'] = "ISOTOPE-T0492",
+    ['getrendersteppedlist finds a bound render step'] = "ISOTOPE-T0493",
+    ['iscorescript is true for Roblox\'s own scripts'] = "ISOTOPE-T0494",
+    ['isnetworkowner matches physics ownership'] = "ISOTOPE-T0495",
+    ['getfflag reads FastFlags'] = "ISOTOPE-T0496",
+    ['writecustomasset writes a file and returns its asset URL'] = "ISOTOPE-T0497",
+    ['renamefile renames a file inside its folder'] = "ISOTOPE-T0498",
+    ['movefile moves a file to another folder'] = "ISOTOPE-T0499",
+    ['DirectoryWatcher.new reports changed files'] = "ISOTOPE-T0500",
+    ['Regex.new matches and replaces with real regular expressions'] = "ISOTOPE-T0501",
+    ['Regex.Escape escapes every special character'] = "ISOTOPE-T0502",
+    ['game:HttpPost sends a body and returns the response'] = "ISOTOPE-T0503",
+    ['files outside the workspace cannot be read'] = "ISOTOPE-T0504",
+    ['loadfile rejects raw bytecode'] = "ISOTOPE-T0505",
+    ['web requests do not carry the Roblox login'] = "ISOTOPE-T0506",
+    ['scripts cannot spend Robux directly'] = "ISOTOPE-T0507",
+    ['scripts cannot send requests as the logged-in player'] = "ISOTOPE-T0508",
+    ['scripts cannot open programs or links outside Roblox'] = "ISOTOPE-T0509",
+    ['only Roblox\'s standard libraries exist'] = "ISOTOPE-T0510",
+    ['standard libraries are read-only'] = "ISOTOPE-T0511",
+    ['every library function is a C function'] = "ISOTOPE-T0512",
+    ['built-in functions reject bad arguments'] = "ISOTOPE-T0513",
+    ['newproxy creates userdata with its own metatable'] = "ISOTOPE-T0514",
+    ['assert returns its arguments and keeps error values'] = "ISOTOPE-T0515",
+    ['rawlen and next ignore metamethods'] = "ISOTOPE-T0516",
+    ['math.lerp, math.map and number tests'] = "ISOTOPE-T0517",
+    ['utf8.graphemes splits text into visible characters'] = "ISOTOPE-T0518",
+    ['buffer.copy and bit access move exact bits'] = "ISOTOPE-T0519",
+    ['coroutine.status tells running and normal apart'] = "ISOTOPE-T0520",
+    ['loadstring returns nil and a message for a syntax error'] = "ISOTOPE-T0521",
+    ['type and typeof name Roblox values'] = "ISOTOPE-T0522",
+    ['tostring writes Roblox values the engine\'s way'] = "ISOTOPE-T0523",
+    ['older Roblox globals still work'] = "ISOTOPE-T0524",
+    ['task functions pass arguments and return their thread'] = "ISOTOPE-T0525",
+    ['task functions run in the right order'] = "ISOTOPE-T0526",
+    ['task.wait waits at least as long as asked'] = "ISOTOPE-T0527",
+    ['SharedTable stores, counts and freezes values'] = "ISOTOPE-T0528",
+    ['datatype properties cannot be changed'] = "ISOTOPE-T0529",
+    ['datatypes name unknown members in the error'] = "ISOTOPE-T0530",
+    ['datatypes compare by value'] = "ISOTOPE-T0531",
+    ['datatype arithmetic rejects wrong types'] = "ISOTOPE-T0532",
+    ['Vector3 works as a table key and divides by zero'] = "ISOTOPE-T0533",
+    ['Vector3 directions match faces and axes'] = "ISOTOPE-T0534",
+    ['int16 vectors do whole-number math'] = "ISOTOPE-T0535",
+    ['CFrame.lookAlong and fromRotationBetweenVectors turn the right way'] = "ISOTOPE-T0536",
+    ['CFrame accepts quaternions and all 12 components'] = "ISOTOPE-T0537",
+    ['CFrame rotation orders agree'] = "ISOTOPE-T0538",
+    ['CFrame conversions accept several values'] = "ISOTOPE-T0539",
+    ['BrickColor matches Roblox\'s color table'] = "ISOTOPE-T0540",
+    ['TweenInfo fills in its defaults'] = "ISOTOPE-T0541",
+    ['number and color sequences reject broken keypoints'] = "ISOTOPE-T0542",
+    ['NumberRange keeps its bounds in order'] = "ISOTOPE-T0543",
+    ['Region3 snaps to a grid and Region3int16 keeps its corners'] = "ISOTOPE-T0544",
+    ['Axes include the faces of each axis'] = "ISOTOPE-T0545",
+    ['curve keys keep their values and drive a FloatCurve'] = "ISOTOPE-T0546",
+    ['path datatypes keep their fields'] = "ISOTOPE-T0547",
+    ['Font links names, weight and Bold'] = "ISOTOPE-T0548",
+    ['DateTime builds, formats and rejects dates'] = "ISOTOPE-T0549",
+    ['PhysicalProperties keeps values within limits'] = "ISOTOPE-T0550",
+    ['Random shuffles without losing items'] = "ISOTOPE-T0551",
+    ['Content describes where an asset comes from'] = "ISOTOPE-T0552",
+    ['raycast and overlap settings have their defaults'] = "ISOTOPE-T0553",
+    ['Ray finds the closest point and distance'] = "ISOTOPE-T0554",
+    ['CatalogSearchParams has its defaults'] = "ISOTOPE-T0555",
+    ['enum items are read-only and unique'] = "ISOTOPE-T0556",
+    ['services cannot be created with Instance.new'] = "ISOTOPE-T0557",
+    ['services sit under game once'] = "ISOTOPE-T0558",
+    ['unknown members give the engine\'s error'] = "ISOTOPE-T0559",
+    ['game describes the place and cannot be changed'] = "ISOTOPE-T0560",
+    ['game and services cannot be moved'] = "ISOTOPE-T0561",
+    ['an instance cannot become its own ancestor'] = "ISOTOPE-T0562",
+    ['Instance.new places the instance under its second argument'] = "ISOTOPE-T0563",
+    ['copies keep properties, attributes and tags'] = "ISOTOPE-T0564",
+    ['GetChildren returns a separate list in order'] = "ISOTOPE-T0565",
+    ['ancestry tests exclude the instance itself'] = "ISOTOPE-T0566",
+    ['QueryDescendants finds classes, names and tags'] = "ISOTOPE-T0567",
+    ['older Instance method names still work'] = "ISOTOPE-T0568",
+    ['Destroying fires when an instance is destroyed'] = "ISOTOPE-T0569",
+    ['instances reject math, calls and comparisons'] = "ISOTOPE-T0570",
+    ['new parts have Roblox\'s defaults'] = "ISOTOPE-T0571",
+    ['new GUI objects have Roblox\'s defaults'] = "ISOTOPE-T0572",
+    ['new effects, lights and tools have Roblox\'s defaults'] = "ISOTOPE-T0573",
+    ['Model:ScaleTo resizes the parts inside'] = "ISOTOPE-T0574",
+    ['a part\'s mass follows its size and density'] = "ISOTOPE-T0575",
+    ['Humanoid health stays within its limits'] = "ISOTOPE-T0576",
+    ['Once fires a single time and Disconnect stops a connection'] = "ISOTOPE-T0577",
+    ['signal:Wait returns the event\'s arguments'] = "ISOTOPE-T0578",
+    ['signals and connections cannot be changed or called'] = "ISOTOPE-T0579",
+    ['frame events run in the engine\'s order'] = "ISOTOPE-T0580",
+    ['frame events pass believable times'] = "ISOTOPE-T0581",
+    ['BindToRenderStep runs each frame until it is unbound'] = "ISOTOPE-T0582",
+    ['Lighting keeps its clock properties in step'] = "ISOTOPE-T0583",
+    ['TextService measures longer and larger text as bigger'] = "ISOTOPE-T0584",
+    ['PathfindingService creates separate empty paths'] = "ISOTOPE-T0585",
+    ['ContextActionService lists bound actions'] = "ISOTOPE-T0586",
+    ['UserInputService reports devices and input'] = "ISOTOPE-T0587",
+    ['GuiService and StarterGui describe the screen'] = "ISOTOPE-T0588",
+    ['SoundService remembers its listener'] = "ISOTOPE-T0589",
+    ['Stats and LogService report live data'] = "ISOTOPE-T0590",
+    ['Players finds the local player every way'] = "ISOTOPE-T0591",
+    ['the camera converts between world and screen'] = "ISOTOPE-T0592",
+    ['Workspace has one Terrain and a running clock'] = "ISOTOPE-T0593",
+    ['physics moves loose parts and leaves anchored ones'] = "ISOTOPE-T0594",
+    ['Debris removes an item after its lifetime'] = "ISOTOPE-T0595",
+    ['CollectionService signals follow tagged instances'] = "ISOTOPE-T0596",
+    ['PhysicsService knows its collision groups'] = "ISOTOPE-T0597",
+    ['VRService agrees with UserInputService'] = "ISOTOPE-T0598",
+    ['localization tables store and fill in text'] = "ISOTOPE-T0599",
+    ['HttpService escapes text and rejects broken JSON'] = "ISOTOPE-T0600",
+    ['EncodingService encodes and compresses buffers'] = "ISOTOPE-T0601",
+    ['TweenService:SmoothDamp moves a value to its target'] = "ISOTOPE-T0602",
+    ['tweens change their state and finish on the goal'] = "ISOTOPE-T0603",
 } }
 
 TEST_IDS.get = function(name)
     local registered = TEST_IDS.registry[name]
     if registered then return registered, "registry" end
     local slug = lower(tostring(name)):gsub("[^%w]+", "-"):gsub("^-", ""):gsub("-$", "")
-    return "LUMEN-X-" .. hashString(lower(tostring(name))) .. "-" .. sub(slug, 1, 48), "derived"
+    return "ISOTOPE-X-" .. hashString(lower(tostring(name))) .. "-" .. sub(slug, 1, 48), "derived"
 end
 
 local PAUSE = { checks = 0, at = 0 }
 
 local function check(name, fn, options)
     if not currentCategory then
-        error("Lumen internal error: check() called outside a section", 0)
+        error("Isotope internal error: check() called outside a section", 0)
     end
     options = options or {}
     if not options.always then
@@ -1809,10 +1905,10 @@ local function check(name, fn, options)
     if ok then
         status = "pass"
         if type(value) == "string" then detail = value end
-    elseif type(value) == "table" and value.__lumen_missing then
+    elseif type(value) == "table" and value.__isotope_missing then
         status = "missing"
         message = "API not found: " .. tostring(value.name)
-    elseif type(value) == "table" and value.__lumen_skip then
+    elseif type(value) == "table" and value.__isotope_skip then
         message = tostring(value.reason)
         local absent = find(message, "unavailable", 1, true) or find(message, "not available", 1, true)
         status = absent and "missing" or "fail"
@@ -1868,7 +1964,7 @@ local function check(name, fn, options)
         if config.printDiagnostics then
             line = "  " .. (STATUS_TAG[status] or "[????]") .. " [" .. tostring(testId) .. "] " .. name
         else
-            line = "[Lumen]   check: " .. name .. " " .. (STATUS_TAG[status] or "[????]")
+            line = "[Isotope]   check: " .. name .. " " .. (STATUS_TAG[status] or "[????]")
         end
         if config.printTimings then line = line .. fmt(" (%.2f ms)", elapsed * 1000) end
         printFn(line)
@@ -1967,7 +2063,7 @@ function CrashLog.flush()
         CrashLog.pendingWrites = 0
         return
     end
-    local path = config.crashLogPath or "Lumen_crashlog.txt"
+    local path = config.crashLogPath or "Isotope_crashlog.txt"
     local content = table.concat(CrashLog.lines, "\n") .. "\n"
     local ok = type(writer) == "function" and pcall(writer, path, content)
     if not ok and type(appender) == "function" then
@@ -1990,7 +2086,7 @@ appendCrashLog = function(line)
     end)
     local entry = stamp .. tostring(line)
     CrashLog.lines[#CrashLog.lines + 1] = entry
-    local path = config.crashLogPath or "Lumen_crashlog.txt"
+    local path = config.crashLogPath or "Isotope_crashlog.txt"
 
     if not CrashLog.initialized and not CrashLog.needsFlush then
         local writer = CrashLog.resolveWriter()
@@ -2374,7 +2470,7 @@ function Reporting.printHeader()
     local env = results.environment
     if config.printDiagnostics then
         printFn(rep("=", 62))
-        printFn(" Lumen v" .. Lumen.version .. " - Executor and env logger test")
+        printFn(" Isotope v" .. Isotope.version .. " - Executor and env logger test")
         printFn(rep("=", 62))
         printFn(fmt(" %-13s: %s%s", "Executor", env.executor,
             env.executorVersion ~= "" and (" " .. env.executorVersion) or ""))
@@ -2394,7 +2490,7 @@ function Reporting.printHeader()
             env.executorGlobalCount or 0, env.gameGlobalCount ~= nil and tostring(env.gameGlobalCount) or "n/a")))
         printFn(fmt(" %-13s: %s", "Globals hash", fmt("%s/%s",
             tostring(env.executorGlobalHash), tostring(env.gameGlobalHash or "n/a"))))
-        printFn(" Mode         : LumenUNC standard")
+        printFn(" Mode         : IsotopeUNC standard")
 
         local probes = {
             "game", "Instance", "getgenv", "writefile", "readfile",
@@ -2424,9 +2520,9 @@ function Reporting.printHeader()
     if env.executorVersion ~= nil and env.executorVersion ~= "" then
         executor = executor .. " " .. tostring(env.executorVersion)
     end
-    printFn("[Lumen] v" .. tostring(Lumen.version) .. " - Executor and env logger test")
-    printFn("[Lumen] Executor: " .. executor)
-    printFn("[Lumen] Mode: LumenUNC standard")
+    printFn("[Isotope] v" .. tostring(Isotope.version) .. " - Executor and env logger test")
+    printFn("[Isotope] Executor: " .. executor)
+    printFn("[Isotope] Mode: IsotopeUNC standard")
 end
 
 function Reporting.scoreFor(tally)
@@ -2691,7 +2787,7 @@ local API_LIST = {
     { name = "HttpPost", context = "Executor", required = true, tests = { "game:HttpPost sends a body and returns the response" } },
 }
 
-Lumen.validateDefinitions = function()
+Isotope.validateDefinitions = function()
     local report = { valid = true, testIds = 0, apiRecords = #API_LIST,
         expectedLinks = 0, uniqueExpectedLinks = 0, duplicateIds = {},
         duplicateApiNames = {}, danglingReferences = {}, duplicateReferences = {} }
@@ -2954,7 +3050,7 @@ function Reporting.ranEverything()
 end
 
 function Reporting.capPerfectScore(overall, inventory)
-    local definitions = Lumen.validateDefinitions()
+    local definitions = Isotope.validateDefinitions()
     local allApisPass = inventory and inventory.total > 0
         and inventory.counts.pass == inventory.total
         and inventory.integrity and inventory.integrity.valid == true
@@ -3131,13 +3227,13 @@ function Reporting.buildJsonReport()
     end
     results.evidenceSummary = evidenceSummary
     return {
-        name = Lumen.name,
-        version = Lumen.version,
-        build = Lumen.build,
+        name = Isotope.name,
+        version = Isotope.version,
+        build = Isotope.build,
         testIdRegistryVersion = TEST_IDS.version,
         evidenceSummary = evidenceSummary,
         testIdIntegrity = results.testIdIntegrity,
-        definitionAudit = Lumen.validateDefinitions(),
+        definitionAudit = Isotope.validateDefinitions(),
         startedAt = results.startedAt,
         finishedAt = results.finishedAt,
         environment = results.environment,
@@ -3191,14 +3287,14 @@ function Reporting.printFailedChecksIndex()
     end
     if #failed == 0 then return end
 
-    printFn("[Lumen] Failed checks:")
+    printFn("[Isotope] Failed checks:")
     for i, test in ipairs(failed) do
         if config.printDiagnostics then
             printFn(fmt("  %02d. [%s] [%s] %s", i, tostring(test.id), test.category, test.name))
         else
-            printFn(fmt("[Lumen]   %d. %s: %s", i, test.category, test.name))
+            printFn(fmt("[Isotope]   %d. %s: %s", i, test.category, test.name))
         end
-        if test.message then printFn("[Lumen]      " .. tostring(test.message)) end
+        if test.message then printFn("[Isotope]      " .. tostring(test.message)) end
     end
 end
 
@@ -3233,7 +3329,7 @@ function Reporting.printFullSummary(scored, overall)
         printFn(fmt(" APIs with every comparison done: %d/%d", ai.assertionBackedComplete, results.apiInventory.total))
         printFn(" Cases tested: " .. Reporting.formatCoverage(results.apiInventory, "coverageDimensions"))
         printFn(" Cases declared: " .. Reporting.formatCoverage(results.apiInventory, "declaredDimensions"))
-        local definitionAudit = Lumen.validateDefinitions()
+        local definitionAudit = Isotope.validateDefinitions()
         printFn(fmt(" Check list: %s (%d IDs, %d APIs, %d links, %d of them unique)",
             definitionAudit.valid and "VALID" or "INVALID", definitionAudit.testIds,
             definitionAudit.apiRecords, definitionAudit.expectedLinks, definitionAudit.uniqueExpectedLinks))
@@ -3404,7 +3500,7 @@ end
 function ScoreApi.layout()
     local lines = {}
     for index, fn in ipairs({ expect, expectEq, runCheck, check, ScoreApi.buildScoreDetails,
-        ScoreApi.buildUpload, SpoofScan.run, Reporting.finish, Lumen.run }) do
+        ScoreApi.buildUpload, SpoofScan.run, Reporting.finish, Isotope.run }) do
         lines[index] = closureLine(fn) or 0
     end
     local out = {}
@@ -3423,7 +3519,7 @@ function ScoreApi.buildUpload()
         failed = scored.fail,
         missing = scored.missing,
         skipped = scored.skip,
-        version = Lumen.version,
+        version = Isotope.version,
         executor = ScoreApi.scoreExecutorName(),
         environment = results.environmentLabel,
         spoof = SpoofScan.summaryForUpload(results.spoof),
@@ -3465,7 +3561,7 @@ ScoreApi.TRAPS = {
     b = function() expectEq(1, 2, "one") end,
     c = function() expectType("x", "number", "text") end,
     d = function() error("nothing to see here", 0) end,
-    e = function() need("lumen_" .. math.random(1e6, 9e6)) end,
+    e = function() need("isotope_" .. math.random(1e6, 9e6)) end,
     f = function() expectEq(2, 2, "two") CHECK_LOG.done(1) end,
 }
 
@@ -3572,7 +3668,7 @@ function ScoreApi.digestText(value)
 end
 
 function ScoreApi.withFile(name, body)
-    local path = "Lumen_ask_" .. name .. ".txt"
+    local path = "Isotope_ask_" .. name .. ".txt"
     local ok, value = pcall(body, path)
     pcall(function() need("delfile")(path) end)
     if not ok then error(value, 0) end
@@ -3820,7 +3916,7 @@ ScoreApi.QUESTIONS = {
         return need("loadstring")(fmt("return %d * %d .. '%s'", a, b, w(5)))()
     end },
     [65] = { "getgenv keeps globals", function(n, w)
-        local key = "Lumen_ask_" .. w(6)
+        local key = "Isotope_ask_" .. w(6)
         local env = need("getgenv")()
         env[key] = n(1, 1000000)
         local value = need("getgenv")()[key]
@@ -3886,7 +3982,7 @@ function ScoreApi.meetWitness()
     end
     local plan = ask("begin", ScoreApi.ticket)
     if not plan then
-        printFn("[Lumen] Witness game: it did not answer, so nothing was witnessed")
+        printFn("[Isotope] Witness game: it did not answer, so nothing was witnessed")
         return
     end
     local folder
@@ -3916,14 +4012,14 @@ function ScoreApi.meetWitness()
     end)
     local reply = ask("finish", owned)
     if not reply or not reply.ok then
-        printFn("[Lumen] Witness game: the report did not reach the score API")
+        printFn("[Isotope] Witness game: the report did not reach the score API")
         return
     end
     local parts = {}
     for _, kind in ipairs({ "click", "prompt", "touch", "owner" }) do
         parts[#parts + 1] = kind .. (reply.results[kind] and " yes" or " no")
     end
-    printFn("[Lumen] Witnessed by Roblox's server: " .. concat(parts, ", "))
+    printFn("[Isotope] Witnessed by Roblox's server: " .. concat(parts, ", "))
 end
 
 ScoreApi.TIMEOUT = 20
@@ -3991,7 +4087,7 @@ function ScoreApi.sendUpload(path)
 end
 
 function ScoreApi.expectedUrl(kind)
-    local parts = { ScoreApi.scoreExecutorName(), Lumen.version, tostring(results.scores.overall.scoreOutOf100) }
+    local parts = { ScoreApi.scoreExecutorName(), Isotope.version, tostring(results.scores.overall.scoreOutOf100) }
     for _, test in ipairs((ScoreApi.buildScoreDetails())) do
         parts[#parts + 1] = test.category
         parts[#parts + 1] = test.name
@@ -3999,8 +4095,7 @@ function ScoreApi.expectedUrl(kind)
     end
     local hex = ScoreApi.digest(concat(parts, "\n"), 1, 2, 3, 4)
     local key = concat({ sub(hex, 1, 8), sub(hex, 9, 12), sub(hex, 13, 16), sub(hex, 17, 20), sub(hex, 21) }, "-")
-    local api = gsub(gsub(SCORE_API_URL, ":", "%%3A"), "/", "%%2F")
-    return SCORES_PAGE_URL .. "?" .. kind .. "=" .. key .. "&api=" .. api
+    return SCORES_PAGE_URL .. "?" .. kind .. "=" .. key
 end
 
 function ScoreApi.hasScoredChecks()
@@ -4013,7 +4108,7 @@ function ScoreApi.submitScore()
         return { ok = false, localOnly = true, error = "disabled by submitScore=false" }
     end
     if not RUN_SIGN then
-        return { ok = false, error = "this copy is not signed. Load Lumen with the website's loader to post to the leaderboard" }
+        return { ok = false, error = "this copy is not signed. Load Isotope with the website's loader to post to the leaderboard" }
     end
     if not ScoreApi.hasScoredChecks() then
         return { ok = false, error = "no checks ran, so there is nothing to score" }
@@ -4070,10 +4165,10 @@ function Reporting.printSummary()
     Reporting.printBenchmarks()
     Reporting.printFailedChecksIndex()
     printFn("")
-    printFn("[Lumen] FINAL SUMMARY")
-    printFn("[Lumen] Standard: LumenUNC")
-    printFn("[Lumen] Environment: " .. results.environmentLabel)
-    for _, line in ipairs(SpoofScan.lines(results.spoof, "[Lumen] ", 8)) do printFn(line) end
+    printFn("[Isotope] FINAL SUMMARY")
+    printFn("[Isotope] Standard: IsotopeUNC")
+    printFn("[Isotope] Environment: " .. results.environmentLabel)
+    for _, line in ipairs(SpoofScan.lines(results.spoof, "[Isotope] ", 8)) do printFn(line) end
     if results.suiteTimes and #results.suiteTimes > 0 then
         local total, counted = wallNow() - results.startedAt, 0
         local times = {}
@@ -4087,29 +4182,29 @@ function Reporting.printSummary()
         for i = 1, min(5, #times) do
             slowest[i] = fmt("%s %.1fs", times[i].name, times[i].seconds)
         end
-        printFn(fmt("[Lumen] Time: %.1fs (slowest: %s)", total, concat(slowest, ", ")))
+        printFn(fmt("[Isotope] Time: %.1fs (slowest: %s)", total, concat(slowest, ", ")))
         local tests = {}
         for i, test in ipairs(results.tests) do tests[i] = test end
         sort(tests, function(a, b) return a.duration > b.duration end)
         for i = 1, min(3, #tests) do
             slowest[i] = fmt("%s %.1fs", tests[i].name, tests[i].duration)
         end
-        printFn("[Lumen] Slowest checks: " .. concat(slowest, "; ", 1, min(3, #tests)))
+        printFn("[Isotope] Slowest checks: " .. concat(slowest, "; ", 1, min(3, #tests)))
     end
     if config.printDiagnostics then
         Reporting.printFullSummary(scored, overall)
     else
         printFn("----------------------------------------")
-        printFn(fmt("[Lumen] Score: %d/100 (%d/%d checks passed)",
+        printFn(fmt("[Isotope] Score: %d/100 (%d/%d checks passed)",
             overall.scoreOutOf100, scored.pass, overall.total))
-        printFn(fmt("[Lumen] Passed: %d | Failed: %d | Missing: %d",
+        printFn(fmt("[Isotope] Passed: %d | Failed: %d | Missing: %d",
             scored.pass, scored.fail, scored.missing))
         if results.apiInventory then
             local ai = results.apiInventory.counts
-            printFn(fmt("[Lumen] APIs working: %d/%d",
+            printFn(fmt("[Isotope] APIs working: %d/%d",
                 ai.pass, results.apiInventory.total))
         end
-        printFn(fmt("[Lumen] All APIs confirmed: %s",
+        printFn(fmt("[Isotope] All APIs confirmed: %s",
             overall.fullAuditEligible and "yes" or "no"))
     end
     printFn("----------------------------------------")
@@ -4118,42 +4213,42 @@ end
 function Reporting.printLowered(sent)
     local lowered = sent.lowered
     if not lowered or #lowered == 0 then return end
-    printFn(fmt("[Lumen] The server counted %d passed check%s as failed, because the answers to its questions were missing or wrong. Score there: %s/100",
+    printFn(fmt("[Isotope] The server counted %d passed check%s as failed, because the answers to its questions were missing or wrong. Score there: %s/100",
         #lowered, #lowered == 1 and "" or "s", tostring(sent.score or "?")))
-    for index = 1, min(#lowered, 8) do printFn("[Lumen]   - " .. tostring(lowered[index])) end
+    for index = 1, min(#lowered, 8) do printFn("[Isotope]   - " .. tostring(lowered[index])) end
 end
 
 function Reporting.printUploadOutcome()
     if results.scoreSubmission then
         if results.scoreSubmission.localOnly then
-            printFn("[Lumen] Leaderboard posting: disabled")
+            printFn("[Isotope] Leaderboard posting: disabled")
             if not config.shareResult then
-                printFn("[Lumen] Score sharing: disabled (local only)")
+                printFn("[Isotope] Score sharing: disabled (local only)")
             end
         elseif results.scoreSubmission.ok then
-            printFn(fmt("[Lumen] Scoreboard rank: #%d", results.scoreSubmission.rank))
+            printFn(fmt("[Isotope] Scoreboard rank: #%d", results.scoreSubmission.rank))
             Reporting.printLowered(results.scoreSubmission)
-            printFn("[Lumen] Share result: " .. results.scoreSubmission.scoreUrl)
+            printFn("[Isotope] Share result: " .. results.scoreSubmission.scoreUrl)
         elseif results.scoreSubmission.expectedUrl then
-            printFn("[Lumen] Sent, but not confirmed: " .. results.scoreSubmission.error)
-            printFn("[Lumen] If it arrived, your score is here: " .. results.scoreSubmission.expectedUrl)
+            printFn("[Isotope] Sent, but not confirmed: " .. results.scoreSubmission.error)
+            printFn("[Isotope] If it arrived, your score is here: " .. results.scoreSubmission.expectedUrl)
         else
-            printFn("[Lumen] Score submission failed: " .. results.scoreSubmission.error)
+            printFn("[Isotope] Score submission failed: " .. results.scoreSubmission.error)
         end
     end
     if results.scoreShare then
         if results.scoreShare.ok then
             Reporting.printLowered(results.scoreShare)
-            printFn("[Lumen] Unlisted share: " .. results.scoreShare.shareUrl)
+            printFn("[Isotope] Unlisted share: " .. results.scoreShare.shareUrl)
         elseif results.scoreShare.expectedUrl then
-            printFn("[Lumen] Sent, but not confirmed: " .. results.scoreShare.error)
-            printFn("[Lumen] If it arrived, your unlisted share is here: " .. results.scoreShare.expectedUrl)
+            printFn("[Isotope] Sent, but not confirmed: " .. results.scoreShare.error)
+            printFn("[Isotope] If it arrived, your unlisted share is here: " .. results.scoreShare.expectedUrl)
         else
-            printFn("[Lumen] Unlisted share failed: " .. results.scoreShare.error)
+            printFn("[Isotope] Unlisted share failed: " .. results.scoreShare.error)
         end
     end
     if results.clipboardLink then
-        printFn("[Lumen] Share link copied to clipboard")
+        printFn("[Isotope] Share link copied to clipboard")
     end
     printFn("----------------------------------------")
 end
@@ -4164,7 +4259,7 @@ function Reporting.buildReportText()
     local env = results.environment
     local overall = results.scores.overall
     add(rep("=", 62))
-    add(" Lumen v" .. Lumen.version .. " report")
+    add(" Isotope v" .. Isotope.version .. " report")
     add(rep("=", 62))
     add(fmt("Executor     : %s %s", env.executor, env.executorVersion))
     add(fmt("Environment  : %s", results.environmentLabel))
@@ -4213,7 +4308,7 @@ function Reporting.buildReportText()
         add(fmt("APIs with every comparison done: %d/%d", ai.assertionBackedComplete, results.apiInventory.total))
         add("Cases tested: " .. Reporting.formatCoverage(results.apiInventory, "coverageDimensions"))
         add("Cases declared: " .. Reporting.formatCoverage(results.apiInventory, "declaredDimensions"))
-        local definitionAudit = Lumen.validateDefinitions()
+        local definitionAudit = Isotope.validateDefinitions()
         add("API list: " .. (results.apiInventory.integrity.valid and "VALID" or "INVALID"))
         add(fmt("Check list: %s (%d IDs, %d APIs, %d links, %d of them unique)",
             definitionAudit.valid and "VALID" or "INVALID", definitionAudit.testIds,
@@ -4463,7 +4558,7 @@ function ReportExport.textReportPathFor(jsonPath)
         return config.textReportPath
     end
     if type(jsonPath) ~= "string" or jsonPath == "" then
-        return "Lumen_report.txt"
+        return "Isotope_report.txt"
     end
     local swapped = gsub(jsonPath, "%.json$", ".txt")
     if swapped == jsonPath then return jsonPath .. ".txt" end
@@ -4555,7 +4650,7 @@ end
 function ReportExport.saveReportToDevice()
     local jsonPath = config.outputPath
     if type(jsonPath) ~= "string" or jsonPath == "" then
-        jsonPath = "Lumen_report.json"
+        jsonPath = "Isotope_report.json"
     end
 
     local apis = {}
@@ -4611,7 +4706,7 @@ function ReportExport.saveReportToDevice()
     local function pathList(primary)
         local list = { primary }
         if not find(primary, "[/\\]", 1) then
-            list[#list + 1] = "Lumen/" .. primary
+            list[#list + 1] = "Isotope/" .. primary
         end
         return list
     end
@@ -4658,7 +4753,7 @@ function ReportExport.saveReportToDevice()
         if okClip then
             results.reportClipboardFallback = true
             printFn(fmt(" Files cannot be saved, so the text report was copied to the clipboard (via %s)", tostring(clipName)))
-            printFn(" Paste it into a text editor and save as Lumen_report.txt")
+            printFn(" Paste it into a text editor and save as Isotope_report.txt")
             return true
         end
         printFn(" Report could not be saved: writefile, savefile and the clipboard do not work")
@@ -4669,7 +4764,7 @@ function ReportExport.saveReportToDevice()
     return true
 end
 
-Lumen.saveReport = function(path)
+Isotope.saveReport = function(path)
     if type(path) == "string" and path ~= "" then
         config.outputPath = path
     end
@@ -5098,7 +5193,7 @@ function SpoofScan.scanFunctions()
         local list = {}
         for _, name in ipairs(SpoofScan.NATIVES) do
             local fn = spoofLookup(name)
-            if type(fn) == "function" and not rawequal(fn, lumenTypeofPolyfill) then list[#list + 1] = fn end
+            if type(fn) == "function" and not rawequal(fn, isotopeTypeofPolyfill) then list[#list + 1] = fn end
         end
         local ok, found = pcall(SpoofScan.findCrossings, list)
         crossed = ok and found or nil
@@ -5112,7 +5207,7 @@ function SpoofScan.scanFunctions()
             scan.order[#scan.order + 1] = name
             return
         end
-        if type(fn) ~= "function" or rawequal(fn, lumenTypeofPolyfill) then return end
+        if type(fn) ~= "function" or rawequal(fn, isotopeTypeofPolyfill) then return end
         if scan.checked[group] then scan.checked[group] = scan.checked[group] + 1 end
         local record = { name = name, group = group, extra = 0 }
         local source = closureSource(fn)
@@ -5305,10 +5400,10 @@ function SpoofScan.run()
     -- Neither is a spoof: the run gets the label "env logger" instead.
     local saysLogger, claimedName = SpoofScan.saysLogger()
     local isLogger = saysLogger or results.environmentLabel == "env logger"
-    local lumenSource
+    local isotopeSource
     do
         local function here() return 1 end
-        lumenSource = closureSource(here)
+        isotopeSource = closureSource(here)
     end
     local debugLib = getDebugLib()
     local info = debugLib and type(debugLib.info) == "function" and debugLib.info or nil
@@ -5391,8 +5486,8 @@ function SpoofScan.run()
                 local record = newer[name]
                 if early == nil then
                     records[name], order[#order + 1] = record, name
-                elseif record.where and lumenSource and find(record.where, lumenSource, 1, true) then
-                    add(SpoofScan.EXECUTOR, "hint", name, "still runs Lumen's own test hook after the executor restored it", nil)
+                elseif record.where and isotopeSource and find(record.where, isotopeSource, 1, true) then
+                    add(SpoofScan.EXECUTOR, "hint", name, "still runs Isotope's own test hook after the executor restored it", nil)
                 elseif record.where then
                     record.added = true
                     records[name], order[#order + 1] = record, name
@@ -5576,16 +5671,16 @@ function SpoofScan.run()
                 for _, known in ipairs(SpoofScan.NATIVES) do native = native or known == name end
             end
             add(native and SpoofScan.LOGGER or SpoofScan.EXECUTOR, "supporting", spoofNames(reported, 3),
-                "isfunctionhooked says this was hooked before Lumen started", nil, nil, "isfunctionhooked")
+                "isfunctionhooked says this was hooked before Isotope started", nil, nil, "isfunctionhooked")
         end
     end)
 
     probe("closure checks", function()
         local isc = SCRIPT_GLOBALS.iscclosure or resolve("iscclosure")
         local isl = SCRIPT_GLOBALS.islclosure or resolve("islclosure")
-        local function freshLua() return "Lumen-spoof-probe" end
+        local function freshLua() return "Isotope-spoof-probe" end
         local samples = {
-            { "a Lua function Lumen just made", freshLua, true },
+            { "a Lua function Isotope just made", freshLua, true },
             { "a Lua function with an upvalue", function() return claimedName end, true },
         }
         local load = spoofLookup("loadstring")
@@ -5624,10 +5719,10 @@ function SpoofScan.run()
         local p = SpoofScan.profile(freshLua)
         if p.infoSaysC then
             add(SpoofScan.LOGGER, "strong", "debug.info",
-                "reports a Lua function Lumen just made as [C]", SpoofScan.whereOf(info))
-        elseif lumenSource and type(p.source) == "string" and p.source ~= lumenSource then
+                "reports a Lua function Isotope just made as [C]", SpoofScan.whereOf(info))
+        elseif isotopeSource and type(p.source) == "string" and p.source ~= isotopeSource then
             add(SpoofScan.LOGGER, "strong", "debug.info",
-                "reports the wrong chunk for Lumen's own function (" .. spoofShort(p.source, 60) .. ")",
+                "reports the wrong chunk for Isotope's own function (" .. spoofShort(p.source, 60) .. ")",
                 SpoofScan.whereOf(info))
         end
         for _, name in ipairs({ "rep", "gsub", "format", "byte" }) do
@@ -5691,7 +5786,7 @@ function SpoofScan.run()
                     local strength, cause = guarded and "supporting" or "strong", guarded and "protected" or "core hooks"
                     if type(wrapper) == "function" then
                         add(SpoofScan.LOGGER, strength, name,
-                            "a Lua function runs between Lumen and the real " .. name .. ", so it is wrapped",
+                            "a Lua function runs between Isotope and the real " .. name .. ", so it is wrapped",
                             SpoofScan.whereOf(wrapper), nil, cause)
                     elseif moved then
                         add(SpoofScan.LOGGER, strength, name,
@@ -5706,7 +5801,7 @@ function SpoofScan.run()
             local certain = scan.certainHooks == true
             for _, name in ipairs(swapped) do certain = certain or not SpoofScan.PROTECTED[name] end
             add(SpoofScan.LOGGER, certain and "strong" or "supporting", concat(swapped, " / "),
-                "another function made the call back, so the one Lumen called is a stand-in with a hidden hook", nil, nil,
+                "another function made the call back, so the one Isotope called is a stand-in with a hidden hook", nil, nil,
                 certain and "core hooks" or "protected")
         end
     end)
@@ -5815,19 +5910,19 @@ function SpoofScan.run()
         if config.enableCHookTests == false then return end
         local hookfunction = SCRIPT_GLOBALS.hookfunction or resolve("hookfunction")
         if type(hookfunction) ~= "function" then return end
-        local function target() return "Lumen-original" end
+        local function target() return "Isotope-original" end
         local saved = target
-        local okHook, old = pcall(hookfunction, target, function() return "Lumen-hooked" end)
+        local okHook, old = pcall(hookfunction, target, function() return "Isotope-hooked" end)
         if not okHook then return end
         local okNow, now = pcall(saved)
         local okOld, oldValue = false, nil
         if type(old) == "function" then okOld, oldValue = pcall(old) end
         if type(old) == "function" then pcall(hookfunction, target, old) end
-        if okNow and now == "Lumen-original" then
+        if okNow and now == "Isotope-original" then
             add(SpoofScan.EXECUTOR, "strong", "hookfunction",
                 "reported success, but a saved reference still ran the original: the hook is faked in Lua",
                 SpoofScan.whereOf(hookfunction))
-        elseif okOld and oldValue == "Lumen-hooked" then
+        elseif okOld and oldValue == "Isotope-hooked" then
             add(SpoofScan.EXECUTOR, "strong", "hookfunction",
                 "handed back the replacement instead of the original function",
                 SpoofScan.whereOf(hookfunction))
@@ -5924,7 +6019,7 @@ function SpoofScan.run()
             local okMine, mine = pcall(isOwn, original)
             local okNative, native = pcall(isOwn, ("x").rep)
             if okMine and okNative and type(mine) == "boolean" and mine == native then
-                stub("isexecutorclosure", fmt("answers %s for Lumen's own function and for Luau's string.rep alike",
+                stub("isexecutorclosure", fmt("answers %s for Isotope's own function and for Luau's string.rep alike",
                     tostring(mine)), isOwn)
             end
         end
@@ -6645,16 +6740,16 @@ function Reporting.finish()
 
     local okPrint, printErr = pcall(Reporting.printSummary)
     if not okPrint then
-        printFn("[Lumen] Summary could not be printed: " .. tostring(printErr))
+        printFn("[Isotope] Summary could not be printed: " .. tostring(printErr))
     end
-    Lumen.results = results
+    Isotope.results = results
 
     results.scoreSubmission = nil
     results.scoreShare = nil
     results.clipboardLink = nil
     local okUpload, uploadErr = pcall(function()
         if config.submitScore or config.shareResult then
-            printFn("[Lumen] Uploading result...")
+            printFn("[Isotope] Uploading result...")
         end
         results.scoreSubmission = ScoreApi.submitScore()
         if not config.submitScore then
@@ -6679,7 +6774,7 @@ function Reporting.finish()
         Reporting.printUploadOutcome()
     end)
     if not okUpload then
-        printFn("[Lumen] Upload crashed: " .. tostring(uploadErr))
+        printFn("[Isotope] Upload crashed: " .. tostring(uploadErr))
     end
 
     cleanupTemps()
@@ -6687,7 +6782,7 @@ function Reporting.finish()
     pcall(cleanupTrackedDrawings)
 
     results.reportText = Reporting.buildReportText()
-    Lumen.lastReport = results.reportText
+    Isotope.lastReport = results.reportText
     if config.saveToDevice then
         local okSave, saveErr = pcall(ReportExport.saveReportToDevice)
         if not okSave then
@@ -6738,7 +6833,7 @@ suiteRunners.suiteEnvironment = function()
         local getgenv = need("getgenv")
         local okEnv, env = pcall(getgenv)
         expect(okEnv and type(env) == "table", "getgenv() did not return a table")
-        local key = "__Lumen_marker_" .. tostring(math.random(100000, 999999))
+        local key = "__Isotope_marker_" .. tostring(math.random(100000, 999999))
         deferCheckCleanup(function() pcall(function() env[key] = nil end) end)
         local okWrite, writeErr = pcall(function()
             env[key] = 12345
@@ -6820,8 +6915,8 @@ suiteRunners.suiteEnvironment = function()
             skip("filtergc disabled (enableGcTests=false; heap walks crash some executors)")
         end
         local filtergc = need("filtergc")
-        local markerUpval = uniqueName("__Lumen_fgc_upval")
-        local markerConst = uniqueName("__Lumen_fgc_const")
+        local markerUpval = uniqueName("__Isotope_fgc_upval")
+        local markerConst = uniqueName("__Isotope_fgc_const")
         local function sampleUpval() return markerUpval end
         local sampleConst = nil
         local loader = loadstring or load
@@ -6884,7 +6979,7 @@ suiteRunners.suiteEnvironment = function()
         end
         expect(found, "filtergc('function', ...) did not match the controlled sample closure")
 
-        local markerKey = uniqueName("__Lumen_fgc_tbl")
+        local markerKey = uniqueName("__Isotope_fgc_tbl")
         local sampleTable = { [markerKey] = 42 }
         local tablesOk, tables = false, nil
         local returnedTable, tableFound = false, false
@@ -6940,7 +7035,7 @@ suiteRunners.suiteEnvironment = function()
         local okSet, setErr = pcall(setthreadidentity, targetIdentity)
         expect(okSet, "setthreadidentity(" .. tostring(targetIdentity) .. ") failed: " .. tostring(setErr))
         expectEq(getthreadidentity(), targetIdentity, "identity after setthreadidentity")
-        local okStr = pcall(setthreadidentity, "Lumen")
+        local okStr = pcall(setthreadidentity, "Isotope")
         expectType(getthreadidentity(), "number",
             "identity after setthreadidentity with a non-number argument (call "
             .. (okStr and "was accepted" or "raised an error") .. ")")
@@ -6965,17 +7060,17 @@ suiteRunners.suiteEnvironment = function()
     check("setfenv/getfenv control a function environment", function()
         local getfenv = need("getfenv")
         local setfenv = need("setfenv")
-        local function readMarker() return __Lumen_ENV_MARKER end
-        local env = { __Lumen_ENV_MARKER = 4242 }
+        local function readMarker() return __Isotope_ENV_MARKER end
+        local env = { __Isotope_ENV_MARKER = 4242 }
         setfenv(readMarker, env)
         expectEq(readMarker(), 4242, "function result after setfenv")
-        expectEq(getfenv(readMarker).__Lumen_ENV_MARKER, 4242, "getfenv after setfenv")
+        expectEq(getfenv(readMarker).__Isotope_ENV_MARKER, 4242, "getfenv after setfenv")
     CHECK_LOG.done(0) end)
 
     check("executor environment is separate from the game", function()
         local getgenv = need("getgenv")
         local getrenv = need("getrenv")
-        local key = "__Lumen_isolation_" .. tostring(math.random(100000, 999999))
+        local key = "__Isotope_isolation_" .. tostring(math.random(100000, 999999))
         deferCheckCleanup(function() getgenv()[key] = nil end)
         getgenv()[key] = "executor"
         local renvValue = getrenv()[key]
@@ -6999,7 +7094,7 @@ suiteRunners.suiteEnvironment = function()
     check("shared is a plain table", function()
         local shared = need("shared")
         expectType(shared, "table", "shared")
-        local key = uniqueName("__Lumen_shared")
+        local key = uniqueName("__Isotope_shared")
         deferCheckCleanup(function() shared[key] = nil end)
         shared[key] = "shared-value"
         expectEq(shared[key], "shared-value", "value read back from shared")
@@ -7025,7 +7120,7 @@ suiteRunners.suiteEnvironment = function()
     check("loadstring chunks see the executor environment", function()
         local loadstringFn = need("loadstring")
         local getgenv = need("getgenv")
-        local marker = uniqueName("__Lumen_loadstring")
+        local marker = uniqueName("__Isotope_loadstring")
         deferCheckCleanup(function() getgenv()[marker] = nil end)
         getgenv()[marker] = 7373
         local chunk = loadstringFn("return " .. marker)
@@ -7041,7 +7136,7 @@ suiteRunners.suiteEnvironment = function()
             skip("getgc disabled (enableGcTests=false; heap walks crash some executors)")
         end
         local getgc = need("getgc")
-        local function sample() return "Lumen-sample" end
+        local function sample() return "Isotope-sample" end
         local functions = getgc(false)
         expectType(functions, "table", "getgc(false)")
         local found = false
@@ -7555,7 +7650,7 @@ suiteRunners.suiteLanguage = function()
         if type(debugLib.profilebegin) == "function" and type(debugLib.profileend) == "function" then
             checked = checked + 1
             local ok, err = pcall(function()
-                debugLib.profilebegin("Lumen")
+                debugLib.profilebegin("Isotope")
                 local sum = 0
                 for i = 1, 100 do sum = sum + i end
                 debugLib.profileend()
@@ -7564,7 +7659,7 @@ suiteRunners.suiteLanguage = function()
         end
         if type(debugLib.setmemorycategory) == "function" then
             checked = checked + 1
-            local ok, err = pcall(debugLib.setmemorycategory, "Lumen")
+            local ok, err = pcall(debugLib.setmemorycategory, "Isotope")
             expect(ok, "setmemorycategory failed: " .. tostring(err))
             if type(debugLib.resetmemorycategory) == "function" then
                 pcall(debugLib.resetmemorycategory)
@@ -7656,7 +7751,7 @@ function CHECK_LOG.unhookNamecall(hookmetamethod, gameObj, original)
         -- Kept for the HttpGet check, so that a run makes no extra download. Some environments limit them.
         if ok and type(value) == "string" then CHECK_LOG.httpBody = value end
         if CHECK_LOG.undoBreaksCalls then
-            printFn("[Lumen] Undoing a __namecall hook leaves game:HttpGet broken here. Lumen repairs it with restorefunction")
+            printFn("[Isotope] Undoing a __namecall hook leaves game:HttpGet broken here. Isotope repairs it with restorefunction")
         end
     end
     if CHECK_LOG.undoBreaksCalls then
@@ -8000,12 +8095,12 @@ suiteRunners.suiteExecutorClosures = function()
 
     check("getconstants lists a function's constants", function()
         local getconstants = need("getconstants")
-        local function holder() return "Lumen_constant_marker", 48151623 end
+        local function holder() return "Isotope_constant_marker", 48151623 end
         local constants = getconstants(holder)
         expectType(constants, "table", "getconstants result")
         local sawString, sawNumber = false, false
         for _, value in pairs(constants) do
-            if value == "Lumen_constant_marker" then sawString = true end
+            if value == "Isotope_constant_marker" then sawString = true end
             if value == 48151623 then sawNumber = true end
         end
         expect(sawString and sawNumber, "string and number constants were not both reported")
@@ -8014,20 +8109,20 @@ suiteRunners.suiteExecutorClosures = function()
     check("getconstant/setconstant read and write constants", function()
         local getconstant = need("getconstant")
         local setconstant = need("setconstant")
-        local function target() return "Lumen_const_before" end
-        expectEq(target(), "Lumen_const_before", "baseline constant return")
+        local function target() return "Isotope_const_before" end
+        expectEq(target(), "Isotope_const_before", "baseline constant return")
         local foundIndex
         for idx = 1, 16 do
             local ok, val = pcall(getconstant, target, idx)
-            if ok and val == "Lumen_const_before" then
+            if ok and val == "Isotope_const_before" then
                 foundIndex = idx
                 break
             end
         end
         expect(foundIndex ~= nil, "getconstant did not return the expected string constant")
-        setconstant(target, foundIndex, "Lumen_const_after")
-        expectEq(getconstant(target, foundIndex), "Lumen_const_after", "getconstant after setconstant")
-        expectEq(target(), "Lumen_const_after", "function return after setconstant")
+        setconstant(target, foundIndex, "Isotope_const_after")
+        expectEq(getconstant(target, foundIndex), "Isotope_const_after", "getconstant after setconstant")
+        expectEq(target(), "Isotope_const_after", "function return after setconstant")
     CHECK_LOG.done(0) end)
 
     check("getstack/setstack read and write locals", function()
@@ -8035,20 +8130,20 @@ suiteRunners.suiteExecutorClosures = function()
         local setstack = need("setstack")
         local function frame()
             local localVal
-            localVal = "Lumen_stack_before"
+            localVal = "Isotope_stack_before"
             local stack = getstack(1)
             expectType(stack, "table", "getstack(1) result")
             local foundIndex
             for idx, val in pairs(stack) do
-                if val == "Lumen_stack_before" then
+                if val == "Isotope_stack_before" then
                     foundIndex = idx
                     break
                 end
             end
             expect(foundIndex ~= nil, "getstack(1) did not return the local")
-            expectEq(getstack(1, foundIndex), "Lumen_stack_before", "getstack(1, index)")
-            setstack(1, foundIndex, "Lumen_stack_after")
-            expectEq(localVal, "Lumen_stack_after", "local variable after setstack")
+            expectEq(getstack(1, foundIndex), "Isotope_stack_before", "getstack(1, index)")
+            setstack(1, foundIndex, "Isotope_stack_after")
+            expectEq(localVal, "Isotope_stack_after", "local variable after setstack")
         end
         frame()
     CHECK_LOG.done(0) end)
@@ -8057,8 +8152,8 @@ suiteRunners.suiteExecutorClosures = function()
         local getproto = need("getproto")
         local getprotos = need("getprotos")
         local function outer()
-            local function first() return "Lumen_first_proto" end
-            local function second() return "Lumen_second_proto" end
+            local function first() return "Isotope_first_proto" end
+            local function second() return "Isotope_second_proto" end
             return first, second
         end
         local protos = getprotos(outer)
@@ -8072,7 +8167,7 @@ suiteRunners.suiteExecutorClosures = function()
             for _, fn in pairs(active) do found = found or fn == live end
             expect(found, fmt("getproto(outer, %d, true) did not list the live inner function", index))
         end
-        expectEq(second(), "Lumen_second_proto", "inner function result")
+        expectEq(second(), "Isotope_second_proto", "inner function result")
     CHECK_LOG.done(0) end)
 
     check("hookfunction hooks and restores a C function", function()
@@ -8294,7 +8389,7 @@ suiteRunners.suiteExecutorMetatables = function()
         local ok, err = pcall(function()
             original = hookmetamethod(gameObj, "__namecall", function(self, ...)
                 local method = getnamecallmethod()
-                if self == gameObj and method == "Lumen_RedirectTarget" then
+                if self == gameObj and method == "Isotope_RedirectTarget" then
                     sawRedirect = true
                     observedBefore = method
                     setnamecallmethod("GetService")
@@ -8303,15 +8398,15 @@ suiteRunners.suiteExecutorMetatables = function()
                 return original(self, ...)
             end)
             expectType(original, "function", "original __namecall")
-            service = gameObj:Lumen_RedirectTarget("Lighting")
+            service = gameObj:Isotope_RedirectTarget("Lighting")
         end)
         if type(original) == "function" then
             CHECK_LOG.unhookNamecall(hookmetamethod, gameObj, original)
             restored = true
         end
         expect(ok, "setnamecallmethod hook failed: " .. tostring(err))
-        expect(sawRedirect, "hook did not see Lumen_RedirectTarget namecall")
-        expectEq(observedBefore, "Lumen_RedirectTarget", "initial getnamecallmethod")
+        expect(sawRedirect, "hook did not see Isotope_RedirectTarget namecall")
+        expectEq(observedBefore, "Isotope_RedirectTarget", "initial getnamecallmethod")
         expectEq(observedAfter, "GetService", "getnamecallmethod after setnamecallmethod")
         expectInstance(service, "redirected GetService result")
         expectEq(service.ClassName, "Lighting", "service ClassName")
@@ -8361,7 +8456,7 @@ suiteRunners.suiteExecutorScripts = function()
         local InstanceLib = need("Instance")
         local workspace = getService("Workspace")
         local folder = InstanceLib.new("Folder")
-        folder.Name = uniqueName("__Lumen_getinstances")
+        folder.Name = uniqueName("__Isotope_getinstances")
         folder.Parent = workspace
         trackInstance(folder)
         local list = getinstances()
@@ -8379,7 +8474,7 @@ suiteRunners.suiteExecutorScripts = function()
         local getnilinstances = need("getnilinstances")
         local InstanceLib = need("Instance")
         local marker = InstanceLib.new("Folder")
-        marker.Name = uniqueName("__Lumen_nilinstance")
+        marker.Name = uniqueName("__Isotope_nilinstance")
         trackInstance(marker)
         local list = getnilinstances()
         expectType(list, "table", "getnilinstances result")
@@ -8411,7 +8506,7 @@ suiteRunners.suiteExecutorScripts = function()
         local InstanceLib = need("Instance")
         local workspace = getService("Workspace")
         local scriptObj = InstanceLib.new("LocalScript")
-        scriptObj.Name = uniqueName("__Lumen_script")
+        scriptObj.Name = uniqueName("__Isotope_script")
         scriptObj.Enabled = false
         local ok, err = pcall(function() scriptObj.Parent = workspace end)
         trackInstance(scriptObj)
@@ -8632,9 +8727,9 @@ suiteRunners.suiteExecutorScripts = function()
             end
         end)
         local folder = trackInstance(need("Instance").new("Folder"))
-        folder.Name = uniqueName("LumenSaved")
+        folder.Name = uniqueName("IsotopeSaved")
         folder.Parent = getService("Workspace")
-        local placeName = uniqueName("LumenPlace")
+        local placeName = uniqueName("IsotopePlace")
         local result = saveinstance({ noscripts = true, FileName = placeName, FilePath = placeName })
         local path = type(result) == "string" and isfile(result) and not before[result] and result or nil
         if not path then
@@ -8697,14 +8792,14 @@ suiteRunners.suiteExecutorScripts = function()
         end
         local writefile, getcustomasset = resolveApi("writefile"), resolveApi("getcustomasset")
         if not objects and type(writefile) == "function" and type(getcustomasset) == "function" then
-            local path = uniqueName("lumen_model") .. ".rbxmx"
+            local path = uniqueName("isotope_model") .. ".rbxmx"
             local delfile = resolveApi("delfile")
             deferCheckCleanup(function()
                 if type(delfile) == "function" then pcall(delfile, path) end
             end)
             local okAsset, url = pcall(function()
                 writefile(path, '<roblox version="4"><Item class="Folder" referent="RBX0"><Properties>'
-                    .. '<string name="Name">LumenModel</string></Properties></Item></roblox>')
+                    .. '<string name="Name">IsotopeModel</string></Properties></Item></roblox>')
                 return getcustomasset(path)
             end)
             if okAsset and type(url) == "string" then
@@ -8746,12 +8841,12 @@ suiteRunners.suiteExecutorScripts = function()
             trackInstance(tempActor)
             local marker = math.random()
             local ok, err = pcall(runonactor, tempActor,
-                'local a, v = ... a:SetAttribute("LumenVal", v) a:SetAttribute("Done", true)',
+                'local a, v = ... a:SetAttribute("IsotopeVal", v) a:SetAttribute("Done", true)',
                 tempActor, marker)
             expect(ok, "runonactor on new Actor failed: " .. tostring(err))
             expect(waitFor(function() return tempActor:GetAttribute("Done") == true end, 2),
                 "runonactor code on new Actor did not complete within 2s")
-            expectEq(tempActor:GetAttribute("LumenVal"), marker, "runonactor attribute value")
+            expectEq(tempActor:GetAttribute("IsotopeVal"), marker, "runonactor attribute value")
             pcall(function() tempActor:Destroy() end)
         elseif firstActor then
             local ok, err = pcall(runonactor, firstActor, "return true")
@@ -8816,9 +8911,9 @@ suiteRunners.suiteExecutorSignals = function()
             receivedA = a
             receivedB = b
         end))
-        firesignal(bindable.Event, "Lumen", 42)
+        firesignal(bindable.Event, "Isotope", 42)
         expect(waitFor(function() return receivedA ~= nil end, 2), "firesignal did not reach the callback")
-        expectEq(receivedA, "Lumen", "firesignal first argument")
+        expectEq(receivedA, "Isotope", "firesignal first argument")
         expectEq(receivedB, 42, "firesignal second argument")
     CHECK_LOG.done(0) end)
 
@@ -8896,7 +8991,7 @@ suiteRunners.suiteExecutorInteraction = function()
         local Vector3Class = need("Vector3")
         local workspace = getService("Workspace")
         local part = InstanceLib.new("Part")
-        part.Name = uniqueName("__Lumen_touch")
+        part.Name = uniqueName("__Isotope_touch")
         part.Anchored = true
         part.CanCollide = false
         part.CanTouch = true
@@ -8971,8 +9066,8 @@ suiteRunners.suiteExecutorInteraction = function()
         if player == nil then skip("Players.LocalPlayer is unavailable") end
         local part = interactionPart(Vector3Class.new(0, 1000, 0))
         local prompt = InstanceLib.new("ProximityPrompt")
-        prompt.ActionText = "Lumen"
-        prompt.ObjectText = "Lumen"
+        prompt.ActionText = "Isotope"
+        prompt.ObjectText = "Isotope"
         prompt.HoldDuration = 0
         prompt.MaxActivationDistance = 100000
         prompt.RequiresLineOfSight = false
@@ -9032,7 +9127,7 @@ suiteRunners.suiteExecutorFilesystem = function()
 
     local function withTempFolder(fn)
         local makefolder = need("makefolder")
-        local folder = uniqueName("Lumen_fs")
+        local folder = uniqueName("Isotope_fs")
         makefolder(folder)
         tempFolders[#tempFolders + 1] = folder
         local ok, err = pcall(fn, folder)
@@ -9046,9 +9141,9 @@ suiteRunners.suiteExecutorFilesystem = function()
             local readfile = need("readfile")
             local isfile = need("isfile")
             local path = folder .. "/sample.txt"
-            writefile(path, "hello Lumen")
+            writefile(path, "hello Isotope")
             expect(isfile(path), "isfile after writefile")
-            expectEq(readfile(path), "hello Lumen", "readfile content")
+            expectEq(readfile(path), "hello Isotope", "readfile content")
             writefile(path, "replaced")
             expectEq(readfile(path), "replaced", "writefile overwrite")
         end)
@@ -9126,7 +9221,7 @@ suiteRunners.suiteExecutorFilesystem = function()
         local makefolder = need("makefolder")
         local isfolder = need("isfolder")
         local delfolder = need("delfolder")
-        local folder = uniqueName("Lumen_empty")
+        local folder = uniqueName("Isotope_empty")
         makefolder(folder)
         deferCheckCleanup(function() pcall(delfolder, folder) end)
         expect(isfolder(folder), "isfolder after makefolder")
@@ -9148,7 +9243,7 @@ suiteRunners.suiteExecutorFilesystem = function()
             end
             if not payload then
                 path = folder .. "/asset.txt"
-                payload = "Lumen custom asset"
+                payload = "Isotope custom asset"
             end
             writefile(path, payload)
             local asset = getcustomasset(path)
@@ -9161,7 +9256,7 @@ suiteRunners.suiteExecutorFilesystem = function()
 
     check("readfile errors for a missing file", function()
         local readfile = need("readfile")
-        local ok, value = pcall(readfile, uniqueName("Lumen_missing") .. "/missing.txt")
+        local ok, value = pcall(readfile, uniqueName("Isotope_missing") .. "/missing.txt")
         expect(not ok, "readfile did not error for a missing file (returned " .. type(value) .. ": " .. tostring(value) .. ")")
     CHECK_LOG.done(0) end, { coverage = { invalidInputs = true, errorBehavior = true } })
 
@@ -9170,15 +9265,15 @@ suiteRunners.suiteExecutorFilesystem = function()
             local writefile = need("writefile")
             local loadfileFn = need("loadfile")
             local path = folder .. "/chunk.lua"
-            local marker = uniqueName("__Lumen_loadfile")
+            local marker = uniqueName("__Isotope_loadfile")
 
-            writefile(path, marker .. " = true; return 42, 'Lumen_loadfile'")
+            writefile(path, marker .. " = true; return 42, 'Isotope_loadfile'")
             local chunk, err = loadfileFn(path)
             expectType(chunk, "function", "loadfile result: " .. tostring(err))
             expectEq(resolve(marker), nil, "loadfile must not execute the chunk before call")
             local first, second = chunk()
             expectEq(first, 42, "loadfile first return")
-            expectEq(second, "Lumen_loadfile", "loadfile second return")
+            expectEq(second, "Isotope_loadfile", "loadfile second return")
 
             local function markerPresent()
                 if resolve(marker) == true then return true end
@@ -9232,7 +9327,7 @@ suiteRunners.suiteExecutorFilesystem = function()
             local writefile = need("writefile")
             local dofileFn = need("dofile")
             local path = folder .. "/exec.lua"
-            local marker = uniqueName("__Lumen_dofile")
+            local marker = uniqueName("__Isotope_dofile")
             writefile(path, marker .. " = 9876")
             local ok, err = pcall(dofileFn, path)
             if not ok then
@@ -9321,7 +9416,7 @@ suiteRunners.suiteExecutorEncoding = function()
     check("base64 handles binary and multi-byte data", function()
         local base64encode = need("base64encode")
         local base64decode = need("base64decode")
-        local plaintext = "Lumen test: \228\189\160\229\165\189 \240\159\140\141 \0 \n \r \255\254"
+        local plaintext = "Isotope test: \228\189\160\229\165\189 \240\159\140\141 \0 \n \r \255\254"
         expectEq(base64decode(base64encode(plaintext)), plaintext, "mixed data")
         local allBytes = {}
         for i = 0, 255 do allBytes[#allBytes + 1] = char(i) end
@@ -9423,8 +9518,8 @@ suiteRunners.suiteExecutorEncoding = function()
             if ok and type(digest) == "string" then return digest end
             return hash("sha256", value)
         end
-        local a = hashSha256("Lumen")
-        expectEq(hashSha256("Lumen"), a, "deterministic")
+        local a = hashSha256("Isotope")
+        expectEq(hashSha256("Isotope"), a, "deterministic")
         expect(hashSha256("Lumem") ~= a, "one-byte change must alter the digest")
     CHECK_LOG.done(0) end, { coverage = { validInputs = true, returnTypes = true, repeatedCalls = true } })
 
@@ -9435,7 +9530,7 @@ suiteRunners.suiteExecutorEncoding = function()
         local base64encode = resolveApi("base64encode")
         local rawKey = string.rep("\1", 32)
         local key = type(base64encode) == "function" and base64encode(rawKey) or rawKey
-        local plaintext = "Lumen confidential \0 payload"
+        local plaintext = "Isotope confidential \0 payload"
         local ok, ciphertext, iv = pcall(encrypt, plaintext, key, nil, "CBC")
         expect(ok, "crypt.encrypt errored: " .. tostring(ciphertext))
         expectType(ciphertext, "string", "ciphertext")
@@ -9516,7 +9611,7 @@ suiteRunners.suiteExecutorConsole = function()
 
     check("rconsoleprint writes without error", function()
         local rconsoleprint = need("rconsoleprint")
-        local ok, err = pcall(rconsoleprint, "Lumen console test\n")
+        local ok, err = pcall(rconsoleprint, "Isotope console test\n")
         expect(ok, "rconsoleprint failed: " .. tostring(err))
     CHECK_LOG.done(0) end)
 
@@ -9529,15 +9624,15 @@ suiteRunners.suiteExecutorConsole = function()
             missing("rconsoleinfo/rconsolewarn/rconsoleerr")
         end
         if type(rconsoleinfo) == "function" then
-            local ok = pcall(rconsoleinfo, "Lumen info")
+            local ok = pcall(rconsoleinfo, "Isotope info")
             expect(ok, "rconsoleinfo failed")
         end
         if type(rconsolewarn) == "function" then
-            local ok = pcall(rconsolewarn, "Lumen warn")
+            local ok = pcall(rconsolewarn, "Isotope warn")
             expect(ok, "rconsolewarn failed")
         end
         if type(rconsoleerr) == "function" then
-            local ok = pcall(rconsoleerr, "Lumen err")
+            local ok = pcall(rconsoleerr, "Isotope err")
             expect(ok, "rconsoleerr failed")
         end
     CHECK_LOG.done(0) end)
@@ -9553,7 +9648,7 @@ suiteRunners.suiteExecutorConsole = function()
 
     check("rconsolesettitle updates the title", function()
         local rconsolesettitle = need("rconsolesettitle")
-        local ok, err = pcall(rconsolesettitle, "Lumen Test Console")
+        local ok, err = pcall(rconsolesettitle, "Isotope Test Console")
         expect(ok, "rconsolesettitle failed: " .. tostring(err))
     CHECK_LOG.done(0) end)
 end
@@ -9593,8 +9688,8 @@ suiteRunners.suiteExecutorDrawing = function()
         local text = Drawing.new("Text")
         trackDrawing(text)
         expectDrawingObject(text, "Text drawing")
-        text.Text = "Lumen"
-        expectEq(text.Text, "Lumen", "Text property")
+        text.Text = "Isotope"
+        expectEq(text.Text, "Isotope", "Text property")
         text.Size = 24
         expectEq(text.Size, 24, "Size property")
         text.Font = 2
@@ -9765,7 +9860,7 @@ suiteRunners.suiteExecutorMisc = function()
             skip("original clipboard contents cannot be read safely; refusing to overwrite")
         end
         deferCheckCleanup(function() setclipboard(original) end)
-        local text = "Lumen clipboard test " .. tostring(math.random())
+        local text = "Isotope clipboard test " .. tostring(math.random())
         local ok, err = pcall(setclipboard, text)
         expect(ok, "setclipboard failed: " .. tostring(err))
         local ok2, value = pcall(getclipboard)
@@ -9888,8 +9983,8 @@ suiteRunners.suiteExecutorNetwork = function()
         local response = sendRequestWithRetry(request, {
             Url = config.networkPostTestUrl,
             Method = "POST",
-            Headers = { ["Content-Type"] = "text/plain", ["X-Lumen-Test"] = uniqueText },
-            Body = "Lumen-body-" .. uniqueText,
+            Headers = { ["Content-Type"] = "text/plain", ["X-Isotope-Test"] = uniqueText },
+            Body = "Isotope-body-" .. uniqueText,
         })
         expectType(response, "table", "POST response")
         expectType(response.StatusCode, "number", "POST StatusCode")
@@ -9991,9 +10086,9 @@ suiteRunners.suiteExecutorNetwork = function()
                 socket.OnMessage = function(message) received = message end
             end
             if type(socket.Send) == "function" then
-                socket:Send("Lumen-ws")
+                socket:Send("Isotope-ws")
             elseif type(socket.send) == "function" then
-                socket:send("Lumen-ws")
+                socket:send("Isotope-ws")
             else
                 error("no Send method on WebSocket", 0)
             end
@@ -10016,7 +10111,7 @@ suiteRunners.suiteExecutorNetwork = function()
         if received == nil then
             skip("WebSocket echo timed out (connection may be blocked)")
         end
-        expectEq(received, "Lumen-ws", "echoed message")
+        expectEq(received, "Isotope-ws", "echoed message")
     CHECK_LOG.done(0) end)
 end
 
@@ -10203,7 +10298,7 @@ suiteRunners.suiteTampering = function()
             local now = read()
             if BOOT_VALUES[name] ~= nil then present = present + 1 end
             if not rawequal(now, BOOT_VALUES[name]) then
-                error(name .. " was replaced after Lumen loaded", 0)
+                error(name .. " was replaced after Isotope loaded", 0)
             end
         end
         expect(checked > 0, "no globals were saved at the start")
@@ -10312,7 +10407,7 @@ suiteRunners.suiteTampering = function()
     CHECK_LOG.done(0) end)
 
     check("errors and stack traces look real", function()
-        local function thrower() error("Lumen fingerprint") end
+        local function thrower() error("Isotope fingerprint") end
         local ok1, msg1 = pcall(thrower)
         local ok2, msg2 = pcall(thrower)
         expect(not ok1 and not ok2, "errors must fail")
@@ -10382,7 +10477,7 @@ suiteRunners.suiteTampering = function()
         local InstanceLib = need("Instance")
         local gameObj = getGame()
         local module = InstanceLib.new("ModuleScript")
-        module.Name = uniqueName("__Lumen_require")
+        module.Name = uniqueName("__Isotope_require")
         local function viaPlayerModule()
             pcall(function() module:Destroy() end)
             local pm = getPlayerModule()
@@ -10472,7 +10567,7 @@ suiteRunners.suiteTampering = function()
     check("setfenv/getfenv(0) does not leak into other closures", function()
         local getfenv = need("getfenv")
         local setfenv = need("setfenv")
-        local marker = uniqueName("__Lumen_env")
+        local marker = uniqueName("__Isotope_env")
 
         local env = { [marker] = "isolated" }
         local function target()
@@ -10527,10 +10622,10 @@ suiteRunners.suiteTampering = function()
     CHECK_LOG.done(0) end)
 
     check("coroutine.resume catches errors", function()
-        local co = coroutine.create(function() error("Lumen coroutine error", 0) end)
+        local co = coroutine.create(function() error("Isotope coroutine error", 0) end)
         local ok, message = coroutine.resume(co)
         expect(not ok, "resume should report failure")
-        expectEq(message, "Lumen coroutine error", "error message")
+        expectEq(message, "Isotope coroutine error", "error message")
         expectEq(coroutine.status(co), "dead", "status after error")
     CHECK_LOG.done(0) end)
 end
@@ -10668,12 +10763,12 @@ suiteRunners.suiteDataModel = function()
         local InstanceLib = need("Instance")
         local folder = InstanceLib.new("Folder")
         trackInstance(folder)
-        expectEq(folder:FindFirstChild("__Lumen_absent"), nil, "FindFirstChild(absent)")
-        expectEq(folder:FindFirstChild("__Lumen_absent", true), nil, "FindFirstChild(absent, recursive)")
+        expectEq(folder:FindFirstChild("__Isotope_absent"), nil, "FindFirstChild(absent)")
+        expectEq(folder:FindFirstChild("__Isotope_absent", true), nil, "FindFirstChild(absent, recursive)")
         expectEq(folder:FindFirstChildOfClass("Part"), nil, "FindFirstChildOfClass(absent)")
         expectEq(folder:FindFirstChildWhichIsA("BasePart"), nil, "FindFirstChildWhichIsA(absent)")
-        expectEq(folder:FindFirstAncestor("__Lumen_absent"), nil, "FindFirstAncestor(absent)")
-        local ok, value = pcall(function() return folder.__Lumen_absent end)
+        expectEq(folder:FindFirstAncestor("__Isotope_absent"), nil, "FindFirstAncestor(absent)")
+        local ok, value = pcall(function() return folder.__Isotope_absent end)
         expect(not ok, "indexing a nonexistent child returned " .. tostring(value)
             .. "; real Roblox raises \"is not a valid member\"")
     CHECK_LOG.done(0) end)
@@ -10736,7 +10831,7 @@ suiteRunners.suiteDataModel = function()
         need("Vector3"); need("CFrame"); need("RaycastParams"); need("OverlapParams")
         local workspace = getService("Workspace")
         local target = InstanceLib.new("Part")
-        target.Name = uniqueName("__Lumen_cast")
+        target.Name = uniqueName("__Isotope_cast")
         target.Anchored = true
         target.CanQuery = true
         target.CanCollide = true
@@ -11533,15 +11628,15 @@ suiteRunners.suiteEnums = function()
 
     check("Enum lookups reject unknown names and values", function()
         local EasingStyle = EnumLib.EasingStyle
-        local okMember = pcall(function() return EasingStyle.LumenNoSuchItem end)
+        local okMember = pcall(function() return EasingStyle.IsotopeNoSuchItem end)
         expect(not okMember, "unknown enum item name did not error")
-        CHECK_LOG.case("invalidInputs", "Enum.EasingStyle.LumenNoSuchItem", "rejected", not okMember,
+        CHECK_LOG.case("invalidInputs", "Enum.EasingStyle.IsotopeNoSuchItem", "rejected", not okMember,
             "unknown enum item name was intentionally supplied")
         CHECK_LOG.case("errorBehavior", "unknown enum item lookup", "raises an error", not okMember,
             "pcall caught the error for a wrong name")
-        local okEnum = pcall(function() return EnumLib.LumenNoSuchEnum end)
+        local okEnum = pcall(function() return EnumLib.IsotopeNoSuchEnum end)
         expect(not okEnum, "unknown enum type did not error")
-        local okFromName, fromName = pcall(EasingStyle.FromName, EasingStyle, "LumenNoSuchItem")
+        local okFromName, fromName = pcall(EasingStyle.FromName, EasingStyle, "IsotopeNoSuchItem")
         expect(not okFromName or fromName == nil, "FromName returned a value for an unknown name")
         local okFromValue, fromValue = pcall(EasingStyle.FromValue, EasingStyle, 987654)
         expect(not okFromValue or fromValue == nil, "FromValue returned a value for an unknown number")
@@ -11728,7 +11823,7 @@ suiteRunners.suiteUnc = function()
         local captured
         captured = 5000
         local function probe()
-            local nested = "Lumen-debug"
+            local nested = "Isotope-debug"
             return captured + 5000, nested
         end
         local constants
@@ -11738,7 +11833,7 @@ suiteRunners.suiteUnc = function()
             ok, constants = pcall(getconstants, probe)
             expect(ok and type(constants) == "table", "debug.getconstants failed")
             for index, value in pairs(constants) do
-                if type(index) == "number" and value == "Lumen-debug" then
+                if type(index) == "number" and value == "Isotope-debug" then
                     constantIndex = index
                     break
                 end
@@ -11749,7 +11844,7 @@ suiteRunners.suiteUnc = function()
             local foundIndex
             for idx = 1, 16 do
                 local ok, c = pcall(getconstant, probe, idx)
-                if ok and c == "Lumen-debug" then
+                if ok and c == "Isotope-debug" then
                     foundIndex = idx
                     break
                 end
@@ -11759,18 +11854,18 @@ suiteRunners.suiteUnc = function()
         end
         if type(setconstant) == "function" and constantIndex ~= nil then
             deferCheckCleanup(function()
-                setconstant(probe, constantIndex, "Lumen-debug")
+                setconstant(probe, constantIndex, "Isotope-debug")
                 local _, restored = probe()
-                expectEq(restored, "Lumen-debug", "cleanup restored string constant")
+                expectEq(restored, "Isotope-debug", "cleanup restored string constant")
             end)
-            local okSet, setErr = pcall(setconstant, probe, constantIndex, "Lumen-debug-updated")
+            local okSet, setErr = pcall(setconstant, probe, constantIndex, "Isotope-debug-updated")
             expect(okSet, "debug.setconstant failed: " .. tostring(setErr))
             local _, out = probe()
-            expectEq(out, "Lumen-debug-updated", "debug.setconstant mutated return")
-            local okRestore, restoreErr = pcall(setconstant, probe, constantIndex, "Lumen-debug")
+            expectEq(out, "Isotope-debug-updated", "debug.setconstant mutated return")
+            local okRestore, restoreErr = pcall(setconstant, probe, constantIndex, "Isotope-debug")
             expect(okRestore, "debug.setconstant could not restore constant: " .. tostring(restoreErr))
             local _, restored = probe()
-            expectEq(restored, "Lumen-debug", "debug.setconstant restoration")
+            expectEq(restored, "Isotope-debug", "debug.setconstant restoration")
         end
         if type(getinfo) == "function" then
             local ok, info = pcall(getinfo, probe)
@@ -11808,13 +11903,13 @@ suiteRunners.suiteUnc = function()
         if type(getstack) == "function" then
             local function stackFrame()
                 local slot
-                slot = "Lumen-stack-val"
+                slot = "Isotope-stack-val"
 
                 local ok, stack = pcall(getstack, 1)
                 local foundIdx, foundVal, foundLevel
                 if ok and type(stack) == "table" then
                     for idx, val in pairs(stack) do
-                        if val == "Lumen-stack-val" then
+                        if val == "Isotope-stack-val" then
                             foundIdx, foundVal, foundLevel = idx, val, 1
                             break
                         end
@@ -11823,7 +11918,7 @@ suiteRunners.suiteUnc = function()
                 if foundIdx == nil then
                     for idx = 1, 16 do
                         local ok2, val = pcall(getstack, 1, idx)
-                        if ok2 and val == "Lumen-stack-val" then
+                        if ok2 and val == "Isotope-stack-val" then
                             foundIdx, foundVal, foundLevel = idx, val, 1
                             break
                         end
@@ -11834,7 +11929,7 @@ suiteRunners.suiteUnc = function()
                         local ok3, stack3 = pcall(getstack, level)
                         if ok3 and type(stack3) == "table" then
                             for idx, val in pairs(stack3) do
-                                if val == "Lumen-stack-val" then
+                                if val == "Isotope-stack-val" then
                                     foundIdx, foundVal, foundLevel = idx, val, level
                                     break
                                 end
@@ -11847,13 +11942,13 @@ suiteRunners.suiteUnc = function()
                     expect(false, "debug.getstack did not return the test local")
                 end
                 if type(setstack) == "function" then
-                    local okSet, setErr = pcall(setstack, foundLevel, foundIdx, "Lumen-stack-mutated")
-                    local changed = slot == "Lumen-stack-mutated"
-                    local okRestore, restoreErr = pcall(setstack, foundLevel, foundIdx, "Lumen-stack-val")
+                    local okSet, setErr = pcall(setstack, foundLevel, foundIdx, "Isotope-stack-mutated")
+                    local changed = slot == "Isotope-stack-mutated"
+                    local okRestore, restoreErr = pcall(setstack, foundLevel, foundIdx, "Isotope-stack-val")
                     expect(okSet, "debug.setstack failed: " .. tostring(setErr))
                     expect(changed, "debug.setstack did not mutate the active local")
                     expect(okRestore, "debug.setstack could not restore local: " .. tostring(restoreErr))
-                    expectEq(slot, "Lumen-stack-val", "debug.setstack restoration")
+                    expectEq(slot, "Isotope-stack-val", "debug.setstack restoration")
                 end
                 return fmt("stack_local_at=%s", tostring(foundIdx))
             end
@@ -12269,7 +12364,7 @@ suiteRunners.suiteRobloxApi = function()
         local instLib = need("Instance")
         local g = getGame()
         local parent = instLib.new("Folder")
-        parent.Name = uniqueName("__Lumen_documented")
+        parent.Name = uniqueName("__Isotope_documented")
         trackInstance(parent)
         local okWs, ws = pcall(function() return g:GetService("Workspace") end)
         local okRs, rs = pcall(function() return g:GetService("ReplicatedStorage") end)
@@ -12322,12 +12417,12 @@ suiteRunners.suiteRobloxApi = function()
         local instLib = need("Instance")
         local collection = getService("CollectionService")
         local object = instLib.new("Folder")
-        object.Name = uniqueName("__Lumen_tag")
+        object.Name = uniqueName("__Isotope_tag")
 
         local workspace = resolve("Workspace") or (resolve("game") and resolve("game"):GetService("Workspace"))
         if workspace then object.Parent = workspace end
         trackInstance(object)
-        local tag = "__Lumen_tag_" .. tostring(math.random(100000, 999999))
+        local tag = "__Isotope_tag_" .. tostring(math.random(100000, 999999))
         local addOk = pcall(collection.AddTag, collection, object, tag)
         expect(addOk, "CollectionService.AddTag failed")
         expect(collection:HasTag(object, tag), "HasTag after AddTag")
@@ -12349,7 +12444,7 @@ suiteRunners.suiteRobloxApi = function()
 
     check("HttpService JSON helpers work without network", function()
         local http = getService("HttpService")
-        local encoded = http:JSONEncode({ test = 42, nested = { true, "Lumen" } })
+        local encoded = http:JSONEncode({ test = 42, nested = { true, "Isotope" } })
         expectType(encoded, "string", "JSONEncode result")
         local decoded = http:JSONDecode(encoded)
         expectType(decoded, "table", "JSONDecode result")
@@ -12368,7 +12463,7 @@ suiteRunners.suiteRobloxApi = function()
         expectEq(info.EasingStyle, Enum.EasingStyle.Linear, "TweenInfo.EasingStyle")
         local testObject = InstanceLib and InstanceLib.new("Part")
         if testObject then
-            testObject.Name = uniqueName("__Lumen_tween")
+            testObject.Name = uniqueName("__Isotope_tween")
             testObject.Anchored = true
             trackInstance(testObject)
             local tweenOk, tween = pcall(tweenService.Create, tweenService,
@@ -12810,7 +12905,7 @@ suiteRunners.suiteDetection = function()
     end)
 
     check("environment is the same inside pcall", function()
-        local marker = "__Lumen_detect_pcall_" .. tostring(math.random(100000, 999999))
+        local marker = "__Isotope_detect_pcall_" .. tostring(math.random(100000, 999999))
         local env = getExecutorEnv()
         local writable = pcall(rawset, env, marker, "executor")
         if not writable then skip("executor environment is readonly") end
@@ -12821,7 +12916,7 @@ suiteRunners.suiteDetection = function()
     CHECK_LOG.done(0) end)
 
     check("coroutine environment stays separate", function()
-        local marker = "__Lumen_detect_coroutine_" .. tostring(math.random(100000, 999999))
+        local marker = "__Isotope_detect_coroutine_" .. tostring(math.random(100000, 999999))
         local env = getExecutorEnv()
         local writable = pcall(rawset, env, marker, "executor")
         if not writable then skip("executor environment is readonly") end
@@ -12980,7 +13075,7 @@ suiteRunners.suiteDetection = function()
     end)
 
     check("temporary global is fully removed", function()
-        local marker = "__Lumen_detect_residue_" .. tostring(math.random(100000, 999999))
+        local marker = "__Isotope_detect_residue_" .. tostring(math.random(100000, 999999))
         local env = getExecutorEnv()
         local writable = pcall(rawset, env, marker, "present")
         if not writable then skip("executor environment is readonly") end
@@ -12996,7 +13091,7 @@ suiteRunners.suiteDetection = function()
         end
         local getgc = resolve("getgc")
         if type(getgc) ~= "function" then skip("getgc is unavailable") end
-        local function marker() return "Lumen-detection-marker" end
+        local function marker() return "Isotope-detection-marker" end
         local ok, values = pcall(getgc)
         expect(ok and type(values) == "table", "getgc did not return a table")
         local found = false
@@ -13012,7 +13107,7 @@ suiteRunners.suiteEnvironmentLoggers = function()
 
     check("global writes are not secretly intercepted", function()
         local env = getExecutorEnv()
-        local marker = uniqueName("__Lumen_log_write")
+        local marker = uniqueName("__Isotope_log_write")
         deferCheckCleanup(function() pcall(rawset, env, marker, nil) end)
         local seen = {}
 
@@ -13122,13 +13217,13 @@ suiteRunners.suiteEnvironmentLoggers = function()
         }
         local setOk = pcall(setmetatable, object, mt)
         expect(setOk, "setmetatable failed on test table")
-        expectEq(object.__Lumen_missing_probe, "spied:__Lumen_missing_probe", "temporary __index result")
+        expectEq(object.__Isotope_missing_probe, "spied:__Isotope_missing_probe", "temporary __index result")
         expect(calls >= 1, "temporary __index did not fire")
         setmetatable(object, original)
         local after = getmetatable(object)
         expect(rawequal(after, original), "the metatable change was left behind")
         local before = calls
-        expectEq(object.__Lumen_post_restore_probe, "base", "restored __index result")
+        expectEq(object.__Isotope_post_restore_probe, "base", "restored __index result")
         expect(calls == before, "post-restore __index still firing unexpectedly")
     CHECK_LOG.done(0) end)
 
@@ -13225,7 +13320,7 @@ suiteRunners.suiteEnvironmentLoggers = function()
 
     check("environment changes survive pcall and coroutines", function()
         local env = getExecutorEnv()
-        local marker = uniqueName("__Lumen_log_marker")
+        local marker = uniqueName("__Isotope_log_marker")
         local writable = pcall(rawset, env, marker, "alive")
         if not writable then skip("executor environment is readonly") end
         deferCheckCleanup(function() pcall(rawset, env, marker, nil) end)
@@ -13330,9 +13425,9 @@ suiteRunners.suiteProxyWrapperDetection = function()
     check("getrawmetatable returns the real metatable of locked tables", function()
         local getrawmetatable = resolve("getrawmetatable")
         if type(getrawmetatable) ~= "function" then skip("getrawmetatable unavailable") end
-        local mt = { __metatable = "Lumen-locked", __index = function() return "locked" end }
+        local mt = { __metatable = "Isotope-locked", __index = function() return "locked" end }
         local object = setmetatable({}, mt)
-        expectEq(getmetatable(object), "Lumen-locked", "getmetatable must respect __metatable")
+        expectEq(getmetatable(object), "Isotope-locked", "getmetatable must respect __metatable")
         local okRaw, raw = pcall(getrawmetatable, object)
         expect(okRaw, "getrawmetatable errored: " .. tostring(raw))
         expect(rawequal(raw, mt), "getrawmetatable did not bypass the __metatable lock")
@@ -13342,12 +13437,12 @@ suiteRunners.suiteProxyWrapperDetection = function()
     check("cloned and wrapped functions differ from the original", function()
         local clonefunction = resolve("clonefunction")
         local isexecutorclosure = resolve("isexecutorclosure")
-        local function original() return "Lumen-original" end
+        local function original() return "Isotope-original" end
         if type(clonefunction) == "function" then
             local ok, clone = pcall(clonefunction, original)
             expect(ok and type(clone) == "function", "clonefunction failed")
             expect(not rawequal(clone, original), "clonefunction returned the same reference")
-            expectEq(clone(), "Lumen-original", "clone result")
+            expectEq(clone(), "Isotope-original", "clone result")
             if type(isexecutorclosure) == "function" then
                 local ok1, a = pcall(isexecutorclosure, original)
                 local ok2, b = pcall(isexecutorclosure, clone)
@@ -13391,7 +13486,7 @@ suiteRunners.suiteProxyWrapperDetection = function()
         if type(shared) ~= "table" then skip("shared unavailable") end
         local env = getExecutorEnv()
         expect(not rawequal(shared, env), "shared is the same table as getgenv()")
-        local marker = uniqueName("__Lumen_proxy_shared")
+        local marker = uniqueName("__Isotope_proxy_shared")
         deferCheckCleanup(function() shared[marker] = nil end)
         shared[marker] = "shared-only"
         expect(env[marker] == nil, "write to shared appeared in executor env")
@@ -13550,8 +13645,8 @@ suiteRunners.suiteSunc = function()
             skip("filtergc disabled (enableGcTests=false; heap walks crash some executors)")
         end
         local filtergc = need("filtergc")
-        local markerConst = uniqueName("__Lumen_fgc_c")
-        local markerUpval = uniqueName("__Lumen_fgc_u")
+        local markerConst = uniqueName("__Isotope_fgc_c")
+        local markerUpval = uniqueName("__Isotope_fgc_u")
         local function upvalSample() return markerUpval end
         local constSample = nil
         local loader = loadstring or load
@@ -13623,7 +13718,7 @@ suiteRunners.suiteSunc = function()
             skip("Instance unavailable")
         end
         local folder = InstanceLib.new("Folder")
-        folder.Name = uniqueName("__Lumen_sunc_gi")
+        folder.Name = uniqueName("__Isotope_sunc_gi")
         local workspace = resolve("Workspace") or (resolve("game") and resolve("game"):GetService("Workspace"))
         if workspace then folder.Parent = workspace end
         trackInstance(folder)
@@ -13649,7 +13744,7 @@ suiteRunners.suiteSunc = function()
             skip("Instance unavailable")
         end
         local folder = InstanceLib.new("Folder")
-        folder.Name = uniqueName("__Lumen_sunc_nil")
+        folder.Name = uniqueName("__Isotope_sunc_nil")
         trackInstance(folder)
         local ok, list = pcall(getnilinstances)
         expect(ok and type(list) == "table", "getnilinstances did not return a table")
@@ -13670,7 +13765,7 @@ suiteRunners.suiteSunc = function()
             skip("Instance unavailable")
         end
         local original = InstanceLib.new("Folder")
-        original.Name = uniqueName("__Lumen_sunc_clone")
+        original.Name = uniqueName("__Isotope_sunc_clone")
         trackInstance(original)
         local clone = cloneref(original)
         expect(clone ~= nil, "cloneref returned nil")
@@ -13744,9 +13839,9 @@ suiteRunners.suiteSunc = function()
             sethidden(part, "Name", originalName)
             expectEq(part.Name, originalName, "cleanup restored Name")
         end)
-        local okNameSet, nameSetResult = pcall(sethidden, part, "Name", "Lumen_Hidden_Test")
+        local okNameSet, nameSetResult = pcall(sethidden, part, "Name", "Isotope_Hidden_Test")
         expect(okNameSet, "sethiddenproperty failed for Name: " .. tostring(nameSetResult))
-        expectEq(part.Name, "Lumen_Hidden_Test", "sethiddenproperty Name value")
+        expectEq(part.Name, "Isotope_Hidden_Test", "sethiddenproperty Name value")
         local okNameRestore, nameRestoreResult = pcall(sethidden, part, "Name", originalName)
         expect(okNameRestore, "sethiddenproperty could not restore Name: " .. tostring(nameRestoreResult))
         expectEq(part.Name, originalName, "sethiddenproperty Name restoration")
@@ -13918,7 +14013,7 @@ suiteRunners.suiteSunc = function()
         local InstanceLib = need("Instance")
         local holder = InstanceLib.new("Folder")
         trackInstance(holder)
-        holder.Name = uniqueName("LumenCacheHolder")
+        holder.Name = uniqueName("IsotopeCacheHolder")
         local host = InstanceLib.new("Configuration")
         trackInstance(host)
         host.Name = "lane"
@@ -14217,7 +14312,7 @@ suiteRunners.suiteSunc = function()
     check("base64encode of long input adds no newline and decodes back", function()
         local base64encode = need("base64encode")
         local base64decode = need("base64decode")
-        local plaintext = string.rep("Lumen sUNC probe ", 40)
+        local plaintext = string.rep("Isotope sUNC probe ", 40)
         local encoded = base64encode(plaintext)
         expectType(encoded, "string", "base64encode long input")
         expect(encoded:sub(-1) ~= "\n", "base64encode output ends with a newline")
@@ -14234,7 +14329,7 @@ suiteRunners.suiteSunc = function()
         local decompressed = lz4decompress(compressed, 3)
         expectEq(decompressed, "t65", "lz4decompress of t65 frame")
         expectEq(string.byte(decompressed, 1), 116, "decompressed first byte")
-        local repetitive = string.rep("Lumen-lz4-probe-", 40)
+        local repetitive = string.rep("Isotope-lz4-probe-", 40)
         local largeCompressed = lz4compress(repetitive)
         expectType(largeCompressed, "string", "lz4compress large result")
         expect(#largeCompressed < #repetitive, "lz4compress did not shrink repetitive input")
@@ -14431,9 +14526,9 @@ suiteRunners.suiteSunc = function()
         if type(dbg.getconstants) ~= "function" then missing("debug.getconstants") end
         if type(dbg.getconstant) ~= "function" then missing("debug.getconstant") end
         if type(dbg.setupvalue) ~= "function" then missing("debug.setupvalue") end
-        local marker = "lumenprobeconst"
+        local marker = "isotopeprobeconst"
         local function probeFn()
-            return "lumenprobeconst", marker
+            return "isotopeprobeconst", marker
         end
         local printFn = resolve("print") or print
         expect(not pcall(dbg.getconstants, printFn), "debug.getconstants accepted a C closure")
@@ -14577,15 +14672,15 @@ suiteRunners.suiteSunc = function()
             skip("filtergc disabled (enableGcTests=false; heap walks crash some executors)")
         end
         local filtergc = need("filtergc")
-        local function lumenFiltergcProbeFn()
-            return "lumenfgcsend"
+        local function isotopeFiltergcProbeFn()
+            return "isotopefgcsend"
         end
         local all = filtergc("function", {})
         expectType(all, "table", "filtergc default options result")
         expect(#all > 0, "filtergc with default options returned an empty table")
-        local byName = filtergc("function", { Name = "lumenFiltergcProbeFn", IgnoreExecutor = false }, true)
+        local byName = filtergc("function", { Name = "isotopeFiltergcProbeFn", IgnoreExecutor = false }, true)
         expect(type(byName) ~= "table", "filtergc with returnOne=true returned a table")
-        expectEq(byName, lumenFiltergcProbeFn, "filtergc Name + returnOne result")
+        expectEq(byName, isotopeFiltergcProbeFn, "filtergc Name + returnOne result")
     CHECK_LOG.done(0) end)
 
     check("filtergc matches tables and functions by keys, values, hash, and NaN constants", function()
@@ -14596,10 +14691,10 @@ suiteRunners.suiteSunc = function()
         local nan = 0 / 0
         local upvalueTest = math.random(1000000, 9999999) + 0.5
         local function filtergcNanFn()
-            return "lumenfgcsend", "lumenfgcsecond", 0 / 0, upvalueTest
+            return "isotopefgcsend", "isotopefgcsecond", 0 / 0, upvalueTest
         end
         local function filtergcNanFnTwo()
-            return "lumenfgcsend2", 0 / 0
+            return "isotopefgcsend2", 0 / 0
         end
         local function filtergcNegZeroFn()
             return -0, "3"
@@ -14659,7 +14754,7 @@ suiteRunners.suiteSunc = function()
                 "filtergc Hash did not find the test function")
             expectEq(#hashResults, 1, "filtergc Hash result count")
         end
-        requireFunctionMatch({ Constants = { "lumenfgcsend", "lumenfgcsecond" }, IgnoreExecutor = false },
+        requireFunctionMatch({ Constants = { "isotopefgcsend", "isotopefgcsecond" }, IgnoreExecutor = false },
             filtergcNanFn, "filtergc Constants did not find the test function")
         if storesConstant(filtergcNanFn, isNan) and storesConstant(filtergcNanFnTwo, isNan) then
             requireFunctionMatch({ Constants = { nan }, IgnoreExecutor = false }, filtergcNanFn,
@@ -14671,7 +14766,7 @@ suiteRunners.suiteSunc = function()
             requireFunctionMatch({ Constants = { -0, "3" }, IgnoreExecutor = false },
                 filtergcNegZeroFn, "filtergc Constants did not match the -0 test function")
         end
-        local impossible = filtergc("function", { Name = "__lumen_function_that_does_not_exist__", IgnoreExecutor = true })
+        local impossible = filtergc("function", { Name = "__isotope_function_that_does_not_exist__", IgnoreExecutor = true })
         expect(not (type(impossible) == "table" and #impossible > 0),
             "filtergc returned functions for a nonexistent name")
         requireFunctionMatch({ Upvalues = { upvalueTest }, IgnoreExecutor = false }, filtergcNanFn,
@@ -15402,8 +15497,8 @@ suiteRunners.suiteSunc = function()
         local delfile = need("delfile")
         local delfolder = need("delfolder")
         local listfiles = need("listfiles")
-        local base = uniqueName("lumenfs")
-        local listDir = uniqueName("lumenfslist")
+        local base = uniqueName("isotopefs")
+        local listDir = uniqueName("isotopefslist")
         local rootFile = uniqueName("fil") .. ".txt"
         local rootFile2 = uniqueName("zop") .. ".txt"
         local rootFolder = uniqueName("poop")
@@ -16154,9 +16249,9 @@ suiteRunners.suiteDebugLibrary = function()
     check("debug.traceback returns a usable stack trace", function()
         local lib = dbg()
         if not hasMember(lib, "traceback") then skip("debug.traceback unavailable") end
-        local trace = lib.traceback("Lumen-marker")
+        local trace = lib.traceback("Isotope-marker")
         expectType(trace, "string", "traceback type")
-        expect(find(trace, "Lumen-marker", 1, true) ~= nil, "traceback message")
+        expect(find(trace, "Isotope-marker", 1, true) ~= nil, "traceback message")
         expect(#trace > 5, "traceback empty")
         local leveled = lib.traceback("lvl", 1)
         expectType(leveled, "string", "leveled traceback")
@@ -16221,13 +16316,13 @@ suiteRunners.suiteDebugLibrary = function()
         if type(getc) ~= "function" and type(getcs) ~= "function" then
             skip("debug constant APIs unavailable")
         end
-        local function sample() return "Lumen-const-original", 12345 end
+        local function sample() return "Isotope-const-original", 12345 end
         if type(getcs) == "function" then
             local ok, constants = pcall(getcs, sample)
             expect(ok and type(constants) == "table", "debug.getconstants table")
             local found = false
             for index, value in pairs(constants) do
-                if value == "Lumen-const-original" then
+                if value == "Isotope-const-original" then
                     found = true
                     if type(index) == "number" then foundIdx = index end
                     break
@@ -16238,7 +16333,7 @@ suiteRunners.suiteDebugLibrary = function()
         if type(getc) == "function" then
             for i = 1, 32 do
                 local ok, val = pcall(getc, sample, i)
-                if ok and val == "Lumen-const-original" then
+                if ok and val == "Isotope-const-original" then
                     foundIdx = i
                     break
                 end
@@ -16251,19 +16346,19 @@ suiteRunners.suiteDebugLibrary = function()
                 skip("debug.setconstant cannot be tested without a readable constant")
             end
             deferCheckCleanup(function()
-                setc(sample, foundIdx, "Lumen-const-original")
+                setc(sample, foundIdx, "Isotope-const-original")
                 local restored = sample()
-                expectEq(restored, "Lumen-const-original", "cleanup restored the sample function")
+                expectEq(restored, "Isotope-const-original", "cleanup restored the sample function")
             end)
-            local okSet, setErr = pcall(setc, sample, foundIdx, "Lumen-const-updated")
+            local okSet, setErr = pcall(setc, sample, foundIdx, "Isotope-const-updated")
             expect(okSet, "debug.setconstant failed: " .. tostring(setErr))
             local ok2, updated, number = pcall(sample)
-            expect(ok2 and updated == "Lumen-const-updated" and number == 12345,
+            expect(ok2 and updated == "Isotope-const-updated" and number == 12345,
                 "debug.setconstant did not mutate the expected literal")
-            local okRestore, restoreErr = pcall(setc, sample, foundIdx, "Lumen-const-original")
+            local okRestore, restoreErr = pcall(setc, sample, foundIdx, "Isotope-const-original")
             expect(okRestore, "debug.setconstant could not restore constant: " .. tostring(restoreErr))
             local restored = sample()
-            expectEq(restored, "Lumen-const-original", "debug.setconstant restoration")
+            expectEq(restored, "Isotope-const-original", "debug.setconstant restoration")
         end
     CHECK_LOG.done(0) end)
 
@@ -16276,31 +16371,31 @@ suiteRunners.suiteDebugLibrary = function()
         local lastSetFailure = nil
         local function probe()
             local slot
-            slot = "Lumen-stack-original"
+            slot = "Isotope-stack-original"
 
             for level = 0, 2 do
                 for index = 1, 8 do
                     local ok, val = pcall(gets, level, index)
-                    if ok and val == "Lumen-stack-original" then
+                    if ok and val == "Isotope-stack-original" then
                         observed = val
                         if type(sets) ~= "function" then
                             return slot
                         end
-                        local okSet, setErr = pcall(sets, level, index, "Lumen-stack-mutated")
-                        local changed = slot == "Lumen-stack-mutated"
+                        local okSet, setErr = pcall(sets, level, index, "Isotope-stack-mutated")
+                        local changed = slot == "Isotope-stack-mutated"
                         local ok2, val2 = pcall(gets, level, index)
                         local okRestore, restoreErr = false, nil
                         if okSet then
-                            okRestore, restoreErr = pcall(sets, level, index, "Lumen-stack-original")
+                            okRestore, restoreErr = pcall(sets, level, index, "Isotope-stack-original")
                         end
                         if okSet and changed then
                             lastSetFailure = nil
-                            expect(ok2 and val2 == "Lumen-stack-mutated", "debug.getstack after setstack")
+                            expect(ok2 and val2 == "Isotope-stack-mutated", "debug.getstack after setstack")
                             expect(okRestore, "debug.setstack could not restore local: " .. tostring(restoreErr))
-                            expectEq(slot, "Lumen-stack-original", "debug.setstack restoration")
+                            expectEq(slot, "Isotope-stack-original", "debug.setstack restoration")
                             return slot
                         end
-                        slot = "Lumen-stack-original"
+                        slot = "Isotope-stack-original"
                         lastSetFailure = okSet and "debug.setstack did not mutate the active local"
                             or ("debug.setstack failed: " .. tostring(setErr))
                     end
@@ -16311,20 +16406,20 @@ suiteRunners.suiteDebugLibrary = function()
                 local ok, tbl = pcall(gets, level)
                 if ok and type(tbl) == "table" then
                     for k, v in pairs(tbl) do
-                        if v == "Lumen-stack-original" then
+                        if v == "Isotope-stack-original" then
                             observed = v
                             if type(sets) == "function" then
-                                local okSet, setErr = pcall(sets, level, k, "Lumen-stack-mutated")
-                                local changed = slot == "Lumen-stack-mutated"
+                                local okSet, setErr = pcall(sets, level, k, "Isotope-stack-mutated")
+                                local changed = slot == "Isotope-stack-mutated"
                                 local okVerify, verify = pcall(gets, level)
-                                local okRestore, restoreErr = pcall(sets, level, k, "Lumen-stack-original")
+                                local okRestore, restoreErr = pcall(sets, level, k, "Isotope-stack-original")
                                 expect(okSet, "debug.setstack failed: " .. tostring(setErr))
                                 expect(changed, "debug.setstack did not mutate the active local")
                                 expect(okVerify and type(verify) == "table"
-                                    and verify[k] == "Lumen-stack-mutated",
+                                    and verify[k] == "Isotope-stack-mutated",
                                     "debug.getstack did not see the setstack value")
                                 expect(okRestore, "debug.setstack could not restore local: " .. tostring(restoreErr))
-                                expectEq(slot, "Lumen-stack-original", "debug.setstack restoration")
+                                expectEq(slot, "Isotope-stack-original", "debug.setstack restoration")
                                 lastSetFailure = nil
                             end
                             return slot
@@ -16395,7 +16490,7 @@ suiteRunners.suiteDebugLibrary = function()
         local didSomething = false
         if hasMember(lib, "profilebegin") and hasMember(lib, "profileend") then
             local ok, err = pcall(function()
-                lib.profilebegin("Lumen-debug")
+                lib.profilebegin("Isotope-debug")
                 local s = 0
                 for i = 1, 50 do s = s + i end
                 lib.profileend()
@@ -16404,7 +16499,7 @@ suiteRunners.suiteDebugLibrary = function()
             didSomething = true
         end
         if hasMember(lib, "setmemorycategory") then
-            local ok, err = pcall(lib.setmemorycategory, "Lumen-debug")
+            local ok, err = pcall(lib.setmemorycategory, "Isotope-debug")
             expect(ok, "setmemorycategory: " .. tostring(err))
             if hasMember(lib, "resetmemorycategory") then
                 pcall(lib.resetmemorycategory)
@@ -16524,15 +16619,15 @@ suiteRunners.suiteClientObjects = function()
         if not gui or not frame or not label then
             skip("GUI classes unavailable")
         end
-        frame.Name = "Lumen_Frame"
-        label.Name = "Lumen_Label"
-        label.Text = "Lumen"
+        frame.Name = "Isotope_Frame"
+        label.Name = "Isotope_Label"
+        label.Text = "Isotope"
         frame.Parent = gui
         label.Parent = frame
         expectEq(frame.Parent, gui, "Frame.Parent")
         expectEq(label.Parent, frame, "TextLabel.Parent")
-        expectEq(gui:FindFirstChild("Lumen_Frame"), frame, "FindFirstChild Frame")
-        expectEq(frame:FindFirstChild("Lumen_Label"), label, "FindFirstChild Label")
+        expectEq(gui:FindFirstChild("Isotope_Frame"), frame, "FindFirstChild Frame")
+        expectEq(frame:FindFirstChild("Isotope_Label"), label, "FindFirstChild Label")
         local descendants = gui:GetDescendants()
         local found = false
         for _, d in ipairs(descendants) do
@@ -16542,7 +16637,7 @@ suiteRunners.suiteClientObjects = function()
         label.Parent = nil
 
         expect(label.Parent == nil, "unparent clears Parent")
-        expectEq(frame:FindFirstChild("Lumen_Label"), nil, "FindFirstChild after unparent")
+        expectEq(frame:FindFirstChild("Isotope_Label"), nil, "FindFirstChild after unparent")
         frame.Parent = nil
     CHECK_LOG.done(0) end)
 
@@ -16555,7 +16650,7 @@ suiteRunners.suiteClientObjects = function()
         local image = tryNew(InstanceLib, "ImageLabel")
         if not frame then skip("Frame unavailable") end
 
-        frame.Name = "Lumen_PropFrame"
+        frame.Name = "Isotope_PropFrame"
         frame.Visible = false
         expectEq(frame.Visible, false, "Frame.Visible")
         frame.Visible = true
@@ -16564,8 +16659,8 @@ suiteRunners.suiteClientObjects = function()
         expectNear(frame.BackgroundTransparency, 0.5, 1e-4, "BackgroundTransparency")
 
         if label then
-            label.Text = "hello Lumen"
-            expectEq(label.Text, "hello Lumen", "TextLabel.Text")
+            label.Text = "hello Isotope"
+            expectEq(label.Text, "hello Isotope", "TextLabel.Text")
             pcall(function() label.TextScaled = true end)
             pcall(function() label.RichText = true end)
         end
@@ -16615,9 +16710,9 @@ suiteRunners.suiteClientObjects = function()
         local child = tryNew(InstanceLib, "Folder")
         local grand = tryNew(InstanceLib, "Folder")
         if not root or not child or not grand then skip("Folder unavailable") end
-        root.Name = "Lumen_Root"
-        child.Name = "Lumen_Child"
-        grand.Name = "Lumen_Grand"
+        root.Name = "Isotope_Root"
+        child.Name = "Isotope_Child"
+        grand.Name = "Isotope_Grand"
         child.Parent = root
         grand.Parent = child
         expectEq(grand.Parent, child, "grand.Parent")
@@ -16640,7 +16735,7 @@ suiteRunners.suiteClientObjects = function()
             parentCleared = not okAccess
         end
         expect(parentCleared, "Destroy clears Parent")
-        expectEq(root:FindFirstChild("Lumen_Child"), nil, "FindFirstChild after Destroy")
+        expectEq(root:FindFirstChild("Isotope_Child"), nil, "FindFirstChild after Destroy")
     CHECK_LOG.done(0) end)
 
     check("GetChildren / GetDescendants ordering and counts", function()
@@ -16724,7 +16819,7 @@ suiteRunners.suiteClientObjects = function()
         if not gameObj then skip("game unavailable") end
         local gui = tryNew(InstanceLib, "ScreenGui")
         if not gui then skip("ScreenGui unavailable") end
-        gui.Name = "Lumen_ClientGui"
+        gui.Name = "Isotope_ClientGui"
         local parented = false
 
         local okP, players = pcall(function() return gameObj:GetService("Players") end)
@@ -17825,7 +17920,7 @@ suiteRunners.suiteDatatypeMath = function()
     CHECK_LOG.done(0) end)
 end
 
-Lumen.api = {
+Isotope.api = {
     section = section, check = check, skip = skip, need = need,
     expect = expect, expectEq = expectEq, expectType = expectType,
     expectTypeof = expectTypeof, expectNear = expectNear,
@@ -17965,15 +18060,15 @@ suiteRunners.suiteExtendedClosures = function()
     check("getfunctionbytecode returns a function's own bytecode", function()
         local getfunctionbytecode = need("getfunctionbytecode")
         local function plain() return 1 end
-        local function marked() return "LumenBytecodeMarker" end
+        local function marked() return "IsotopeBytecodeMarker" end
         local first, second = getfunctionbytecode(plain), getfunctionbytecode(marked)
         expectType(first, "string", "getfunctionbytecode result")
         expect(#first > 0, "the bytecode is empty")
         expectEq(getfunctionbytecode(plain) == first, true, "same bytecode on a repeated call")
         expect(first ~= second, "two different functions gave the same bytecode")
-        expect(find(second, "LumenBytecodeMarker", 1, true) ~= nil,
+        expect(find(second, "IsotopeBytecodeMarker", 1, true) ~= nil,
             "the bytecode does not hold the function's own string constant")
-        expect(find(first, "LumenBytecodeMarker", 1, true) == nil,
+        expect(find(first, "IsotopeBytecodeMarker", 1, true) == nil,
             "the bytecode holds a string constant from another function")
     CHECK_LOG.done(0) end)
 
@@ -18067,7 +18162,7 @@ suiteRunners.suiteExtendedClosures = function()
         local setinfo = need("debug.setinfo")
         local info = need("debug.info")
         local function subject() end
-        local name = uniqueName("LumenRenamed")
+        local name = uniqueName("IsotopeRenamed")
         setinfo(subject, { name = name })
         expectEq(info(subject, "n"), name, "name reported by debug.info")
     CHECK_LOG.done(0) end)
@@ -18146,7 +18241,7 @@ suiteRunners.suiteExtendedThreads = function()
     check("runonthread runs code on the given thread", function()
         local runonthread = need("runonthread")
         local store = need("shared")
-        local key = uniqueName("LumenThread")
+        local key = uniqueName("IsotopeThread")
         local target = taskLib.spawn(function() taskLib.wait(10) end)
         deferCheckCleanup(function()
             store[key] = nil
@@ -18231,7 +18326,7 @@ suiteRunners.suiteExtendedThreads = function()
         expect(channel ~= nil, "createcommchannel returned no channel")
         local received
         channel.Event:Connect(function(...) received = table.pack(...) end)
-        local marker = uniqueName("LumenChannel")
+        local marker = uniqueName("IsotopeChannel")
         runOnNewActor(fmt("getcommchannel(%d):Fire(%q, 7)", id, marker))
         expect(waitFor(function() return received ~= nil end, 2), "the message from the Actor never arrived")
         expectEq(received[1], marker, "first value")
@@ -18292,7 +18387,7 @@ suiteRunners.suiteExtendedThreads = function()
         for _, name in ipairs({ "print", "game", "string", "hookfunction", "loadstring" }) do
             expect(env[name] ~= nil, "the original environment has no " .. name)
         end
-        local key = uniqueName("LumenOriginal")
+        local key = uniqueName("IsotopeOriginal")
         expect(not pcall(function() env[key] = true end), "the original environment can be written to")
         local genv = need("getgenv")()
         genv[key] = true
@@ -18453,7 +18548,7 @@ suiteRunners.suiteExtendedInstancesFiles = function()
     section("Extended Instances & Files", "extended")
 
     local function tempFolderPath(fileName)
-        local folder = uniqueName("LumenExt")
+        local folder = uniqueName("IsotopeExt")
         need("makefolder")(folder)
         deferCheckCleanup(function()
             local delfolder = resolve("delfolder")
@@ -18467,7 +18562,7 @@ suiteRunners.suiteExtendedInstancesFiles = function()
         local part = trackInstance(need("Instance").new("Part"))
         local size = Vector3.new(math.random(1, 9), math.random(1, 9), math.random(1, 9))
         part.Size = size
-        part.Name = uniqueName("LumenPart")
+        part.Name = uniqueName("IsotopePart")
         local properties = getproperties(part)
         expectType(properties, "table", "getproperties result")
         expectEq(properties.Size, size, "Size")
@@ -18505,7 +18600,7 @@ suiteRunners.suiteExtendedInstancesFiles = function()
     check("getrendersteppedlist finds a bound render step", function()
         local getrendersteppedlist = need("getrendersteppedlist")
         local runService = getService("RunService")
-        local name = uniqueName("LumenRender")
+        local name = uniqueName("IsotopeRender")
         local function callback() end
         runService:BindToRenderStep(name, 123, callback)
         deferCheckCleanup(function() runService:UnbindFromRenderStep(name) end)
@@ -18569,7 +18664,7 @@ suiteRunners.suiteExtendedInstancesFiles = function()
         expect(value ~= nil, "none of four known flags could be read")
         expectType(value, "string", "value of " .. tostring(used))
         expect(#value > 0, "the value of " .. tostring(used) .. " is empty")
-        local ok, unknown = pcall(getfflag, uniqueName("LumenNoSuchFlag"))
+        local ok, unknown = pcall(getfflag, uniqueName("IsotopeNoSuchFlag"))
         expect(not ok or unknown == nil, "a flag that does not exist has a value")
         CHECK_LOG.done(0) return tostring(used)
     end)
@@ -18578,7 +18673,7 @@ suiteRunners.suiteExtendedInstancesFiles = function()
         local writecustomasset = need("writecustomasset")
         local readfile = need("readfile")
         local path = tempFolderPath("asset.png")
-        local data = "\137PNG\r\n\26\n" .. uniqueName("LumenAsset")
+        local data = "\137PNG\r\n\26\n" .. uniqueName("IsotopeAsset")
         local url = writecustomasset(path, data)
         expectType(url, "string", "writecustomasset result")
         expect(find(url, "^rbx%a*://") ~= nil, "the result is not an asset URL: " .. sub(url, 1, 60))
@@ -18589,7 +18684,7 @@ suiteRunners.suiteExtendedInstancesFiles = function()
         local renamefile = need("renamefile")
         local writefile, readfile, isfile = need("writefile"), need("readfile"), need("isfile")
         local path, folder = tempFolderPath("before.txt")
-        local text = uniqueName("LumenRename")
+        local text = uniqueName("IsotopeRename")
         writefile(path, text)
         renamefile(path, "after.txt")
         expectEq(isfile(folder .. "/after.txt"), true, "file under its new name")
@@ -18602,7 +18697,7 @@ suiteRunners.suiteExtendedInstancesFiles = function()
         local writefile, readfile, isfile = need("writefile"), need("readfile"), need("isfile")
         local path = tempFolderPath("moved.txt")
         local target = tempFolderPath("moved.txt")
-        local text = uniqueName("LumenMove")
+        local text = uniqueName("IsotopeMove")
         writefile(path, text)
         movefile(path, target)
         expectEq(isfile(path), false, "file at its old path")
@@ -18670,11 +18765,11 @@ suiteRunners.suiteExtendedInstancesFiles = function()
 
     check("game:HttpPost sends a body and returns the response", function()
         local gameObj = getGame()
-        local uniqueText = uniqueName("LumenPost")
+        local uniqueText = uniqueName("IsotopePost")
         local ok, body
         for attempt = 1, 3 do
             ok, body = pcall(function()
-                return gameObj:HttpPost(config.networkPostTestUrl, "Lumen-" .. uniqueText, "text/plain")
+                return gameObj:HttpPost(config.networkPostTestUrl, "Isotope-" .. uniqueText, "text/plain")
             end)
             if ok and type(body) == "string" and find(body, uniqueText, 1, true) then break end
             if attempt < 3 then taskLib.wait(attempt) end
@@ -18755,7 +18850,7 @@ suiteRunners.suiteExecutorSecurity = function()
             end
         end
         if not bytecode then skip("no bytecode could be read to test with") end
-        local path = uniqueName("LumenBytecode") .. ".lua"
+        local path = uniqueName("IsotopeBytecode") .. ".lua"
         deferCheckCleanup(function()
             local delfile = resolve("delfile")
             if type(delfile) == "function" then pcall(delfile, path) end
@@ -18822,7 +18917,1263 @@ suiteRunners.suiteExecutorSecurity = function()
     end)
 end
 
-Lumen.suites = {
+suiteRunners.suiteLuauDetails = function()
+    section("Luau Details", "core")
+
+    check("only Roblox's standard libraries exist", function()
+        for _, name in ipairs({ "io", "package", "string.gfind", "os.execute", "os.exit", "os.getenv", "os.remove" }) do
+            expect(resolve(name) == nil, name .. " exists, but Roblox does not have it")
+        end
+        for _, name in ipairs({ "clock", "date", "difftime", "time" }) do
+            expectType(need("os")[name], "function", "os." .. name)
+        end
+        expectEq(need("_VERSION"), "Luau", "_VERSION")
+    CHECK_LOG.done(0) end)
+
+    check("standard libraries are read-only", function()
+        for _, name in ipairs({ "math", "string", "table", "coroutine", "bit32", "utf8", "os", "buffer" }) do
+            local lib = need(name)
+            expect(table.isfrozen(lib), name .. " is not frozen")
+            expect(not pcall(function() lib.IsotopeProbe = 1 end), name .. " accepted a new member")
+        end
+    CHECK_LOG.done(0) end)
+
+    check("every library function is a C function", function()
+        local info = need("debug.info")
+        local tested = 0
+        for _, name in ipairs({ "math", "string", "table", "coroutine", "bit32", "utf8", "os", "buffer", "task" }) do
+            for member, value in pairs(need(name)) do
+                if type(value) == "function" then
+                    tested = tested + 1
+                    expectEq(info(value, "s"), "[C]", name .. "." .. tostring(member) .. " source")
+                end
+            end
+        end
+        expect(tested > 80, "too few library functions were found: " .. tested)
+        CHECK_LOG.done(0) return tested .. " functions"
+    end)
+
+    check("built-in functions reject bad arguments", function()
+        for name, call in pairs({
+            ["math.abs"] = function() return math.abs("x") end,
+            ["math.random"] = function() return math.random(2, 1) end,
+            ["table.insert"] = function() return table.insert(5, 1) end,
+            ["table.concat"] = function() return table.concat({ {} }) end,
+            ["tonumber"] = function() return tonumber("1", 99) end,
+            ["select"] = function() return select(0) end,
+            ["utf8.char"] = function() return utf8.char(0x7FFFFFFF) end,
+            ["string.rep"] = function() return string.rep() end,
+            ["typeof"] = function() return typeof() end,
+        }) do
+            expect(not pcall(call), name .. " accepted a bad argument")
+        end
+        local touched
+        local proxy = need("newproxy")(true)
+        local meta = getmetatable(proxy)
+        meta.__index = function() touched = "__index" end
+        meta.__tostring = function() touched = "__tostring" return "proxy" end
+        for _, fn in ipairs({ math.abs, math.floor, string.byte, bit32.band, coroutine.status }) do pcall(fn, proxy) end
+        expect(touched == nil, "a built-in ran " .. tostring(touched) .. " of a bad argument, so it is Lua code")
+    CHECK_LOG.done(0) end)
+
+    check("newproxy creates userdata with its own metatable", function()
+        local newproxy = need("newproxy")
+        local proxy, other = newproxy(true), newproxy(true)
+        expectType(proxy, "userdata", "newproxy(true)")
+        local meta = getmetatable(proxy)
+        expectType(meta, "table", "metatable")
+        expect(meta ~= getmetatable(other), "two proxies share one metatable")
+        meta.__index = function(_, key) return "got " .. key end
+        meta.__len = function() return 7 end
+        expectEq(proxy.name, "got name", "__index")
+        expectEq(#proxy, 7, "__len")
+        meta.__metatable = "locked"
+        expectEq(getmetatable(proxy), "locked", "__metatable")
+        expect(getmetatable(newproxy(false)) == nil, "newproxy(false) has a metatable")
+    CHECK_LOG.done(0) end)
+
+    check("assert returns its arguments and keeps error values", function()
+        local token = {}
+        local a, b, c = need("assert")(1, token, "three")
+        expect(a == 1 and b == token and c == "three", "assert did not return all of its arguments")
+        local ok, message = pcall(need("assert"), false)
+        expect(not ok and find(tostring(message), "assertion failed", 1, true) ~= nil, "default assert message")
+        local okTable, value = pcall(need("assert"), nil, "custom")
+        expect(not okTable and value == "custom", "custom assert message")
+        local okNil, none = pcall(error)
+        expect(not okNil and none == nil, "error without arguments")
+    CHECK_LOG.done(0) end)
+
+    check("rawlen and next ignore metamethods", function()
+        local t = setmetatable({ 10, 20, 30, key = true }, {
+            __len = function() return 99 end,
+            __iter = function() return function() return nil end end,
+        })
+        expectEq(#t, 99, "length with __len")
+        expectEq(need("rawlen")(t), 3, "rawlen")
+        expectEq(need("rawlen")("four"), 4, "rawlen of a string")
+        local seen, key = 0, nil
+        repeat
+            key = next(t, key)
+            if key ~= nil then seen = seen + 1 end
+        until key == nil
+        expectEq(seen, 4, "keys found by next")
+    CHECK_LOG.done(0) end)
+
+    check("math.lerp, math.map and number tests", function()
+        local a, b, t = math.random(-100, 0), math.random(1, 100), math.random()
+        expectNear(need("math.lerp")(a, b, t), a + (b - a) * t, 1e-9, "math.lerp")
+        expectEq(need("math.lerp")(a, b, 1), b, "math.lerp at 1")
+        expectNear(need("math.map")(t, 0, 1, a, b), a + (b - a) * t, 1e-9, "math.map")
+        local nan = 0 / 0
+        expect(need("math.isnan")(nan) and not need("math.isnan")(1), "math.isnan")
+        expect(need("math.isinf")(-math.huge) and not need("math.isinf")(1), "math.isinf")
+        expect(need("math.isfinite")(t) and not need("math.isfinite")(nan), "math.isfinite")
+    CHECK_LOG.done(0) end)
+
+    check("utf8.graphemes splits text into visible characters", function()
+        local graphemes = need("utf8.graphemes")
+        local text = "a" .. utf8.char(0x65, 0x301) .. "b"
+        local found = {}
+        for first, last in graphemes(text) do found[#found + 1] = first .. "-" .. last end
+        expectEq(concat(found, " "), "1-1 2-4 5-5", "grapheme positions")
+        for _ in graphemes("") do error("empty text has a grapheme", 0) end
+        expectEq(need("utf8.nfcnormalize")(utf8.char(0x65, 0x301)), utf8.char(0xE9), "composed form")
+        expectEq(need("utf8.nfdnormalize")(utf8.char(0xE9)), utf8.char(0x65, 0x301), "decomposed form")
+    CHECK_LOG.done(0) end)
+
+    check("buffer.copy and bit access move exact bits", function()
+        local source, target = buffer.create(8), buffer.create(8)
+        local value = math.random(0, 65535)
+        buffer.writeu16(source, 2, value)
+        buffer.copy(target, 4, source, 2, 2)
+        expectEq(buffer.readu16(target, 4), value, "copied value")
+        expectEq(buffer.readu16(target, 2), 0, "bytes next to the copy")
+        local small = math.random(0, 31)
+        need("buffer.writebits")(target, 3, 5, small)
+        expectEq(need("buffer.readbits")(target, 3, 5), small, "five bits")
+        expectEq(buffer.readu8(target, 0), small * 8, "byte that holds the bits")
+        expect(not pcall(buffer.copy, target, 7, source, 0, 2), "copy past the end must error")
+    CHECK_LOG.done(0) end)
+
+    check("coroutine.status tells running and normal apart", function()
+        local outer, seen
+        outer = coroutine.create(function()
+            local inner = coroutine.create(function()
+                seen = coroutine.status(outer) .. "/" .. coroutine.status(coroutine.running())
+            end)
+            coroutine.resume(inner)
+        end)
+        coroutine.resume(outer)
+        expectEq(seen, "normal/running", "status seen from an inner coroutine")
+        expectEq(coroutine.status(outer), "dead", "status after the end")
+        local wrapped = coroutine.wrap(function() return 1 end)
+        wrapped()
+        expect(not pcall(wrapped), "a finished wrapped coroutine ran again")
+    CHECK_LOG.done(0) end)
+
+    check("loadstring returns nil and a message for a syntax error", function()
+        local load = need("loadstring")
+        local chunk, message = load("local x =\nreturn return")
+        expect(chunk == nil, "broken code compiled")
+        expectType(message, "string", "error message")
+        expect(find(message, ":%d+:") ~= nil, "the message has no line number: " .. sub(message, 1, 80))
+        local name = uniqueName("chunk")
+        local _, named = load("x = = 1", "=" .. name)
+        expect(type(named) == "string" and find(named, name, 1, true) ~= nil, "the message does not use the chunk name")
+    CHECK_LOG.done(0) end)
+
+    check("type and typeof name Roblox values", function()
+        local EnumLib, signal = need("Enum"), getService("RunService").Heartbeat
+        for _, case in ipairs({
+            { EnumLib, "userdata", "Enums" }, { EnumLib.Material, "userdata", "Enum" },
+            { EnumLib.Material.Plastic, "userdata", "EnumItem" }, { signal, "userdata", "RBXScriptSignal" },
+            { trackConnection(signal:Connect(function() end)), "userdata", "RBXScriptConnection" },
+            { need("Vector3").new(1, 2, 3), "vector", "Vector3" }, { need("vector.create")(1, 2, 3), "vector", "Vector3" },
+            { need("CFrame").new(), "userdata", "CFrame" }, { buffer.create(1), "buffer", "buffer" },
+        }) do
+            expectEq(type(case[1]), case[2], "type of " .. case[3])
+            expectEq(typeof(case[1]), case[3], "typeof " .. case[3])
+        end
+    CHECK_LOG.done(0) end)
+
+    check("tostring writes Roblox values the engine's way", function()
+        local EnumLib = need("Enum")
+        local x, y = math.random(1, 99), math.random(1, 99)
+        expectEq(tostring(need("Vector3").new(x, y, 3)), x .. ", " .. y .. ", 3", "Vector3")
+        expectEq(tostring(need("Vector2").new(x, y)), x .. ", " .. y, "Vector2")
+        expectEq(tostring(need("UDim2").new(0, x, 1, y)), "{0, " .. x .. "}, {1, " .. y .. "}", "UDim2")
+        expectEq(tostring(need("BrickColor").new("Bright red")), "Bright red", "BrickColor")
+        expectEq(tostring(EnumLib.Material.Plastic), "Enum.Material.Plastic", "EnumItem")
+        expectEq(tostring(EnumLib.Material), "Material", "Enum")
+        local folder = trackInstance(need("Instance").new("Folder"))
+        folder.Name = uniqueName("named")
+        expectEq(tostring(folder), folder.Name, "Instance")
+        expect(find(tostring(folder.ChildAdded), "ChildAdded", 1, true) ~= nil, "a signal does not show its name")
+    CHECK_LOG.done(0) end)
+
+    check("older Roblox globals still work", function()
+        expect(need("tick")() > 1e9, "tick is not a Unix time")
+        expect(need("time")() >= 0, "time is negative")
+        expect(need("elapsedTime")() > 0, "elapsedTime is not positive")
+        expect(need("gcinfo")() > 0, "gcinfo is not positive")
+        expect(match(need("version")(), "^%d+%.%d+") ~= nil, "version has no version number")
+        expect(need("Game") == need("game") and need("Workspace") == need("workspace"), "Game and Workspace are different objects")
+        expectInstance(need("UserSettings")(), "UserSettings()")
+        local ok, value = need("ypcall")(function(v) return v end, "through")
+        expect(ok == true and value == "through", "ypcall")
+        local waited, total = need("wait")(0)
+        expect(type(waited) == "number" and type(total) == "number", "wait must return two numbers")
+        local ran = 0
+        need("spawn")(function() ran = ran + 1 end)
+        need("delay")(0, function() ran = ran + 1 end)
+        waitFor(function() return ran == 2 end, 1)
+        expectEq(ran, 2, "functions run by spawn and delay")
+    CHECK_LOG.done(0) end)
+
+    check("task functions pass arguments and return their thread", function()
+        local got = {}
+        local function record(name, ...) got[name] = concat({ ... }, ",") end
+        expectType(taskLib.spawn(record, "spawn", 1, 2), "thread", "task.spawn result")
+        expectEq(got.spawn, "1,2", "task.spawn runs at once")
+        expectType(taskLib.defer(record, "defer", 3, 4), "thread", "task.defer result")
+        expect(got.defer == nil, "task.defer ran at once")
+        expectType(taskLib.delay(0, record, "delay", 5, 6), "thread", "task.delay result")
+        waitFor(function() return got.defer and got.delay end, 1)
+        expectEq(got.defer, "3,4", "task.defer arguments")
+        expectEq(got.delay, "5,6", "task.delay arguments")
+        local passed
+        local paused = coroutine.create(function() passed = coroutine.yield() end)
+        coroutine.resume(paused)
+        expect(taskLib.spawn(paused, "resumed") == paused, "task.spawn returned a different thread")
+        expectEq(passed, "resumed", "value passed to a paused coroutine")
+    CHECK_LOG.done(0) end)
+
+    check("task functions run in the right order", function()
+        local order = {}
+        local function add(text) return function() order[#order + 1] = text end end
+        taskLib.delay(0.12, add("late"))
+        taskLib.delay(0.03, add("early"))
+        taskLib.defer(add("first"))
+        taskLib.defer(add("second"))
+        taskLib.spawn(add("now"))
+        waitFor(function() return #order == 5 end, 2)
+        expectEq(concat(order, " "), "now first second early late", "order")
+    CHECK_LOG.done(0) end)
+
+    check("task.wait waits at least as long as asked", function()
+        for _, seconds in ipairs({ 0.05, 0.12 }) do
+            local started = clock()
+            local waited = taskLib.wait(seconds)
+            local measured = clock() - started
+            expect(waited >= seconds - 0.002, fmt("task.wait(%.2f) returned %.4f", seconds, waited))
+            expect(measured >= seconds - 0.02, fmt("task.wait(%.2f) took %.4f by os.clock", seconds, measured))
+        end
+    CHECK_LOG.done(0) end)
+
+    check("SharedTable stores, counts and freezes values", function()
+        local lib = need("SharedTable")
+        local shared = lib.new({ coins = 1, name = "a" })
+        expectTypeof(shared, "SharedTable", "SharedTable.new")
+        expectEq(lib.size(shared), 2, "size")
+        expectEq(lib.increment(shared, "coins", 5), 1, "increment returns the old value")
+        lib.update(shared, "coins", function(value) return value * 10 end)
+        expectEq(shared.coins, 60, "value after increment and update")
+        expect(not pcall(function() shared.bad = function() end end), "a function was accepted as a value")
+        local frozen = lib.cloneAndFreeze(shared)
+        expect(lib.isFrozen(frozen) and not lib.isFrozen(shared), "isFrozen")
+        expect(not pcall(function() frozen.coins = 1 end), "a frozen SharedTable was changed")
+        lib.clear(shared)
+        expectEq(lib.size(shared), 0, "size after clear")
+        expectEq(frozen.coins, 60, "the clone is independent")
+    CHECK_LOG.done(0) end)
+end
+
+suiteRunners.suiteDatatypeDetails = function()
+    section("Datatype Details", "core")
+
+    check("datatype properties cannot be changed", function()
+        local V3 = need("Vector3")
+        for name, case in pairs({
+            Vector3 = { V3.new(1, 2, 3), "X" }, Vector2 = { need("Vector2").new(1, 2), "X" },
+            CFrame = { need("CFrame").new(1, 2, 3), "X" }, Color3 = { need("Color3").new(0, 0, 0), "R" },
+            UDim2 = { need("UDim2").new(0, 1, 0, 1), "X" }, NumberRange = { need("NumberRange").new(1, 2), "Min" },
+            Rect = { need("Rect").new(0, 0, 1, 1), "Width" }, BrickColor = { need("BrickColor").new(21), "Name" },
+        }) do
+            local before = case[1][case[2]]
+            expect(not pcall(function() case[1][case[2]] = before end), name .. "." .. case[2] .. " can be written")
+            expectEq(case[1][case[2]], before, name .. "." .. case[2] .. " afterwards")
+        end
+    CHECK_LOG.done(0) end)
+
+    check("datatypes name unknown members in the error", function()
+        for name, value in pairs({
+            Vector3 = need("Vector3").new(), Vector2 = need("Vector2").new(), CFrame = need("CFrame").new(),
+            Color3 = need("Color3").new(), UDim2 = need("UDim2").new(), NumberRange = need("NumberRange").new(1),
+        }) do
+            local ok, message = pcall(function() return value.IsotopeFake end)
+            expect(not ok, name .. " returned a value for an unknown member")
+            expect(find(tostring(message), "IsotopeFake", 1, true) and find(tostring(message), "is not a valid member of " .. name, 1, true),
+                name .. " error is not the engine's: " .. sub(tostring(message), 1, 90))
+        end
+    CHECK_LOG.done(0) end)
+
+    check("datatypes compare by value", function()
+        local C3 = need("Color3")
+        for name, make in pairs({
+            Vector3 = function(n) return need("Vector3").new(n, 2, 3) end,
+            Vector2 = function(n) return need("Vector2").new(n, 2) end,
+            CFrame = function(n) return need("CFrame").new(n, 2, 3) end,
+            Color3 = function(n) return C3.fromRGB(n, 2, 3) end,
+            UDim = function(n) return need("UDim").new(0, n) end,
+            UDim2 = function(n) return need("UDim2").new(0, n, 0, 0) end,
+            NumberRange = function(n) return need("NumberRange").new(0, n) end,
+            NumberSequence = function(n) return need("NumberSequence").new(0, n) end,
+            ColorSequence = function(n) return need("ColorSequence").new(C3.fromRGB(n, 0, 0)) end,
+        }) do
+            local n = math.random(1, 100)
+            expect(make(n) == make(n), name .. ": equal values are not equal")
+            expect(make(n) ~= make(n + 1), name .. ": different values are equal")
+        end
+    CHECK_LOG.done(0) end)
+
+    check("datatype arithmetic rejects wrong types", function()
+        local v, cf, c = need("Vector3").new(1, 2, 3), need("CFrame").new(), need("Color3").new()
+        for name, call in pairs({
+            ["Vector3 + number"] = function() return v + 1 end,
+            ["CFrame * number"] = function() return cf * 5 end,
+            ["CFrame + number"] = function() return cf + 5 end,
+            ["Color3 + Color3"] = function() return c + c end,
+            ["CFrame < CFrame"] = function() return cf < cf end,
+            ["#CFrame"] = function() return #cf end,
+            ["CFrame()"] = function() return cf() end,
+        }) do
+            expect(not pcall(call), name .. " did not error")
+        end
+    CHECK_LOG.done(0) end)
+
+    check("Vector3 works as a table key and divides by zero", function()
+        local V3 = need("Vector3")
+        local x = math.random(1, 1000)
+        local t = { [V3.new(x, 2, 3)] = "found" }
+        expectEq(t[V3.new(x, 2, 3)], "found", "lookup with an equal vector")
+        expect(t[V3.new(x, 2, 4)] == nil, "lookup with a different vector")
+        local infinite = V3.new(1, -1, 1) / 0
+        expect(infinite.X == math.huge and infinite.Y == -math.huge, "division by zero is not infinite")
+        local unit = V3.zero.Unit
+        expect(unit.X ~= unit.X, "the unit of a zero vector is not NaN")
+        expectEq(-V3.new(x, 0, 2), V3.new(-x, 0, -2), "unary minus")
+    CHECK_LOG.done(0) end)
+
+    check("Vector3 directions match faces and axes", function()
+        local V3, EnumLib = need("Vector3"), need("Enum")
+        for face, expected in pairs({
+            Right = V3.new(1, 0, 0), Left = V3.new(-1, 0, 0), Top = V3.new(0, 1, 0),
+            Bottom = V3.new(0, -1, 0), Back = V3.new(0, 0, 1), Front = V3.new(0, 0, -1),
+        }) do
+            expectEq(V3.FromNormalId(EnumLib.NormalId[face]), expected, "face " .. face)
+        end
+        expectEq(V3.FromAxis(EnumLib.Axis.Z), V3.new(0, 0, 1), "axis Z")
+        expectEq(V3.xAxis + V3.yAxis + V3.zAxis, V3.one, "the three axis constants")
+    CHECK_LOG.done(0) end)
+
+    check("int16 vectors do whole-number math", function()
+        local V3, V2 = need("Vector3int16"), need("Vector2int16")
+        local a, b, c = math.random(1, 100), math.random(1, 100), math.random(1, 100)
+        expectEq(V3.new(a, b, c) + V3.new(1, 2, 3), V3.new(a + 1, b + 2, c + 3), "Vector3int16 addition")
+        expectEq(V3.new(a, b, c) - V3.new(1, 2, 3), V3.new(a - 1, b - 2, c - 3), "Vector3int16 subtraction")
+        expectEq(V3.new(a, b, c) * 2, V3.new(a * 2, b * 2, c * 2), "Vector3int16 times a number")
+        expectEq(V2.new(a, b) + V2.new(1, 2), V2.new(a + 1, b + 2), "Vector2int16 addition")
+        expectEq(V2.new(a, b) * V2.new(2, 3), V2.new(a * 2, b * 3), "Vector2int16 multiplication")
+        expectEq(V3.new(1.9, 0, 0).X, 1, "fractions are dropped")
+    CHECK_LOG.done(0) end)
+
+    check("CFrame.lookAlong and fromRotationBetweenVectors turn the right way", function()
+        local CF, V3 = need("CFrame"), need("Vector3")
+        local at = V3.new(math.random(-20, 20), math.random(-20, 20), math.random(-20, 20))
+        local along = CF.lookAlong(at, V3.new(5, 0, 0))
+        expectEq(along.Position, at, "lookAlong position")
+        expectNear(along.LookVector.X, 1, 1e-4, "lookAlong direction")
+        local from, to = V3.new(0, 1, 0), V3.new(1, 0, 0)
+        local turned = CF.fromRotationBetweenVectors(from, to) * from
+        expectNear((turned - to).Magnitude, 0, 1e-4, "vector after the rotation")
+    CHECK_LOG.done(0) end)
+
+    check("CFrame accepts quaternions and all 12 components", function()
+        local CF, V3 = need("CFrame"), need("Vector3")
+        local half = sqrt(0.5)
+        local cf = CF.new(1, 2, 3, 0, half, 0, half)
+        expectEq(cf.Position, V3.new(1, 2, 3), "position")
+        expectNear((cf.LookVector - V3.new(-1, 0, 0)).Magnitude, 0, 1e-4, "a 90 degree turn")
+        expect(CF.new(1, 2, 3, 0, 2, 0, 2):FuzzyEq(cf, 1e-4), "a longer quaternion must give the same rotation")
+        local turned = CF.new(4, 5, 6) * CF.Angles(0.3, 0.5, 0.7)
+        expect(CF.new(turned:GetComponents()):FuzzyEq(turned, 1e-5), "rebuilt from GetComponents")
+    CHECK_LOG.done(0) end)
+
+    check("CFrame rotation orders agree", function()
+        local CF, order = need("CFrame"), need("Enum").RotationOrder
+        local x, y, z = math.random() + 0.1, math.random() + 0.1, math.random() + 0.1
+        local yxz = CF.Angles(0, y, 0) * CF.Angles(x, 0, 0) * CF.Angles(0, 0, z)
+        expect(CF.fromEulerAnglesYXZ(x, y, z):FuzzyEq(yxz, 1e-4), "fromEulerAnglesYXZ")
+        expect(CF.fromOrientation(x, y, z):FuzzyEq(yxz, 1e-4), "fromOrientation")
+        expect(CF.fromEulerAngles(x, y, z, order.YXZ):FuzzyEq(yxz, 1e-4), "fromEulerAngles with an order")
+        expect(CF.fromEulerAngles(x, y, z):FuzzyEq(CF.Angles(x, y, z), 1e-4), "the default order is XYZ")
+        local rx, ry, rz = yxz:ToOrientation()
+        expectNear(rx, x, 1e-3, "ToOrientation X")
+        expectNear(ry, y, 1e-3, "ToOrientation Y")
+        expectNear(rz, z, 1e-3, "ToOrientation Z")
+    CHECK_LOG.done(0) end)
+
+    check("CFrame conversions accept several values", function()
+        local CF, V3 = need("CFrame"), need("Vector3")
+        local base = CF.new(math.random(1, 20), 5, 9) * CF.Angles(0, 1, 0)
+        local a, b = CF.new(1, 0, 0), CF.new(0, 2, 0)
+        local first, second = base:ToWorldSpace(a, b)
+        expect(first == base * a and second == base * b, "ToWorldSpace")
+        local p, q = base:PointToWorldSpace(V3.new(1, 0, 0), V3.new(0, 0, 4))
+        expect(p:FuzzyEq(base * V3.new(1, 0, 0), 1e-4) and q ~= nil and q:FuzzyEq(base * V3.new(0, 0, 4), 1e-4), "PointToWorldSpace")
+        local back = base:VectorToObjectSpace(base:VectorToWorldSpace(V3.new(3, 4, 5)))
+        expect(back:FuzzyEq(V3.new(3, 4, 5), 1e-3), "VectorToObjectSpace undoes VectorToWorldSpace")
+    CHECK_LOG.done(0) end)
+
+    check("BrickColor matches Roblox's color table", function()
+        local BC, C3 = need("BrickColor"), need("Color3")
+        for name, number in pairs({ White = 1, ["Bright blue"] = 23, Black = 26, ["Medium stone grey"] = 194, ["Really red"] = 1004 }) do
+            expectEq(BC.new(name).Number, number, name)
+            expectEq(BC.new(number).Name, name, "number " .. number)
+        end
+        expectEq(BC.new("IsotopeNoSuchColor").Name, "Medium stone grey", "unknown name")
+        expectEq(BC.new(C3.fromRGB(196, 40, 28)).Name, "Bright red", "nearest color")
+        expectEq(math.floor(BC.new("Bright red").Color.R * 255 + 0.5), 196, "red part of Bright red")
+        expect(BC.Black() == BC.new("Black"), "BrickColor.Black")
+    CHECK_LOG.done(0) end)
+
+    check("TweenInfo fills in its defaults", function()
+        local info, EnumLib = need("TweenInfo").new(), need("Enum")
+        expectEq(info.Time, 1, "Time")
+        expectEq(info.EasingStyle, EnumLib.EasingStyle.Quad, "EasingStyle")
+        expectEq(info.EasingDirection, EnumLib.EasingDirection.Out, "EasingDirection")
+        expectEq(info.RepeatCount, 0, "RepeatCount")
+        expectEq(info.Reverses, false, "Reverses")
+        expectEq(info.DelayTime, 0, "DelayTime")
+    CHECK_LOG.done(0) end)
+
+    check("number and color sequences reject broken keypoints", function()
+        local Seq, Key = need("NumberSequence"), need("NumberSequenceKeypoint")
+        for name, times in pairs({ ["no end"] = { 0, 0.5 }, ["no start"] = { 0.5, 1 }, ["wrong order"] = { 0, 0.8, 0.2, 1 }, ["one point"] = { 0 } }) do
+            local keys = {}
+            for index, at in ipairs(times) do keys[index] = Key.new(at, 1) end
+            expect(not pcall(Seq.new, keys), "a sequence with " .. name .. " was accepted")
+        end
+        local keys = Seq.new(2, 8).Keypoints
+        expect(#keys == 2 and keys[1].Time == 0 and keys[2].Time == 1 and keys[2].Value == 8, "keypoints of NumberSequence.new(2, 8)")
+        local ColorKey, C3 = need("ColorSequenceKeypoint"), need("Color3")
+        expect(not pcall(need("ColorSequence").new, { ColorKey.new(0.2, C3.new()), ColorKey.new(1, C3.new()) }), "a color sequence without a start was accepted")
+    CHECK_LOG.done(0) end)
+
+    check("NumberRange keeps its bounds in order", function()
+        local Range = need("NumberRange")
+        local low = -math.random(1, 100)
+        local range = Range.new(low, 5)
+        expect(range.Min == low and range.Max == 5, "bounds")
+        local single = Range.new(3)
+        expect(single.Min == 3 and single.Max == 3, "one argument sets both bounds")
+        expect(not pcall(Range.new, 5, 1), "a minimum above the maximum was accepted")
+    CHECK_LOG.done(0) end)
+
+    check("Region3 snaps to a grid and Region3int16 keeps its corners", function()
+        local V3, I3 = need("Vector3"), need("Vector3int16")
+        local grid = need("Region3").new(V3.new(1, 1, 1), V3.new(3, 3, 3)):ExpandToGrid(4)
+        expectEq(grid.Size, V3.new(4, 4, 4), "size on a grid of 4")
+        expectEq(grid.CFrame.Position, V3.new(2, 2, 2), "center on a grid of 4")
+        local region = need("Region3int16").new(I3.new(1, 2, 3), I3.new(4, 5, 6))
+        expect(region.Min == I3.new(1, 2, 3) and region.Max == I3.new(4, 5, 6), "Region3int16 corners")
+    CHECK_LOG.done(0) end)
+
+    check("Axes include the faces of each axis", function()
+        local AxesLib, EnumLib = need("Axes"), need("Enum")
+        local x = AxesLib.new(EnumLib.Axis.X)
+        expect(x.X and x.Left and x.Right, "axis X includes Left and Right")
+        expect(not (x.Y or x.Z or x.Top or x.Front), "axis X includes nothing else")
+        local top = AxesLib.new(EnumLib.NormalId.Top)
+        expect(top.Y and top.Bottom and not top.X, "the face Top stands for axis Y")
+        local faces = need("Faces").new(EnumLib.NormalId.Front, EnumLib.NormalId.Left)
+        expect(faces.Front and faces.Left and not faces.Back and not faces.Right, "Faces keep opposite sides apart")
+    CHECK_LOG.done(0) end)
+
+    check("curve keys keep their values and drive a FloatCurve", function()
+        local Key, mode = need("FloatCurveKey"), need("Enum").KeyInterpolationMode
+        local last = math.random(2, 50)
+        local key = Key.new(0.5, last, mode.Linear)
+        expect(key.Time == 0.5 and key.Value == last and key.Interpolation == mode.Linear, "FloatCurveKey fields")
+        local curve = trackInstance(need("Instance").new("FloatCurve"))
+        curve:InsertKey(Key.new(1, last, mode.Linear))
+        curve:InsertKey(Key.new(0, 0, mode.Linear))
+        expectEq(curve.Length, 2, "number of keys")
+        expectNear(curve:GetValueAtTime(0.5), last / 2, 1e-4, "value halfway")
+        local turn = need("RotationCurveKey").new(1, need("CFrame").new(), mode.Constant)
+        expect(turn.Time == 1 and typeof(turn.Value) == "CFrame", "RotationCurveKey fields")
+    CHECK_LOG.done(0) end)
+
+    check("path datatypes keep their fields", function()
+        local V3, U2, EnumLib = need("Vector3"), need("UDim2"), need("Enum")
+        local label = uniqueName("label")
+        local waypoint = need("PathWaypoint").new(V3.new(1, 2, 3), EnumLib.PathWaypointAction.Jump, label)
+        expectEq(waypoint.Position, V3.new(1, 2, 3), "PathWaypoint.Position")
+        expectEq(waypoint.Action, EnumLib.PathWaypointAction.Jump, "PathWaypoint.Action")
+        expectEq(waypoint.Label, label, "PathWaypoint.Label")
+        local point = need("Path2DControlPoint").new(U2.new(0, 5, 0, 6))
+        expectEq(point.Position, U2.new(0, 5, 0, 6), "Path2DControlPoint.Position")
+        expectEq(point.LeftTangent, U2.new(), "Path2DControlPoint.LeftTangent")
+    CHECK_LOG.done(0) end)
+
+    check("Font links names, weight and Bold", function()
+        local FontLib, EnumLib = need("Font"), need("Enum")
+        local font = FontLib.fromName("Roboto")
+        expectEq(font.Family, "rbxasset://fonts/families/Roboto.json", "family of fromName")
+        expectEq(font.Weight, EnumLib.FontWeight.Regular, "default weight")
+        font.Bold = true
+        expectEq(font.Weight, EnumLib.FontWeight.Bold, "weight after setting Bold")
+        font.Weight = EnumLib.FontWeight.Regular
+        expectEq(font.Bold, false, "Bold after setting the weight")
+        expect(find(FontLib.fromEnum(EnumLib.Font.SourceSans).Family, "SourceSansPro", 1, true) ~= nil, "family of fromEnum")
+        expect(not pcall(FontLib.fromEnum, EnumLib.Font.Unknown), "fromEnum accepted Unknown")
+    CHECK_LOG.done(0) end)
+
+    check("DateTime builds, formats and rejects dates", function()
+        local DT = need("DateTime")
+        local leap = DT.fromUniversalTime(2020, 2, 29, 12, 30, 15, 250)
+        expectEq(leap.UnixTimestampMillis, 1582979415250, "leap day in milliseconds")
+        expectEq(leap:FormatUniversalTime("YYYY-MM-DD HH:mm:ss", "en-us"), "2020-02-29 12:30:15", "formatted date")
+        expect(DT.fromIsoDate("not a date") == nil, "bad text gave a date")
+        expectEq(DT.fromIsoDate(leap:ToIsoDate()).UnixTimestamp, leap.UnixTimestamp, "read back from its own text")
+    CHECK_LOG.done(0) end)
+
+    check("PhysicalProperties keeps values within limits", function()
+        local Props = need("PhysicalProperties")
+        local high, low = Props.new(1000, 5, 5, 500, 500), Props.new(-5, -1, -1, -1, -1)
+        expect(high.Density == 100 and high.Friction == 2 and high.Elasticity == 1, "upper limits")
+        expect(high.FrictionWeight == 100 and high.ElasticityWeight == 100, "upper weight limits")
+        expectNear(low.Density, 0.0001, 1e-6, "lowest density")
+        expect(low.Friction == 0 and low.Elasticity == 0, "lower limits")
+        expect(Props.new(need("Enum").Material.Plastic).Density > 0, "density of a material")
+    CHECK_LOG.done(0) end)
+
+    check("Random shuffles without losing items", function()
+        local RandomLib = need("Random")
+        local seed = math.random(1, 1000000)
+        local items, again = {}, {}
+        for index = 1, 30 do items[index], again[index] = index, index end
+        RandomLib.new(seed):Shuffle(items)
+        RandomLib.new(seed):Shuffle(again)
+        expectEq(concat(items, ","), concat(again, ","), "the same seed gives the same order")
+        local moved = false
+        for index, item in ipairs(items) do moved = moved or item ~= index end
+        expect(moved, "Shuffle changed nothing")
+        table.sort(items)
+        for index = 1, 30 do expectEq(items[index], index, "item " .. index) end
+        expectEq(RandomLib.new():NextInteger(5, 5), 5, "a range of one number")
+        expect(not pcall(RandomLib.new, "text"), "text was accepted as a seed")
+    CHECK_LOG.done(0) end)
+
+    check("Content describes where an asset comes from", function()
+        local lib, source = need("Content"), need("Enum").ContentSourceType
+        local uri = "rbxassetid://" .. math.random(1000, 999999)
+        local content = lib.fromUri(uri)
+        expectTypeof(content, "Content", "Content.fromUri")
+        expectEq(content.Uri, uri, "Uri")
+        expectEq(content.SourceType, source.Uri, "SourceType")
+        expect(lib.none.SourceType == source.None and lib.none.Uri == nil, "Content.none")
+        expect(not pcall(function() content.Uri = uri end), "Uri can be written")
+    CHECK_LOG.done(0) end)
+
+    check("raycast and overlap settings have their defaults", function()
+        local EnumLib = need("Enum")
+        local ray, overlap = need("RaycastParams").new(), need("OverlapParams").new()
+        for name, params in pairs({ RaycastParams = ray, OverlapParams = overlap }) do
+            expectEq(params.FilterType, EnumLib.RaycastFilterType.Exclude, name .. ".FilterType")
+            expectEq(params.CollisionGroup, "Default", name .. ".CollisionGroup")
+            expectEq(params.RespectCanCollide, false, name .. ".RespectCanCollide")
+            expectEq(#params.FilterDescendantsInstances, 0, name .. " filter")
+        end
+        expectEq(ray.IgnoreWater, false, "RaycastParams.IgnoreWater")
+        expectEq(overlap.MaxParts, 0, "OverlapParams.MaxParts")
+        local folder = trackInstance(need("Instance").new("Folder"))
+        ray:AddToFilter(folder)
+        expect(ray.FilterDescendantsInstances[1] == folder, "AddToFilter")
+    CHECK_LOG.done(0) end)
+
+    check("Ray finds the closest point and distance", function()
+        local V3 = need("Vector3")
+        local along, away = math.random(1, 50), math.random(1, 50)
+        local ray = need("Ray").new(V3.new(0, 0, 0), V3.new(1, 0, 0))
+        local point = V3.new(along, away, 0)
+        expect(ray:ClosestPoint(point):FuzzyEq(V3.new(along, 0, 0), 1e-3), "closest point")
+        expectNear(ray:Distance(point), away, 1e-3, "distance")
+        expectNear(ray:Distance(V3.new(-3, 4, 0)), 5, 1e-3, "distance behind the start")
+    CHECK_LOG.done(0) end)
+
+    check("CatalogSearchParams has its defaults", function()
+        local params = need("CatalogSearchParams").new()
+        expectTypeof(params, "CatalogSearchParams", "CatalogSearchParams.new")
+        expectEq(params.SearchKeyword, "", "SearchKeyword")
+        expectEq(params.MinPrice, 0, "MinPrice")
+        expectEq(params.MaxPrice, 2147483647, "MaxPrice")
+        expectEq(params.IncludeOffSale, false, "IncludeOffSale")
+        params.SearchKeyword = "hat"
+        expectEq(params.SearchKeyword, "hat", "SearchKeyword after writing")
+        expectEq(need("CatalogSearchParams").new().SearchKeyword, "", "a second object is separate")
+    CHECK_LOG.done(0) end)
+
+    check("enum items are read-only and unique", function()
+        local EnumLib = need("Enum")
+        local item = EnumLib.PartType.Ball
+        expect(not pcall(function() item.Value = 5 end), "an item's Value can be written")
+        expect(not pcall(function() EnumLib.PartType.IsotopeFake = 1 end), "an enum accepted a new item")
+        expect(item:IsA("PartType") and not item:IsA("Material"), "EnumItem:IsA")
+        expect(item.EnumType == EnumLib.PartType, "EnumType points to another enum")
+        local t = { [item] = "ball" }
+        expect(t[EnumLib.PartType:FromValue(item.Value)] == "ball" and t[item.Value] == nil, "items as table keys")
+    CHECK_LOG.done(0) end)
+end
+
+suiteRunners.suiteInstanceDetails = function()
+    section("Instance Details", "core")
+
+    check("services cannot be created with Instance.new", function()
+        local InstanceLib = need("Instance")
+        for _, name in ipairs({ "Workspace", "Players", "Lighting", "RunService", "TweenService", "SoundService" }) do
+            getService(name)
+            local made, message = pcall(InstanceLib.new, name)
+            expect(not made, "Instance.new created " .. name)
+            expect(find(tostring(message), name, 1, true) ~= nil, "the error does not name " .. name)
+        end
+        expect(not pcall(InstanceLib.new, "IsotopeNoSuchClass"), "an unknown class was created")
+    CHECK_LOG.done(0) end)
+
+    check("services sit under game once", function()
+        local gameObj = getGame()
+        local children = {}
+        for _, child in ipairs(gameObj:GetChildren()) do children[child] = (children[child] or 0) + 1 end
+        for _, name in ipairs({ "Workspace", "Players", "Lighting", "ReplicatedStorage", "RunService", "TweenService",
+            "SoundService", "UserInputService", "StarterGui", "CollectionService" }) do
+            local service = getService(name)
+            expectEq(service.ClassName, name, "class of " .. name)
+            expect(service.Parent == gameObj, name .. " is not under game")
+            expectEq(children[service], 1, "times that game:GetChildren lists " .. name)
+            expect(gameObj:FindFirstChildOfClass(name) == service, "FindFirstChildOfClass found another " .. name)
+        end
+    CHECK_LOG.done(0) end)
+
+    check("unknown members give the engine's error", function()
+        for _, name in ipairs({ "Workspace", "Players", "Lighting", "ReplicatedStorage", "StarterGui" }) do
+            local service = getService(name)
+            local member = uniqueName("Fake")
+            local ok, message = pcall(function() return service[member] end)
+            expect(not ok, name .. " returned a value for an unknown member")
+            expect(find(tostring(message), member .. " is not a valid member of " .. name, 1, true) ~= nil,
+                name .. " error is not the engine's: " .. sub(tostring(message), 1, 100))
+        end
+    CHECK_LOG.done(0) end)
+
+    check("game describes the place and cannot be changed", function()
+        local gameObj, EnumLib = getGame(), need("Enum")
+        expectEq(gameObj.ClassName, "DataModel", "game.ClassName")
+        expect(gameObj.Parent == nil, "game has a parent")
+        for _, name in ipairs({ "PlaceId", "GameId", "CreatorId", "PlaceVersion" }) do
+            local value = gameObj[name]
+            expect(type(value) == "number" and value >= 0 and value % 1 == 0, "game." .. name .. " is not a whole number")
+            expect(not pcall(function() gameObj[name] = value end), "game." .. name .. " can be written")
+        end
+        expect(gameObj.CreatorType.EnumType == EnumLib.CreatorType, "game.CreatorType")
+        expect(gameObj.JobId == "" or match(gameObj.JobId, "^%x+%-%x+%-%x+%-%x+%-%x+$") ~= nil, "game.JobId is not an ID")
+        expectType(gameObj:IsLoaded(), "boolean", "game:IsLoaded()")
+    CHECK_LOG.done(0) end)
+
+    check("game and services cannot be moved", function()
+        local gameObj, lighting = getGame(), getService("Lighting")
+        local folder = trackInstance(need("Instance").new("Folder"))
+        expect(not pcall(function() gameObj.Parent = folder end), "game was moved")
+        expect(not pcall(function() lighting.Parent = folder end), "Lighting was moved")
+        expect(lighting.Parent == gameObj, "Lighting is no longer under game")
+    CHECK_LOG.done(0) end)
+
+    check("an instance cannot become its own ancestor", function()
+        local InstanceLib = need("Instance")
+        local a, b = trackInstance(InstanceLib.new("Folder")), InstanceLib.new("Folder")
+        b.Parent = a
+        expect(not pcall(function() a.Parent = a end), "an instance became its own parent")
+        expect(not pcall(function() a.Parent = b end), "a parent moved into its child")
+        expect(a.Parent == nil and b.Parent == a, "the rejected moves changed the tree")
+        expect(not pcall(function() a.Parent = {} end), "a table was accepted as a parent")
+    CHECK_LOG.done(0) end)
+
+    check("Instance.new places the instance under its second argument", function()
+        local InstanceLib = need("Instance")
+        local folder = trackInstance(InstanceLib.new("Folder"))
+        local child = InstanceLib.new("Part", folder)
+        expect(child.Parent == folder, "Parent")
+        expect(folder:FindFirstChildOfClass("Part") == child, "found in the folder")
+        expect(trackInstance(InstanceLib.new("Part")).Parent == nil, "without a second argument the parent is nil")
+    CHECK_LOG.done(0) end)
+
+    check("copies keep properties, attributes and tags", function()
+        local part = trackInstance(need("Instance").new("Part"))
+        local tag, value = uniqueName("tag"), math.random(1, 100000)
+        part.Transparency = 0.5
+        part:SetAttribute("Value", value)
+        part:AddTag(tag)
+        local copy = trackInstance(part:Clone())
+        expectEq(copy.Transparency, 0.5, "property of the copy")
+        expectEq(copy:GetAttribute("Value"), value, "attribute of the copy")
+        expect(copy:HasTag(tag), "tag of the copy")
+        copy:SetAttribute("Value", 0)
+        copy:RemoveTag(tag)
+        expect(part:GetAttribute("Value") == value and part:HasTag(tag), "changing the copy changed the original")
+    CHECK_LOG.done(0) end)
+
+    check("GetChildren returns a separate list in order", function()
+        local InstanceLib = need("Instance")
+        local folder = trackInstance(InstanceLib.new("Folder"))
+        for index = 1, 4 do
+            local child = InstanceLib.new("Folder")
+            child.Name = "Child" .. index
+            child.Parent = folder
+        end
+        local list = folder:GetChildren()
+        for index = 1, 4 do expectEq(list[index].Name, "Child" .. index, "child " .. index) end
+        list[1].Parent = nil
+        expectEq(#list, 4, "the first list after a child left")
+        expectEq(#folder:GetChildren(), 3, "a new list")
+        expect(folder:GetChildren() ~= folder:GetChildren(), "GetChildren returned the same table twice")
+    CHECK_LOG.done(0) end)
+
+    check("ancestry tests exclude the instance itself", function()
+        local InstanceLib = need("Instance")
+        local top = trackInstance(InstanceLib.new("Model"))
+        local middle = InstanceLib.new("Folder", top)
+        local leaf = InstanceLib.new("Folder", middle)
+        expect(leaf:IsDescendantOf(top) and top:IsAncestorOf(leaf), "relatives over two levels")
+        expect(not top:IsDescendantOf(top) and not top:IsAncestorOf(top), "an instance is not its own relative")
+        expect(not top:IsDescendantOf(leaf), "a parent is not below its child")
+        expect(leaf:FindFirstAncestorOfClass("Folder") == middle, "the search skips the instance itself")
+    CHECK_LOG.done(0) end)
+
+    check("QueryDescendants finds classes, names and tags", function()
+        local InstanceLib = need("Instance")
+        local root = trackInstance(InstanceLib.new("Folder"))
+        local model = InstanceLib.new("Model", root)
+        local first, second = InstanceLib.new("Part", root), InstanceLib.new("Part", model)
+        first.Name = "First"
+        second:AddTag("IsotopeQuery")
+        expectEq(#root:QueryDescendants("Part"), 2, "by class")
+        local named, tagged = root:QueryDescendants("#First"), root:QueryDescendants(".IsotopeQuery")
+        expect(#named == 1 and named[1] == first, "by name")
+        expect(#tagged == 1 and tagged[1] == second, "by tag")
+        expectEq(#root:QueryDescendants("#Nobody"), 0, "no match")
+    CHECK_LOG.done(0) end)
+
+    check("older Instance method names still work", function()
+        local InstanceLib = need("Instance")
+        local folder = trackInstance(InstanceLib.new("Folder"))
+        local child = InstanceLib.new("Part", folder)
+        expectEq(child.className, "Part", "className")
+        expect(child:isA("BasePart"), "isA")
+        expect(folder:getChildren()[1] == child and folder:children()[1] == child, "getChildren and children")
+        expect(folder:findFirstChild("Part") == child, "findFirstChild")
+        expectEq(trackInstance(child:clone()).ClassName, "Part", "clone")
+        child:Remove()
+        expect(child.Parent == nil, "Remove takes the instance out")
+        child.Parent = folder
+        expect(child.Parent == folder, "a removed instance can return")
+        child:destroy()
+        expect(not pcall(function() child.Parent = folder end), "a destroyed instance cannot return")
+    CHECK_LOG.done(0) end)
+
+    check("Destroying fires when an instance is destroyed", function()
+        local InstanceLib = need("Instance")
+        local folder = trackInstance(InstanceLib.new("Folder"))
+        local child = InstanceLib.new("Folder", folder)
+        local fired = 0
+        trackConnection(folder.Destroying:Connect(function() fired = fired + 1 end))
+        trackConnection(child.Destroying:Connect(function() fired = fired + 1 end))
+        folder:Destroy()
+        waitFor(function() return fired == 2 end, 1)
+        expectEq(fired, 2, "signals from the parent and its child")
+        expectTypeof(folder, "Instance", "a destroyed instance")
+    CHECK_LOG.done(0) end)
+
+    check("instances reject math, calls and comparisons", function()
+        local part = trackInstance(need("Instance").new("Part"))
+        for name, call in pairs({
+            ["part + 1"] = function() return part + 1 end,
+            ["#part"] = function() return #part end,
+            ["part .. text"] = function() return part .. "x" end,
+            ["part < part"] = function() return part < part end,
+            ["part()"] = function() return part() end,
+            ["part[number]"] = function() return part[math.random(1000, 9999)] end,
+        }) do
+            expect(not pcall(call), name .. " did not error")
+        end
+        local t = { [part] = "kept" }
+        expect(t[part] == "kept", "an instance does not work as a table key")
+    CHECK_LOG.done(0) end)
+
+    check("new parts have Roblox's defaults", function()
+        local part, EnumLib = trackInstance(need("Instance").new("Part")), need("Enum")
+        for name, expected in pairs({
+            Material = EnumLib.Material.Plastic, Shape = EnumLib.PartType.Block, Anchored = false, CanCollide = true,
+            CanQuery = true, CanTouch = true, CastShadow = true, Massless = false, Transparency = 0, CollisionGroup = "Default",
+            BrickColor = need("BrickColor").new("Medium stone grey"),
+        }) do
+            expectEq(part[name], expected, name)
+        end
+        part.BrickColor = need("BrickColor").new("Bright red")
+        expectEq(math.floor(part.Color.R * 255 + 0.5), 196, "Color follows BrickColor")
+        part.Size = need("Vector3").new(0, 0, 0)
+        expect(part.Size.X > 0 and part.Size.Y > 0, "a size of zero was kept")
+    CHECK_LOG.done(0) end)
+
+    check("new GUI objects have Roblox's defaults", function()
+        local InstanceLib, EnumLib, U = need("Instance"), need("Enum"), need("UDim")
+        for class, properties in pairs({
+            UICorner = { CornerRadius = U.new(0, 8) }, UIStroke = { Thickness = 1, Transparency = 0 },
+            UIListLayout = { FillDirection = EnumLib.FillDirection.Vertical, SortOrder = EnumLib.SortOrder.Name },
+            TextButton = { AutoButtonColor = true, Modal = false }, ScreenGui = { ResetOnSpawn = true, Enabled = true, DisplayOrder = 0 },
+            ScrollingFrame = { ScrollBarThickness = 12, ScrollingEnabled = true }, ImageLabel = { ImageTransparency = 0, ScaleType = EnumLib.ScaleType.Stretch },
+        }) do
+            local object = trackInstance(InstanceLib.new(class))
+            for name, expected in pairs(properties) do expectEq(object[name], expected, class .. "." .. name) end
+        end
+    CHECK_LOG.done(0) end)
+
+    check("new effects, lights and tools have Roblox's defaults", function()
+        local InstanceLib = need("Instance")
+        for class, properties in pairs({
+            Sound = { Volume = 0.5, PlaybackSpeed = 1, Looped = false, SoundId = "" }, Tool = { RequiresHandle = true, CanBeDropped = true },
+            PointLight = { Brightness = 1, Range = 8 }, SpotLight = { Angle = 90, Range = 16 }, Fire = { Size = 5, Heat = 9 },
+            Explosion = { BlastRadius = 4 }, ParticleEmitter = { Rate = 20 }, Trail = { Lifetime = 2 }, Beam = { Segments = 10 },
+            ClickDetector = { MaxActivationDistance = 32 }, ProximityPrompt = { ActionText = "Interact", HoldDuration = 0, MaxActivationDistance = 10 },
+        }) do
+            local object = trackInstance(InstanceLib.new(class))
+            for name, expected in pairs(properties) do expectEq(object[name], expected, class .. "." .. name) end
+        end
+    CHECK_LOG.done(0) end)
+
+    check("Model:ScaleTo resizes the parts inside", function()
+        local InstanceLib, V3 = need("Instance"), need("Vector3")
+        local model = trackInstance(InstanceLib.new("Model"))
+        local part = InstanceLib.new("Part")
+        part.Size = V3.new(2, 3, 4)
+        part.Parent = model
+        expectEq(model:GetScale(), 1, "scale at the start")
+        model:ScaleTo(2)
+        expectEq(model:GetScale(), 2, "scale afterwards")
+        expect(part.Size:FuzzyEq(V3.new(4, 6, 8), 1e-3), "size of the part: " .. tostring(part.Size))
+    CHECK_LOG.done(0) end)
+
+    check("a part's mass follows its size and density", function()
+        local part = trackInstance(need("Instance").new("Part"))
+        local x, density = math.random(2, 10), math.random(1, 5)
+        part.Size = need("Vector3").new(x, 2, 3)
+        part.CustomPhysicalProperties = need("PhysicalProperties").new(density, 0.3, 0.5)
+        expectNear(part:GetMass(), x * 6 * density, 0.01, "mass")
+        part.CustomPhysicalProperties = nil
+        expect(part:GetMass() > 0 and part:GetMass() ~= x * 6 * density, "mass of the plain material")
+    CHECK_LOG.done(0) end)
+
+    check("Humanoid health stays within its limits", function()
+        local InstanceLib = need("Instance")
+        local model = trackInstance(InstanceLib.new("Model"))
+        local humanoid = InstanceLib.new("Humanoid", model)
+        expect(humanoid.Health == 100 and humanoid.MaxHealth == 100 and humanoid.WalkSpeed == 16, "defaults")
+        humanoid.Health = 500
+        expectEq(humanoid.Health, 100, "health above the maximum")
+        local seen
+        trackConnection(humanoid.HealthChanged:Connect(function(health) seen = seen or health end))
+        model.Parent = need("workspace")
+        humanoid:TakeDamage(25)
+        expectNear(humanoid.Health, 75, 0.01, "health after damage")
+        waitFor(function() return seen ~= nil end, 1)
+        expectNear(seen, 75, 0.5, "HealthChanged argument")
+    CHECK_LOG.done(0) end)
+
+    check("Once fires a single time and Disconnect stops a connection", function()
+        local bindable = trackInstance(need("Instance").new("BindableEvent"))
+        local once, always = 0, 0
+        local single = trackConnection(bindable.Event:Once(function() once = once + 1 end))
+        local connection = trackConnection(bindable.Event:Connect(function() always = always + 1 end))
+        expect(single.Connected and connection.Connected, "Connected at the start")
+        bindable:Fire()
+        waitFor(function() return always == 1 end, 1)
+        bindable:Fire()
+        waitFor(function() return always == 2 end, 1)
+        expect(once == 1 and not single.Connected, "Once ran " .. once .. " times")
+        connection:Disconnect()
+        connection:Disconnect()
+        bindable:Fire()
+        taskLib.wait(0.05)
+        expect(always == 2 and not connection.Connected, "a disconnected function still ran")
+    CHECK_LOG.done(0) end)
+
+    check("signal:Wait returns the event's arguments", function()
+        local bindable = trackInstance(need("Instance").new("BindableEvent"))
+        local token = uniqueName("token")
+        taskLib.delay(0.03, function() bindable:Fire(token, 7, nil, true) end)
+        local result
+        taskLib.spawn(function() result = table.pack(bindable.Event:Wait()) end)
+        expect(result == nil, "Wait returned before the event")
+        waitFor(function() return result ~= nil end, 1)
+        expect(result ~= nil, "Wait never returned")
+        expect(result.n == 4 and result[1] == token and result[2] == 7 and result[3] == nil and result[4] == true, "arguments")
+    CHECK_LOG.done(0) end)
+
+    check("signals and connections cannot be changed or called", function()
+        local folder = trackInstance(need("Instance").new("Folder"))
+        local signal = folder.ChildAdded
+        local connection = trackConnection(signal:Connect(function() end))
+        expect(not pcall(function() signal() end), "a signal can be called")
+        expect(not pcall(function() signal.Connect = 1 end), "a signal accepts writes")
+        expect(not pcall(function() folder.ChildAdded = 1 end), "an event can be replaced")
+        expect(not pcall(function() connection.Connected = false end), "Connected can be written")
+        expect(folder.ChildAdded == signal, "the same event is not equal to itself")
+    CHECK_LOG.done(0) end)
+end
+
+suiteRunners.suiteRobloxServices = function()
+    section("Roblox Services", "core")
+
+    check("frame events run in the engine's order", function()
+        local runService = getService("RunService")
+        local names = { "PreAnimation", "PreSimulation", "PostSimulation", "Heartbeat" }
+        local after = { PreAnimation = "PreSimulation", PreSimulation = "PostSimulation", PostSimulation = "Heartbeat", Heartbeat = "PreAnimation" }
+        local order = {}
+        local connections = {}
+        for index, name in ipairs(names) do
+            connections[index] = trackConnection(runService[name]:Connect(function() order[#order + 1] = name end))
+        end
+        waitFor(function() return #order >= 16 end, 2)
+        for _, connection in ipairs(connections) do connection:Disconnect() end
+        expect(#order >= 16, "the frame events hardly fired")
+        for index = 2, #order do expectEq(order[index], after[order[index - 1]], "event after " .. order[index - 1]) end
+    CHECK_LOG.done(0) end)
+
+    check("frame events pass believable times", function()
+        local runService = getService("RunService")
+        local deltas, times = {}, {}
+        trackConnection(runService.Heartbeat:Connect(function(delta) deltas[#deltas + 1] = delta end))
+        trackConnection(runService.Stepped:Connect(function(now, delta)
+            if type(delta) == "number" then times[#times + 1] = now end
+        end))
+        waitFor(function() return #deltas >= 5 and #times >= 5 end, 2)
+        expect(#deltas >= 5 and #times >= 5, "the frame events hardly fired")
+        for _, delta in ipairs(deltas) do expect(type(delta) == "number" and delta > 0 and delta < 5, "Heartbeat delta " .. tostring(delta)) end
+        for index = 2, #times do expect(times[index] > times[index - 1], "the time passed to Stepped did not grow") end
+    CHECK_LOG.done(0) end)
+
+    check("BindToRenderStep runs each frame until it is unbound", function()
+        local runService = getService("RunService")
+        local name, calls, delta = uniqueName("IsotopeStep"), 0, nil
+        runService:BindToRenderStep(name, 300, function(step) calls, delta = calls + 1, step end)
+        deferCheckCleanup(function() pcall(runService.UnbindFromRenderStep, runService, name) end)
+        waitFor(function() return calls >= 3 end, 2)
+        expect(calls >= 3, "the function hardly ran")
+        expectType(delta, "number", "frame time")
+        runService:UnbindFromRenderStep(name)
+        taskLib.wait()
+        local before = calls
+        taskLib.wait(0.06)
+        expectEq(calls, before, "calls after unbinding")
+    CHECK_LOG.done(0) end)
+
+    check("Lighting keeps its clock properties in step", function()
+        local lighting = getService("Lighting")
+        local original = lighting.ClockTime
+        deferCheckCleanup(function() lighting.ClockTime = original end)
+        lighting.ClockTime = 13.5
+        expectEq(lighting.TimeOfDay, "13:30:00", "TimeOfDay follows ClockTime")
+        expectNear(lighting:GetMinutesAfterMidnight(), 810, 0.01, "GetMinutesAfterMidnight")
+        local noon = lighting:GetSunDirection()
+        lighting:SetMinutesAfterMidnight(90)
+        expectNear(lighting.ClockTime, 1.5, 1e-3, "ClockTime follows SetMinutesAfterMidnight")
+        lighting.TimeOfDay = "06:15:00"
+        expectNear(lighting.ClockTime, 6.25, 1e-3, "ClockTime follows TimeOfDay")
+        expectNear(noon.Magnitude, 1, 1e-3, "length of the sun direction")
+        expect((lighting:GetSunDirection() - noon).Magnitude > 0.1, "the sun did not move")
+    CHECK_LOG.done(0) end)
+
+    check("TextService measures longer and larger text as bigger", function()
+        local text, font, V2 = getService("TextService"), need("Enum").Font.SourceSans, need("Vector2")
+        local function size(value, height, width) return text:GetTextSize(value, height, font, V2.new(width or 5000, 5000)) end
+        local base = size("Isotope", 20)
+        expectTypeof(base, "Vector2", "GetTextSize")
+        expect(base.X > 0 and base.Y > 0, "the text has no size")
+        expect(size("Isotope Isotope", 20).X > base.X, "longer text is not wider")
+        local large = size("Isotope", 40)
+        expect(large.X > base.X and large.Y > base.Y, "a larger font is not bigger")
+        expect(size("Isotope Isotope Isotope Isotope", 20, 60).Y > base.Y, "text did not wrap in a narrow box")
+    CHECK_LOG.done(0) end)
+
+    check("PathfindingService creates separate empty paths", function()
+        local pathfinding = getService("PathfindingService")
+        local path, other = pathfinding:CreatePath({ AgentRadius = 2, AgentHeight = 5 }), pathfinding:CreatePath()
+        expectInstance(path, "CreatePath")
+        expect(path:IsA("Path") and path ~= other, "two paths are the same object")
+        expect(path.Status.EnumType == need("Enum").PathStatus, "Path.Status")
+        expect(not pcall(function() path.Status = path.Status end), "Path.Status can be written")
+        expectEq(#path:GetWaypoints(), 0, "waypoints before computing")
+        expectTypeof(path.Blocked, "RBXScriptSignal", "Path.Blocked")
+    CHECK_LOG.done(0) end)
+
+    check("ContextActionService lists bound actions", function()
+        local actions, key = getService("ContextActionService"), need("Enum").KeyCode.F15
+        local name = uniqueName("IsotopeAction")
+        deferCheckCleanup(function() pcall(actions.UnbindAction, actions, name) end)
+        expect(actions:GetAllBoundActionInfo()[name] == nil, "the action exists before it was bound")
+        actions:BindAction(name, function() end, false, key)
+        local info = actions:GetAllBoundActionInfo()[name]
+        expectType(info, "table", "info about the action")
+        expect(info.inputTypes[1] == key, "the bound key")
+        actions:UnbindAction(name)
+        expect(actions:GetAllBoundActionInfo()[name] == nil, "the action is still listed")
+    CHECK_LOG.done(0) end)
+
+    check("UserInputService reports devices and input", function()
+        local input, EnumLib = getService("UserInputService"), need("Enum")
+        for _, name in ipairs({ "KeyboardEnabled", "MouseEnabled", "TouchEnabled", "GamepadEnabled", "VREnabled" }) do
+            expectType(input[name], "boolean", name)
+            expect(not pcall(function() input[name] = input[name] end), name .. " can be written")
+        end
+        expectTypeof(input:GetMouseLocation(), "Vector2", "GetMouseLocation")
+        expectTypeof(input:GetMouseDelta(), "Vector2", "GetMouseDelta")
+        expectEq(input:IsKeyDown(EnumLib.KeyCode.F15), false, "a key nobody holds")
+        expect(input:GetLastInputType().EnumType == EnumLib.UserInputType, "GetLastInputType")
+        expect(input.MouseBehavior.EnumType == EnumLib.MouseBehavior, "MouseBehavior")
+        expectType(input:GetConnectedGamepads(), "table", "GetConnectedGamepads")
+    CHECK_LOG.done(0) end)
+
+    check("GuiService and StarterGui describe the screen", function()
+        local gui, starter, EnumLib = getService("GuiService"), getService("StarterGui"), need("Enum")
+        local top, bottom = gui:GetGuiInset()
+        expect(typeof(top) == "Vector2" and typeof(bottom) == "Vector2", "GetGuiInset must return two Vector2 values")
+        expectTypeof(gui.TopbarInset, "Rect", "TopbarInset")
+        expect(not pcall(function() gui.TopbarInset = gui.TopbarInset end), "TopbarInset can be written")
+        for _, name in ipairs({ "PlayerList", "Health", "Backpack", "Chat" }) do
+            expectType(starter:GetCoreGuiEnabled(EnumLib.CoreGuiType[name]), "boolean", "GetCoreGuiEnabled " .. name)
+        end
+        expect(not pcall(function() return starter:GetCoreGuiEnabled("IsotopeNoSuchGui") end), "an unknown CoreGui type was accepted")
+    CHECK_LOG.done(0) end)
+
+    check("SoundService remembers its listener", function()
+        local sounds, EnumLib = getService("SoundService"), need("Enum")
+        local oldType, oldListener = sounds:GetListener()
+        expect(oldType.EnumType == EnumLib.ListenerType, "GetListener type")
+        deferCheckCleanup(function() sounds:SetListener(oldType, oldListener) end)
+        local spot = need("CFrame").new(math.random(1, 50), 2, 3)
+        sounds:SetListener(EnumLib.ListenerType.CFrame, spot)
+        local newType, listener = sounds:GetListener()
+        expectEq(newType, EnumLib.ListenerType.CFrame, "type afterwards")
+        expectEq(listener, spot, "place afterwards")
+    CHECK_LOG.done(0) end)
+
+    check("Stats and LogService report live data", function()
+        local stats, log = getService("Stats"), getService("LogService")
+        expect(stats.InstanceCount > 100, "too few instances: " .. tostring(stats.InstanceCount))
+        expect(stats:GetTotalMemoryUsageMb() > 1, "memory use is too small")
+        expect(not pcall(function() stats.InstanceCount = 1 end), "InstanceCount can be written")
+        local history = log:GetLogHistory()
+        expectType(history, "table", "GetLogHistory")
+        expect(history ~= log:GetLogHistory(), "GetLogHistory returned the same table twice")
+        local entry = history[#history]
+        if entry then
+            expectType(entry.message, "string", "message")
+            expectType(entry.timestamp, "number", "timestamp")
+            expect(entry.messageType.EnumType == need("Enum").MessageType, "messageType")
+        end
+    CHECK_LOG.done(0) end)
+
+    check("Players finds the local player every way", function()
+        local players = getService("Players")
+        local me = players.LocalPlayer
+        expectInstance(me, "LocalPlayer")
+        local listed = 0
+        for _, player in ipairs(players:GetPlayers()) do if player == me then listed = listed + 1 end end
+        expectEq(listed, 1, "times that GetPlayers lists you")
+        expect(players:GetPlayerByUserId(me.UserId) == me, "GetPlayerByUserId")
+        expect(players:GetPlayerByUserId(-987654321) == nil, "a player with an unused ID")
+        local stranger = trackInstance(need("Instance").new("Model"))
+        expect(players:GetPlayerFromCharacter(stranger) == nil, "an empty model belongs to a player")
+        expect(not pcall(function() players.LocalPlayer = nil end), "LocalPlayer can be written")
+        local mouse = me:GetMouse()
+        expect(type(mouse.X) == "number" and type(mouse.ViewSizeX) == "number" and typeof(mouse.Hit) == "CFrame", "GetMouse")
+    CHECK_LOG.done(0) end)
+
+    check("the camera converts between world and screen", function()
+        local camera = need("workspace").CurrentCamera
+        expectInstance(camera, "CurrentCamera")
+        local depth = math.random(5, 50)
+        local point = (camera.CFrame * need("CFrame").new(0, 0, -depth)).Position
+        local place, visible = camera:WorldToViewportPoint(point)
+        local view = camera.ViewportSize
+        expect(visible == true, "a point in front of the camera is not visible")
+        expectNear(place.X, view.X / 2, 2, "screen X of the center")
+        expectNear(place.Y, view.Y / 2, 2, "screen Y of the center")
+        expectNear(place.Z, depth, 0.1, "depth")
+        local ray = camera:ViewportPointToRay(view.X / 2, view.Y / 2)
+        expectNear(ray.Direction.Unit:Dot(camera.CFrame.LookVector), 1, 1e-2, "direction of the center ray")
+        local _, behind = camera:WorldToViewportPoint((camera.CFrame * need("CFrame").new(0, 0, depth)).Position)
+        expectEq(behind, false, "a point behind the camera")
+    CHECK_LOG.done(0) end)
+
+    check("Workspace has one Terrain and a running clock", function()
+        local world = need("workspace")
+        expect(world.Terrain == world:FindFirstChildOfClass("Terrain"), "workspace.Terrain")
+        expect(world.Terrain:IsA("BasePart"), "Terrain is not a BasePart")
+        expect(not pcall(function() world.Terrain = nil end), "workspace.Terrain can be written")
+        expectType(world.Gravity, "number", "Gravity")
+        local before, server = world.DistributedGameTime, world:GetServerTimeNow()
+        taskLib.wait(0.05)
+        expect(world.DistributedGameTime > before, "DistributedGameTime did not advance")
+        expect(world:GetServerTimeNow() > server and server > 1.6e9, "GetServerTimeNow is not a running Unix time")
+    CHECK_LOG.done(0) end)
+
+    check("physics moves loose parts and leaves anchored ones", function()
+        local InstanceLib, V3 = need("Instance"), need("Vector3")
+        local start = need("workspace").CurrentCamera.CFrame.Position + V3.new(0, 40, 0)
+        local parts = {}
+        for index = 1, 2 do
+            local part = trackInstance(InstanceLib.new("Part"))
+            part.Anchored = index == 1
+            part.CanCollide = false
+            part.Transparency = 1
+            part.Position = start + V3.new(index * 10, 0, 0)
+            part.Parent = need("workspace")
+            parts[index] = part
+        end
+        local held, height = parts[1].Position, parts[2].Position.Y
+        local fell = waitFor(function() return parts[2].Position.Y < height - 1 end, 2)
+        expect(fell, "a loose part did not fall")
+        expectEq(parts[1].Position, held, "position of the anchored part")
+    CHECK_LOG.done(0) end)
+
+    check("Debris removes an item after its lifetime", function()
+        local debris = getService("Debris")
+        local folder = trackInstance(need("Instance").new("Folder"))
+        folder.Parent = need("workspace")
+        debris:AddItem(folder, 0.15)
+        expect(folder.Parent == need("workspace"), "the item was removed at once")
+        waitFor(function() return folder.Parent == nil end, 2)
+        expect(folder.Parent == nil, "the item was not removed")
+        expect(not pcall(function() folder.Parent = need("workspace") end), "the item was removed but not destroyed")
+    CHECK_LOG.done(0) end)
+
+    check("CollectionService signals follow tagged instances", function()
+        local collection, world = getService("CollectionService"), need("workspace")
+        local tag, added, removed = uniqueName("IsotopeTag"), nil, nil
+        trackConnection(collection:GetInstanceAddedSignal(tag):Connect(function(item) added = item end))
+        trackConnection(collection:GetInstanceRemovedSignal(tag):Connect(function(item) removed = item end))
+        local folder = trackInstance(need("Instance").new("Folder"))
+        folder:AddTag(tag)
+        expectEq(#collection:GetTagged(tag), 0, "GetTagged before the instance is in the game")
+        folder.Parent = world
+        waitFor(function() return added ~= nil end, 1)
+        expect(added == folder, "the added signal")
+        expect(collection:GetTagged(tag)[1] == folder, "GetTagged")
+        expect(#collection:GetTags(folder) == 1 and collection:GetTags(folder)[1] == tag, "GetTags")
+        folder:RemoveTag(tag)
+        waitFor(function() return removed ~= nil end, 1)
+        expect(removed == folder, "the removed signal")
+    CHECK_LOG.done(0) end)
+
+    check("PhysicsService knows its collision groups", function()
+        local physics = getService("PhysicsService")
+        expectEq(physics:IsCollisionGroupRegistered("Default"), true, "the group Default")
+        expectEq(physics:IsCollisionGroupRegistered(uniqueName("NoGroup")), false, "an unknown group")
+        expectEq(physics:GetMaxCollisionGroups(), 32, "GetMaxCollisionGroups")
+        expectType(physics:CollisionGroupsAreCollidable("Default", "Default"), "boolean", "CollisionGroupsAreCollidable")
+    CHECK_LOG.done(0) end)
+
+    check("VRService agrees with UserInputService", function()
+        local vr, EnumLib = getService("VRService"), need("Enum")
+        expectEq(vr.VREnabled, getService("UserInputService").VREnabled, "VREnabled")
+        for _, name in ipairs({ "Head", "LeftHand", "RightHand" }) do
+            expectTypeof(vr:GetUserCFrame(EnumLib.UserCFrame[name]), "CFrame", "GetUserCFrame " .. name)
+            expectType(vr:GetUserCFrameEnabled(EnumLib.UserCFrame[name]), "boolean", "GetUserCFrameEnabled " .. name)
+        end
+    CHECK_LOG.done(0) end)
+
+    check("localization tables store and fill in text", function()
+        local service = getService("LocalizationService")
+        expect(match(service.RobloxLocaleId, "^%a%a") ~= nil, "RobloxLocaleId is not a language")
+        local tbl = trackInstance(need("Instance").new("LocalizationTable"))
+        local key, name = uniqueName("key"), uniqueName("name")
+        tbl.SourceLocaleId = "en-us"
+        tbl:SetEntries({ { Key = key, Context = "", Example = "", Source = "Hello {name}", Values = { ["en-us"] = "Hello {name}" } } })
+        local entries = tbl:GetEntries()
+        expect(#entries == 1 and entries[1].Key == key and entries[1].Source == "Hello {name}", "entries")
+        expectEq(tbl:GetTranslator("en-us"):FormatByKey(key, { name = name }), "Hello " .. name, "text with a name filled in")
+    CHECK_LOG.done(0) end)
+
+    check("HttpService escapes text and rejects broken JSON", function()
+        local http = getService("HttpService")
+        local decoded = http:JSONDecode('{"a":"\\u0041\\n","b":[1,2.5,true],"c":{}}')
+        expectEq(decoded.a, "A\n", "escaped text")
+        expect(#decoded.b == 3 and decoded.b[2] == 2.5 and decoded.b[3] == true, "list")
+        expectEq(http:JSONEncode({ 'say "hi"' }), '["say \\"hi\\""]', "encoded quotes")
+        for _, bad in ipairs({ "{", "[1,", "nope", "" }) do
+            expect(not pcall(http.JSONDecode, http, bad), "broken JSON was accepted: " .. bad)
+        end
+        expectEq(http:UrlEncode("a b&c=d"), "a%20b%26c%3Dd", "UrlEncode")
+    CHECK_LOG.done(0) end)
+
+    check("EncodingService encodes and compresses buffers", function()
+        local encoding = getService("EncodingService")
+        local encoded = encoding:Base64Encode(buffer.fromstring("Isotope"))
+        expectEq(buffer.tostring(encoded), "SXNvdG9wZQ==", "Base64Encode")
+        expectEq(buffer.tostring(encoding:Base64Decode(encoded)), "Isotope", "Base64Decode")
+        local text = rep(uniqueName("repeat"), 40)
+        local method = need("Enum").CompressionAlgorithm.Zstd
+        local packed = encoding:CompressBuffer(buffer.fromstring(text), method, 5)
+        expect(buffer.len(packed) < #text, "repeated text did not get smaller")
+        expectEq(buffer.tostring(encoding:DecompressBuffer(packed, method)), text, "text after decompressing")
+    CHECK_LOG.done(0) end)
+
+    check("TweenService:SmoothDamp moves a value to its target", function()
+        local tweens = getService("TweenService")
+        local value, speed = tweens:SmoothDamp(0, 10, 0, 0.5, nil, 0.1)
+        expect(value > 0 and value < 10 and speed > 0, "first step")
+        for _ = 1, 200 do value, speed = tweens:SmoothDamp(value, 10, speed, 0.2, nil, 0.05) end
+        expectNear(value, 10, 0.01, "value after many steps")
+        local _, limited = tweens:SmoothDamp(0, 1000, 0, 0.5, 1, 0.1)
+        expect(limited <= 1.001, "the speed limit was ignored")
+    CHECK_LOG.done(0) end)
+
+    check("tweens change their state and finish on the goal", function()
+        local tweens, Info, state = getService("TweenService"), need("TweenInfo"), need("Enum").PlaybackState
+        local part = trackInstance(need("Instance").new("Part"))
+        part.Anchored = true
+        part.Position = need("Vector3").new(0, 4000, 0)
+        part.Parent = need("workspace")
+        local long = tweens:Create(part, Info.new(20), { Reflectance = 1 })
+        expectEq(long.PlaybackState, state.Begin, "state before playing")
+        long:Play()
+        expectEq(long.PlaybackState, state.Playing, "state while playing")
+        long:Pause()
+        expectEq(long.PlaybackState, state.Paused, "state after Pause")
+        long:Cancel()
+        expectEq(long.PlaybackState, state.Cancelled, "state after Cancel")
+        local result
+        local short = tweens:Create(part, Info.new(0.05), { Transparency = 0.75 })
+        trackConnection(short.Completed:Connect(function(final) result = final end))
+        short:Play()
+        waitFor(function() return result ~= nil end, 2)
+        expectEq(result, state.Completed, "state passed to Completed")
+        expectNear(part.Transparency, 0.75, 1e-4, "value at the end")
+        expect(not pcall(function() return tweens:Create(part, Info.new(1), { IsotopeFake = 1 }) end), "an unknown property was accepted")
+    CHECK_LOG.done(0) end)
+end
+
+Isotope.suites = {
     { name = "Environment", run = suiteRunners.suiteEnvironment },
     { name = "Language", run = suiteRunners.suiteLanguage },
     { name = "Debug Library", run = suiteRunners.suiteDebugLibrary },
@@ -18859,15 +20210,19 @@ Lumen.suites = {
     { name = "Extended Signals", run = suiteRunners.suiteExtendedSignals },
     { name = "Extended Instances & Files", run = suiteRunners.suiteExtendedInstancesFiles },
     { name = "Executor Security", run = suiteRunners.suiteExecutorSecurity },
+    { name = "Luau Details", run = suiteRunners.suiteLuauDetails },
+    { name = "Datatype Details", run = suiteRunners.suiteDatatypeDetails },
+    { name = "Instance Details", run = suiteRunners.suiteInstanceDetails },
+    { name = "Roblox Services", run = suiteRunners.suiteRobloxServices },
     { name = "Benchmarks", run = suiteRunners.suiteBenchmarks },
 }
 
 ConfigMgr.suites = {}
-for index, suite in ipairs(Lumen.suites) do
+for index, suite in ipairs(Isotope.suites) do
     ConfigMgr.suites[index] = { name = suite.name, run = suite.run }
 end
 
--- Lumen only runs in its own game, where Roblox's server can witness a run (witness-game/).
+-- Isotope only runs in its own game, where Roblox's server can witness a run (witness-game/).
 RobloxCheck.GAME_ID = 101711677995395
 RobloxCheck.GAME_NAME = "a simple baseplate."
 
@@ -18881,7 +20236,7 @@ function RobloxCheck.showJoinWindow()
     local gethui = resolveApi("gethui")
     if type(gethui) == "function" then pcall(function() parent = gethui() end) end
     parent = parent or player:WaitForChild("PlayerGui", 5)
-    local old = parent:FindFirstChild("LumenJoinGame")
+    local old = parent:FindFirstChild("IsotopeJoinGame")
     if old then old:Destroy() end
 
     local function add(class, holder, props)
@@ -18890,7 +20245,7 @@ function RobloxCheck.showJoinWindow()
         item.Parent = holder
         return item
     end
-    local screen = add("ScreenGui", nil, { Name = "LumenJoinGame", ResetOnSpawn = false, DisplayOrder = 1000 })
+    local screen = add("ScreenGui", nil, { Name = "IsotopeJoinGame", ResetOnSpawn = false, DisplayOrder = 1000 })
     local window = add("Frame", screen, {
         AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(360, 190),
         BackgroundColor3 = Color3.fromRGB(24, 26, 32), BorderSizePixel = 0,
@@ -18904,7 +20259,7 @@ function RobloxCheck.showJoinWindow()
         })
     end
     label("Wrong game", 14, 26, 20, Enum.Font.GothamBold)
-    local note = label("Lumen only runs in \"" .. RobloxCheck.GAME_NAME .. "\". Join it, then run Lumen again.",
+    local note = label("Isotope only runs in \"" .. RobloxCheck.GAME_NAME .. "\". Join it, then run Isotope again.",
         44, 76, 14, Enum.Font.Gotham)
     local function button(text, x, width, color, action)
         local item = add("TextButton", window, {
@@ -18945,8 +20300,8 @@ function RobloxCheck.requireGameOrExplain()
     if placeId == RobloxCheck.GAME_ID then return end
     pcall(RobloxCheck.showJoinWindow)
     error(concat({
-        "Lumen: you're not in the right game, so nothing was tested.",
-        "  Join this game and run Lumen again:",
+        "Isotope: you're not in the right game, so nothing was tested.",
+        "  Join this game and run Isotope again:",
         "  Name: " .. RobloxCheck.GAME_NAME,
         "  Game ID: " .. fmt("%d", RobloxCheck.GAME_ID),
         "  Link: https://www.roblox.com/games/" .. fmt("%d", RobloxCheck.GAME_ID),
@@ -18957,18 +20312,18 @@ end
 
 local RUN_ACTIVE = nil
 
-function Lumen.run(options)
+function Isotope.run(options)
     local currentThread = coroutine.running()
     if RUN_ACTIVE
         and coroutine.status(RUN_ACTIVE) ~= "dead" then
-        error("Lumen: a run is already in progress; wait for it to finish before starting another", 0)
+        error("Isotope: a run is already in progress; wait for it to finish before starting another", 0)
     end
 
     if type(options) == "table" and options.printConfigOnly then
-        return Lumen.showConfig()
+        return Isotope.showConfig()
     end
     if config.printConfigOnly and not (type(options) == "table" and options.printConfigOnly == false) then
-        return Lumen.showConfig()
+        return Isotope.showConfig()
     end
     RobloxCheck.requireGameOrExplain()
 
@@ -18987,7 +20342,7 @@ function Lumen.run(options)
         end
         ConfigMgr.applyConfigTable(runConfig, options)
         config = runConfig
-        Lumen.config = config
+        Isotope.config = config
     end
 
     ConfigMgr.applyStandard(config)
@@ -19003,7 +20358,7 @@ function Lumen.run(options)
         results.environment = Reporting.readEnvironment()
         Reporting.printHeader()
 
-        appendCrashLog("Lumen " .. tostring(Lumen.version) .. " run started")
+        appendCrashLog("Isotope " .. tostring(Isotope.version) .. " run started")
         appendCrashLog("executor=" .. tostring(results.environment and results.environment.executor))
         appendCrashLog("script.game=" .. tostring(SCRIPT_GLOBALS and SCRIPT_GLOBALS.game ~= nil)
             .. " script.writefile=" .. tostring(SCRIPT_GLOBALS and SCRIPT_GLOBALS.writefile ~= nil))
@@ -19060,7 +20415,7 @@ function Lumen.run(options)
             appendCrashLog("RUN COMPLETE")
         else
             appendCrashLog("finish() failed: " .. tostring(finishErr))
-            pcall(warnFn, "Lumen: report generation failed: " .. tostring(finishErr))
+            pcall(warnFn, "Isotope: report generation failed: " .. tostring(finishErr))
         end
     end, function(err)
         local lib = getDebugLib()
@@ -19072,10 +20427,10 @@ function Lumen.run(options)
     end)
     if not captureStopped then pcall(CrashLog.stopRobloxErrorCapture) end
     config = persistentConfig
-    Lumen.config = config
+    Isotope.config = config
     RUN_ACTIVE = nil
     if not okRun then
-        appendCrashLog("Lumen.run failed: " .. tostring(runErr))
+        appendCrashLog("Isotope.run failed: " .. tostring(runErr))
         pcall(CrashLog.flush)
         error(runErr, 0)
     end
@@ -19083,15 +20438,15 @@ function Lumen.run(options)
     return finished
 end
 
-function Lumen.getResults()
-    return Lumen.results
+function Isotope.getResults()
+    return Isotope.results
 end
 
-function Lumen.getReport()
-    return Lumen.lastReport
+function Isotope.getReport()
+    return Isotope.lastReport
 end
 
-function Lumen.getConfig()
+function Isotope.getConfig()
     local copy = {}
     for key, value in pairs(config) do
         if type(value) == "table" then
@@ -19104,11 +20459,11 @@ function Lumen.getConfig()
     return copy
 end
 
-function Lumen.showConfig()
-    local cfg = Lumen.getConfig()
+function Isotope.showConfig()
+    local cfg = Isotope.getConfig()
     local out = printFn
     if type(out) ~= "function" then out = print end
-    local lines = { "Lumen Configuration:" }
+    local lines = { "Isotope Configuration:" }
     local keys = {}
     for k in pairs(cfg) do keys[#keys + 1] = k end
     table.sort(keys)
@@ -19131,21 +20486,21 @@ function Lumen.showConfig()
     return cfg
 end
 
-function Lumen.setConfig(key, value)
+function Isotope.setConfig(key, value)
     if type(key) == "table" then
         ConfigMgr.applyConfigTable(config, key)
-        Lumen.config = config
+        Isotope.config = config
         return
     end
     local overrides = {}
     overrides[key] = value
     ConfigMgr.applyConfigTable(config, overrides)
-    Lumen.config = config
+    Isotope.config = config
 end
 
 do
     local executorEnv = getExecutorEnv()
-    pcall(function() executorEnv.Lumen = Lumen end)
+    pcall(function() executorEnv.Isotope = Isotope end)
 end
 
-return Lumen
+return Isotope
