@@ -6,7 +6,7 @@
 
 Executor and environment logger ENV benchmark
 
-**File:** `Isotope_v1_12_6-Source.lua`
+**File:** `main.lua`
 
 **Website:** https://isotope-unc.newtoncero.workers.dev/
 
