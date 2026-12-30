@@ -1,6 +1,7 @@
 # isotope v1.12.6
 
 > **Note:** if you are currently experiencing any bugs on your executor or environment logger with isotopeUNC, issue a report in this repository
+> 
 > p.s. Lumen was rebranded to **isotope** to not confuse anyone as an executor and hub with that name already exist
 
 Executor and environment logger ENV benchmark
