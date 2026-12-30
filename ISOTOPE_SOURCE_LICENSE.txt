@@ -1,0 +1,32 @@
+Isotope Source License 1.0
+
+Copyright (C) 2026 bolovard and the Isotope project. All rights reserved.
+
+This license covers the Isotope script, its check files, the score API, the
+website and the documentation ("Isotope").
+
+You may:
+
+1. Download and run Isotope, for free, to test an executor or environment
+   logger, including one that you make or sell.
+2. Read the source to understand how a check works or why it failed.
+3. Share your results, links to Isotope, and short pieces of a check when you
+   explain a result or report a problem.
+4. Change your own private copy to find or report a problem.
+
+Without written permission from bolovard, you may not:
+
+1. Publish, share or sell copies of Isotope, changed or unchanged.
+2. Use its checks, benchmarks or other code in another project.
+3. Remove or change this notice, or present Isotope as your own work.
+4. Present results from a changed copy as Isotope results.
+
+If you send in a fix or a check, you allow the Isotope project to use, change
+and share it as part of Isotope.
+
+Fonts and other parts made by someone else keep their own licenses. Copies that
+were already released under GPL-3.0 stay under GPL-3.0 for the people who
+received them.
+
+Isotope comes as it is, without any warranty. As far as the law allows, its
+authors are not liable for any damage from using it.
