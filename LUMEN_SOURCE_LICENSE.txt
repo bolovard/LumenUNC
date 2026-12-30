@@ -1,8 +1,8 @@
-Lumen v1.12.2 source license
+isotope v1.12.2 source license
 
-This notice applies only to Lumen_v1_12_2-Source.lua.
+This notice applies only to isotope_v1_12_2-Source.lua.
 
-Copyright (C) 2026 Lumen project.
+Copyright (C) 2026 isotope project.
 
 The source file is licensed under the GNU General Public License, version 3
 only (GPL-3.0-only). The complete license terms are available at:
