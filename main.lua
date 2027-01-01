@@ -86,6 +86,8 @@ function RobloxCheck.requireRobloxOrExplain(opts)
     error(msg, 0)
 end
 
+RobloxCheck.LOGGER_NAMES = { "envlog", "env log", "env_log", "envdump", "logger", "simulator", "emulator", "lumina" }
+
 local BOOT_READERS = {
     game = function() return game end,
     workspace = function() return workspace end,
@@ -639,6 +641,12 @@ CHECK_LOG.done = function(a, b)
     CHECK_LOG.receipt = fmt("%d", (a * CHECK_LOG.KEYS[1] + (b or 0)) % 2147483647)
 end
 
+CHECK_LOG.light = false
+
+CHECK_LOG.pause = function(passed)
+    taskLib.wait(CHECK_LOG.light and passed > 0.5 and 0.1 or 0.01)
+end
+
 CHECK_LOG.LIMIT = 200
 
 CHECK_LOG.unstored = 0
@@ -822,8 +830,9 @@ local function waitFor(condition, timeout)
     while true do
         local ok, result = pcall(condition)
         if ok and result then return true end
-        if wallNow() - started >= timeout then return false end
-        taskLib.wait(0.01)
+        local passed = wallNow() - started
+        if passed >= timeout then return false end
+        CHECK_LOG.pause(passed)
     end
 end
 
@@ -1166,9 +1175,11 @@ local function runCheck(fn)
         return false, outcome.error or err, nil, outcome.trace
     end
 
-    local deadline = wallNow() + 30
-    while coroutine.status(co) ~= "dead" and wallNow() < deadline do
-        taskLib.wait(0.01)
+    local started = wallNow()
+    while coroutine.status(co) ~= "dead" do
+        local passed = wallNow() - started
+        if passed >= 30 then break end
+        CHECK_LOG.pause(passed)
     end
     if outcome.done then
         if outcome.ok then return true, outcome.first, outcome.second end
@@ -1191,6 +1202,7 @@ local function resetRun()
         suiteTimes = {},
         environment = {},
         tests = {},
+        skippedChecks = {},
         benchmarks = {},
         robloxErrorLogs = {},
         robloxErrorCapture = {
@@ -2061,6 +2073,39 @@ TEST_IDS.get = function(name)
     return "ISOTOPE-X-" .. hashString(lower(tostring(name))) .. "-" .. sub(slug, 1, 48), "derived"
 end
 
+TEST_IDS.loggerSkips = {
+    ["MarketplaceService describes products"] = true,
+}
+
+CHECK_LOG.show = function(entry)
+    if not config.printIndividualResults then return end
+    local line
+    if config.printDiagnostics then
+        line = "  " .. (STATUS_TAG[entry.status] or "[????]") .. " [" .. tostring(entry.id) .. "] " .. entry.name
+    else
+        line = "[Isotope]   check: " .. entry.name .. " " .. (STATUS_TAG[entry.status] or "[????]")
+    end
+    if config.printTimings then line = line .. fmt(" (%.2f ms)", entry.duration * 1000) end
+    printFn(line)
+    if (config.printDetails or config.printDiagnostics) and entry.message then
+        printFn("        " .. tostring(entry.message))
+    end
+    if (config.printDetails or config.printDiagnostics) and entry.detail then
+        printFn("        " .. tostring(entry.detail))
+    end
+    if config.printSubtests then
+        for _, ev in ipairs(entry.evidence) do
+            if ev.type == "assertion" then
+                printFn(fmt("        [subtest] %s: %s (expected=%s, got=%s)",
+                    ev.passed and "PASS" or "FAIL",
+                    tostring(ev.label),
+                    ev.expected and tostring(ev.expected.preview) or "?",
+                    ev.observed and tostring(ev.observed.preview) or "?"))
+            end
+        end
+    end
+end
+
 local PAUSE = { checks = 0, at = 0 }
 
 local function check(name, fn, options)
@@ -2178,7 +2223,7 @@ local function check(name, fn, options)
         assertionCount = assertionCount,
         caseEvidenceCount = caseCount,
         cleanupActionCount = #cleanupActions,
-        evidence = checkRecords,
+        evidence = (status ~= "pass" or not CHECK_LOG.light) and checkRecords or nil,
         duration = elapsed,
         receipt = status == "pass" and receipt or nil,
     }
@@ -2188,33 +2233,8 @@ local function check(name, fn, options)
     categoryStats[currentCategory][status] = categoryStats[currentCategory][status] + 1
     totalTests = totalTests + 1
 
-    if config.printIndividualResults then
-        local line
-        if config.printDiagnostics then
-            line = "  " .. (STATUS_TAG[status] or "[????]") .. " [" .. tostring(testId) .. "] " .. name
-        else
-            line = "[Isotope]   check: " .. name .. " " .. (STATUS_TAG[status] or "[????]")
-        end
-        if config.printTimings then line = line .. fmt(" (%.2f ms)", elapsed * 1000) end
-        printFn(line)
-        if (config.printDetails or config.printDiagnostics) and message then
-            printFn("        " .. tostring(message))
-        end
-        if (config.printDetails or config.printDiagnostics) and detail then
-            printFn("        " .. tostring(detail))
-        end
-        if config.printSubtests then
-            for _, ev in ipairs(checkRecords) do
-                if ev.type == "assertion" then
-                    printFn(fmt("        [subtest] %s: %s (expected=%s, got=%s)",
-                        ev.passed and "PASS" or "FAIL",
-                        tostring(ev.label),
-                        ev.expected and tostring(ev.expected.preview) or "?",
-                        ev.observed and tostring(ev.observed.preview) or "?"))
-                end
-            end
-        end
-    end
+    -- Reporting.skipForLogger shows the others, when the label is known.
+    if status == "pass" or not TEST_IDS.loggerSkips[name] then CHECK_LOG.show(entry) end
 
     if config.delayBetweenTests and config.delayBetweenTests > 0 then
         PAUSE.checks = PAUSE.checks + 1
@@ -2643,9 +2663,9 @@ Reporting.ENGINE_COST_LIMITS = {
 
 Reporting.BUILTIN_COSTS = { "string.format", "math.sqrt/sin/cos", "table.insert/remove" }
 
-function Reporting.engineSpeed()
+function Reporting.engineSpeed(benchmarks)
     local cost = {}
-    for _, bench in ipairs(results.benchmarks) do
+    for _, bench in ipairs(benchmarks or results.benchmarks) do
         if type(bench.nsPerOp) == "number" and bench.nsPerOp > 0 then cost[bench.name] = bench.nsPerOp end
     end
     local product, builtins = 1, 0
@@ -2687,6 +2707,7 @@ function Reporting.labelEnvironment()
     for _, word in ipairs({ "envlog", "logger", "envdump" }) do
         if find(name, word, 1, true) then return "env logger" end
     end
+    if RobloxCheck.seen and RobloxCheck.seen.notClient then return "env logger" end
     local speed = Reporting.engineSpeed()
     if not speed then return "unknown" end
     if speed.slow * 2 > speed.measured then return "env logger" end
@@ -2695,6 +2716,37 @@ function Reporting.labelEnvironment()
     local okStudio, isStudio = pcall(function() return gameObj:GetService("RunService"):IsStudio() end)
     if okStudio and isStudio == true then return "unknown" end
     return "executor"
+end
+
+function Reporting.settleOutside()
+    local outside = RobloxCheck.outside
+    if not outside then return end
+    if outside.sure or results.environmentLabel ~= "executor" then
+        results.environmentLabel = "env logger"
+        return
+    end
+    results.notSent = fmt("this run was outside the game and measures like an executor (%s). In an executor, join \"%s\" "
+        .. "(https://www.roblox.com/games/%d) and run Isotope there. In an env logger, set game.PlaceId to %d",
+        RobloxCheck.measured(), RobloxCheck.GAME_NAME, RobloxCheck.GAME_ID, RobloxCheck.GAME_ID)
+end
+
+function Reporting.skipForLogger()
+    for _, test in ipairs(results.tests) do
+        if TEST_IDS.loggerSkips[test.name] then
+            local status = test.status
+            if results.environmentLabel == "env logger" then
+                for _, tally in ipairs({ counts, tierCounts[test.tier], categoryStats[test.category] }) do
+                    tally[status] = tally[status] - 1
+                    tally.skip = tally.skip + 1
+                end
+                test.message = "env loggers do not have to support this (result: " .. status
+                    .. (test.message and ", " .. tostring(test.message) or "") .. ")"
+                test.status, test.traceback, test.receipt = "skip", nil, nil
+                insert(results.skippedChecks, test.name)
+            end
+            if status ~= "pass" then CHECK_LOG.show(test) end
+        end
+    end
 end
 
 function Reporting.printHeader()
@@ -2757,7 +2809,7 @@ function Reporting.printHeader()
 end
 
 function Reporting.scoreFor(tally)
-    local expected = tally.pass + tally.fail + tally.missing + tally.skip
+    local expected = tally.pass + tally.fail + tally.missing
     local implemented = tally.pass + tally.fail
     local strict = expected > 0 and (tally.pass / expected * 100) or 0
     local coverage = expected > 0 and (implemented / expected * 100) or 0
@@ -3287,7 +3339,7 @@ function Reporting.capPerfectScore(overall, inventory)
         and inventory.integrity and inventory.integrity.valid == true
         and definitions.valid == true
     local allChecksPass = results.scoredCounts
-        and results.scoredCounts.skip == 0
+        and results.scoredCounts.skip == #results.skippedChecks
         and results.scoredCounts.pass == overall.total
     local completeScope = Reporting.ranEverything()
     overall.fullAuditEligible = completeScope and allApisPass and allChecksPass
@@ -3463,16 +3515,19 @@ function Reporting.buildJsonReport()
         build = Isotope.build,
         testIdRegistryVersion = TEST_IDS.version,
         evidenceSummary = evidenceSummary,
+        light = CHECK_LOG.light,
         testIdIntegrity = results.testIdIntegrity,
         definitionAudit = Isotope.validateDefinitions(),
         startedAt = results.startedAt,
         finishedAt = results.finishedAt,
         environment = results.environment,
         environmentLabel = results.environmentLabel,
+        environmentMeasured = RobloxCheck.measured(),
         spoof = results.spoof,
         counts = results.counts,
         scoredCounts = results.scoredCounts,
         scores = results.scores,
+        skippedChecks = results.skippedChecks,
         robloxErrorCapture = results.robloxErrorCapture,
         robloxErrorLogs = results.robloxErrorLogs,
         scoreSubmission = results.scoreSubmission,
@@ -3547,6 +3602,7 @@ function Reporting.printFullSummary(scored, overall)
     printFn(fmt(" %-13s: %d", "Passed", scored.pass))
     printFn(fmt(" %-13s: %d", "Failed", scored.fail))
     printFn(fmt(" %-13s: %d", "Missing", scored.missing))
+    printFn(fmt(" %-13s: %d", "Skipped", scored.skip))
     printFn(fmt(" %-13s: %d", "Scored total", overall.total))
     printFn(fmt(" %-13s: %d", "Executed", executedTotal))
     printFn(fmt(" SCORE: %d/100 (%d/%d checks passed)",
@@ -3860,6 +3916,35 @@ function ScoreApi.takeTicket()
         ScoreApi.signature = RUN_SIGN(ScoreApi.ticket)
         ScoreApi.startedAt = wallNow()
     end
+end
+
+function ScoreApi.clockLooks()
+    local from, sent, got
+    local function ask()
+        local url, body = fmt("%s/time?%d", SCORE_API_URL, math.random(1e6, 1e9)), nil
+        local before = cpuNow()
+        local requestFn = resolveApi("request")
+        if type(requestFn) == "function" then
+            local ok, response = ScoreApi.sendWithTimeout(requestFn, { Url = url, Method = "GET" })
+            body = ok and type(response) == "table" and safeGet(response, "Body", nil) or nil
+        end
+        local now = tonumber(match(tostring(body), "^(%d+)$"))
+        return now and now / 1000, before, cpuNow()
+    end
+    return { "server", function()
+        if RUN_SIGN then pcall(function() from, sent, got = ask() end) end
+    end }, { "server", function()
+        if not RUN_SIGN then return nil end -- this copy did not come from the server
+        if not from then return nil, "no answer" end
+        for _ = 1, 30 do
+            if cpuNow() - got >= 1.2 then break end
+            taskLib.wait(0.1)
+        end
+        local now, before, after = ask()
+        if not now then return nil, "no answer" end
+        local passed, least, most = now - from, before - got, after - sent
+        return passed >= least * 0.5 and passed <= most * 2 + 5, fmt("%.1f of %.1fs", passed, least), true
+    end }
 end
 
 function ScoreApi.drawsFor(id)
@@ -4334,6 +4419,7 @@ function ScoreApi.submitScore()
     if not RUN_SIGN then
         return { ok = false, error = "this copy is not signed. Load Isotope with the website's loader to post to the leaderboard" }
     end
+    if results.notSent then return { ok = false, error = results.notSent } end
     if not ScoreApi.hasScoredChecks() then
         return { ok = false, error = "no checks ran, so there is nothing to score" }
     end
@@ -4362,6 +4448,7 @@ end
 
 function ScoreApi.createUnlistedShare()
     if not config.shareResult then return nil end
+    if results.notSent then return { ok = false, error = results.notSent } end
     if not ScoreApi.hasScoredChecks() then
         return { ok = false, error = "no checks ran, so there is nothing to share" }
     end
@@ -4421,8 +4508,8 @@ function Reporting.printSummary()
         printFn("----------------------------------------")
         printFn(fmt("[Isotope] Score: %d/100 (%d/%d checks passed)",
             overall.scoreOutOf100, scored.pass, overall.total))
-        printFn(fmt("[Isotope] Passed: %d | Failed: %d | Missing: %d",
-            scored.pass, scored.fail, scored.missing))
+        printFn(fmt("[Isotope] Passed: %d | Failed: %d | Missing: %d%s",
+            scored.pass, scored.fail, scored.missing, scored.skip > 0 and fmt(" | Skipped: %d", scored.skip) or ""))
         if results.apiInventory then
             local ai = results.apiInventory.counts
             printFn(fmt("[Isotope] APIs working: %d/%d",
@@ -4430,6 +4517,9 @@ function Reporting.printSummary()
         end
         printFn(fmt("[Isotope] All APIs confirmed: %s",
             overall.fullAuditEligible and "yes" or "no"))
+    end
+    if #results.skippedChecks > 0 then
+        printFn("[Isotope] Skipped for env loggers, not counted: " .. concat(results.skippedChecks, ", "))
     end
     printFn("----------------------------------------")
 end
@@ -4487,6 +4577,7 @@ function Reporting.buildReportText()
     add(rep("=", 62))
     add(fmt("Executor     : %s %s", env.executor, env.executorVersion))
     add(fmt("Environment  : %s", results.environmentLabel))
+    add(fmt("Measured     : %s", RobloxCheck.measured()))
     for _, line in ipairs(SpoofScan.lines(results.spoof, "", 20)) do add(line) end
     add(fmt("PlaceId      : %s", tostring(env.placeId)))
     add(fmt("JobId        : %s", tostring(env.jobId)))
@@ -4568,6 +4659,7 @@ function Reporting.buildReportText()
     add(fmt("Run passed   : %d", counts.pass))
     add(fmt("Run failed   : %d", counts.fail))
     add(fmt("Run missing  : %d", counts.missing))
+    add(fmt("Run skipped  : %d", counts.skip))
     add("")
     for _, test in ipairs(results.tests) do
         add(fmt("[%s] %s %s / %s (assertions=%d, cases=%d)%s", upper(test.status),
@@ -5088,7 +5180,7 @@ SpoofScan.VALUE_USES = {
     { "UDim2 values", "UDim2", function(value) return value + value end },
 }
 
-SpoofScan.LOGGER_NAMES = { "envlog", "env log", "env_log", "envdump", "logger", "simulator", "emulator", "lumina" }
+SpoofScan.LOGGER_NAMES = RobloxCheck.LOGGER_NAMES
 
 SpoofScan.LOGGER_TRAITS = { ["logger name"] = true, ["Instance metatable"] = true, ["DateTime"] = true }
 
@@ -5186,6 +5278,11 @@ function SpoofScan.newCallProbe()
     if type(coroutine) ~= "table" or type(coroutine.create) ~= "function" then return nil end
     local create, resume, yield = coroutine.create, coroutine.resume, coroutine.yield
     local token, frames, helpers = {}, nil, {}
+    -- A thread at the limit holds megabytes, and an env logger may keep every thread it sees.
+    local close = CHECK_LOG.light and coroutine.close or nil
+    local function release(thread)
+        if thread and type(close) == "function" then pcall(close, thread) end
+    end
     local debugLib = getDebugLib()
     local info = debugLib and type(debugLib.info) == "function" and debugLib.info or nil
 
@@ -5223,6 +5320,7 @@ function SpoofScan.newCallProbe()
         if worker == nil then worker = create(work) end
         local alive, mark, ok, err = resume(worker, depth, fn, arg, locate)
         if not alive or not rawequal(mark, token) then
+            release(worker)
             worker = nil
             return not (alive == false and isOverflow(mark))
         end
@@ -5231,8 +5329,17 @@ function SpoofScan.newCallProbe()
 
     local entered = false
     local function empty() entered = true end
-    local function measure(try)
+    local function measure(try, near)
         local low, high = 0, 40000
+        if CHECK_LOG.light and near and near >= 500 then -- the two limits lie close together
+            entered = false
+            try(near - 16, empty)
+            if entered then
+                entered = false
+                try(near + 16, empty)
+                if entered then low = near + 16 else low, high = near - 16, near + 15 end
+            else high = near - 17 end
+        end
         while low < high do
             local middle = floor((low + high + 1) / 2)
             entered = false
@@ -5242,7 +5349,9 @@ function SpoofScan.newCallProbe()
         return low
     end
     local function fitsBare(depth, fn, arg)
-        local alive, err = resume(create(function() return dive(depth, fn, arg) end))
+        local thread = create(function() return dive(depth, fn, arg) end)
+        local alive, err = resume(thread)
+        release(thread)
         return alive or not isOverflow(err), err
     end
     local function confirm(try, known)
@@ -5256,7 +5365,7 @@ function SpoofScan.newCallProbe()
     end
     local known = SpoofScan.callLimit or {}
     local low = confirm(fits, known.low) or measure(fits)
-    local lowBare = confirm(fitsBare, known.bare) or measure(fitsBare)
+    local lowBare = confirm(fitsBare, known.bare) or measure(fitsBare, low)
     SpoofScan.callLimit = { low = low, bare = lowBare }
     if low < 500 or low >= 39999 or lowBare < 500 or lowBare >= 39999 then return nil end
     if fits(low + 1, empty) then
@@ -5264,6 +5373,12 @@ function SpoofScan.newCallProbe()
     end
 
     local probe = { limit = low }
+    function probe.finish()
+        if close then
+            release(worker)
+            worker = nil
+        end
+    end
     function probe.ignore(fn) helpers[fn] = true end
     function probe.extra(fn, arg)
         for count = 0, 8 do
@@ -5587,7 +5702,25 @@ function SpoofScan.scanFunctions()
             end
         end
     end)
+    if probe then probe.finish() end
     return scan
+end
+
+function SpoofScan.imitates(record)
+    local runsLua = record.lua or record.where ~= nil or SpoofScan.PLAIN_CONSTRUCTORS[record.name]
+    return record.lua == true or (runsLua and not SpoofScan.GUARDED[record.name]) or false
+end
+
+function SpoofScan.hiddenLua()
+    local scan, imitated, builds = SpoofScan.scanFunctions(), 0, 0
+    for _, name in ipairs(scan.order) do
+        local record = scan.records[name]
+        if record.group == "engine" and SpoofScan.imitates(record) then
+            imitated = imitated + 1
+            if SpoofScan.PLAIN_CONSTRUCTORS[name] then builds = builds + 1 end
+        end
+    end
+    return imitated < 3 or builds == 0, fmt("%d of %d", imitated, scan.checked.engine)
 end
 
 function SpoofScan.readClocks()
@@ -5810,11 +5943,11 @@ function SpoofScan.run()
         for _, record in ipairs(groups.soft) do insert(own, record) end
         for _, record in ipairs(groups.metamethod) do insert(own, record) end
         for _, record in ipairs(groups.engine) do
-            local runsLua = record.lua or record.where ~= nil or SpoofScan.PLAIN_CONSTRUCTORS[record.name]
+            local imitates = SpoofScan.imitates(record)
             if record.lua then insert(replaced, record)
-            elseif runsLua and not SpoofScan.GUARDED[record.name] then insert(watched, record)
+            elseif imitates then insert(watched, record)
             else insert(own, record) end
-            if record.lua or (runsLua and not SpoofScan.GUARDED[record.name]) then insert(imitated, record) end
+            if imitates then insert(imitated, record) end
         end
         local builds = 0
         for _, record in ipairs(imitated) do
@@ -6221,6 +6354,8 @@ function SpoofScan.run()
             reason = fmt("%d of %d engine calls are far slower than any real client (worst: %s, %.0fx the limit)",
                 speed.slow, speed.measured, speed.worst, speed.worstFactor)
         elseif scan.emulated then reason = "its engine functions are Lua code"
+        elseif RobloxCheck.seen and RobloxCheck.seen.notClient then
+            reason = "no real Roblox client measures like this: " .. concat(RobloxCheck.seen.wrong, ", ", 1, min(3, #RobloxCheck.seen.wrong))
         else reason = "the engine benchmarks run like an env logger" end
         add(SpoofScan.LOGGER, "hint", "identifyexecutor",
             fmt("names \"%s\", but %s", spoofShort(results.environment.executor, 40), reason),
@@ -6343,17 +6478,17 @@ function SpoofScan.run()
     end)
 
     probe("engine behavior", function()
-        local wrong, unanswered = {}, {}
-        for _, entry in ipairs(SpoofScan.BEHAVIORS) do
+        local behaviors, wrong, unanswered = RobloxCheck.behaviors(), {}, {}
+        for _, entry in ipairs(behaviors) do
             local ok, right, detail = pcall(entry[2])
             if not ok then unanswered[#unanswered + 1] = { name = entry[1], error = tostring(right) }
             elseif not right then wrong[#wrong + 1] = entry[1] .. " (" .. tostring(detail) .. ")" end
         end
-        scan.behaviors = { asked = #SpoofScan.BEHAVIORS, wrong = wrong, unanswered = unanswered }
+        scan.behaviors = { asked = #behaviors, wrong = wrong, unanswered = unanswered }
         if #wrong > 0 then
             add(SpoofScan.LOGGER, (isLogger or #wrong == 1) and "hint" or #wrong >= 3 and "strong" or "supporting",
                 "engine behavior", fmt("%d of %d answers are not what the Roblox engine gives: %s", #wrong,
-                    #SpoofScan.BEHAVIORS, concat(wrong, "; ")), nil, nil, "imitated engine")
+                    #behaviors, concat(wrong, "; ")), nil, nil, "imitated engine")
         end
         if #unanswered >= 2 then
             incomplete("engine behavior", unanswered[1].name .. ": " .. unanswered[1].error)
@@ -6407,7 +6542,7 @@ function SpoofScan.run()
     return scan
 end
 
-do
+function RobloxCheck.behaviors()
     local function f32(value) return (string.unpack("<f", string.pack("<f", value))) end
     local function near(a, b, tolerance) return type(a) == "number" and abs(a - b) <= tolerance end
     local function withParts(count, use)
@@ -6426,7 +6561,7 @@ do
         return right, detail
     end
 
-    SpoofScan.BEHAVIORS = {
+    return {
         { "32-bit numbers", function()
             local value = math.random() + 0.1
             local want = f32(value)
@@ -6919,16 +7054,6 @@ function Reporting.finish()
     closeSection()
     results.finishedAt = wallNow()
 
-    results.counts = {
-        pass = counts.pass,
-        fail = counts.fail,
-        missing = counts.missing,
-        skip = counts.skip,
-        total = counts.pass + counts.fail + counts.missing + counts.skip,
-        scope = "all checks run, including repeats and experimental ones",
-    }
-
-    results.scoredCounts = Reporting.scoredCounts()
     local evidenceSummary = { assertions = 0, cases = 0, testsWithAssertions = 0,
         testsWithoutAssertions = 0, explicitDimensions = {} }
     for _, dimension in ipairs(Reporting.COVERAGE_KINDS) do
@@ -6953,13 +7078,6 @@ function Reporting.finish()
         valid = #duplicateIds == 0 }
     results.apiInventory = Reporting.buildApiList()
     results.auditScopeComplete = Reporting.ranEverything()
-    local overall = Reporting.scoreFor(results.scoredCounts)
-    Reporting.capPerfectScore(overall, results.apiInventory)
-    local scores = { overall = overall, tiers = {} }
-    for _, tier in ipairs({ "core", "extended", "experimental" }) do
-        scores.tiers[tier] = Reporting.scoreFor(tierCounts[tier])
-    end
-    results.scores = scores
     local okLabel, label = pcall(Reporting.labelEnvironment)
     results.environmentLabel = okLabel and label or "unknown"
     local okSpoof, spoof = pcall(SpoofScan.run)
@@ -6971,6 +7089,27 @@ function Reporting.finish()
             seal = fmt("%d", (CHECK_LOG.KEYS[2] + CHECK_LOG.KEYS[5]) % 2147483647) }
     end
 
+    -- The scan can change the label, so the scores come after it.
+    Reporting.settleOutside()
+    Reporting.skipForLogger()
+    results.counts = {
+        pass = counts.pass,
+        fail = counts.fail,
+        missing = counts.missing,
+        skip = counts.skip,
+        total = counts.pass + counts.fail + counts.missing + counts.skip,
+        scope = "all checks run, including repeats and experimental ones",
+    }
+
+    results.scoredCounts = Reporting.scoredCounts()
+    local overall = Reporting.scoreFor(results.scoredCounts)
+    Reporting.capPerfectScore(overall, results.apiInventory)
+    local scores = { overall = overall, tiers = {} }
+    for _, tier in ipairs({ "core", "extended", "experimental" }) do
+        scores.tiers[tier] = Reporting.scoreFor(tierCounts[tier])
+    end
+    results.scores = scores
+
     local okPrint, printErr = pcall(Reporting.printSummary)
     if not okPrint then
         printFn("[Isotope] Summary could not be printed: " .. tostring(printErr))
@@ -6981,7 +7120,7 @@ function Reporting.finish()
     results.scoreShare = nil
     results.clipboardLink = nil
     local okUpload, uploadErr = pcall(function()
-        if config.submitScore or config.shareResult then
+        if ScoreApi.sends() and not results.notSent then
             printFn("[Isotope] Uploading result...")
         end
         results.scoreSubmission = ScoreApi.submitScore()
@@ -7383,14 +7522,19 @@ RobloxCheck.GAME_ID = 101711677995395
 
 RobloxCheck.GAME_NAME = "a simple baseplate."
 
-function RobloxCheck.showJoinWindow()
+function RobloxCheck.guiParents()
+    local parents = {}
+    local gethui = resolveApi("gethui")
+    if type(gethui) == "function" then pcall(function() insert(parents, (gethui())) end) end
+    pcall(function() insert(parents, (getGame():GetService("Players").LocalPlayer:WaitForChild("PlayerGui", 5))) end)
+    return parents
+end
+
+function RobloxCheck.showJoinWindow(measured, again)
     local link = "https://www.roblox.com/games/start?placeId=" .. fmt("%d", RobloxCheck.GAME_ID)
     local gameObj = getGame()
     local player = gameObj:GetService("Players").LocalPlayer
-    local parent
-    local gethui = resolveApi("gethui")
-    if type(gethui) == "function" then pcall(function() parent = gethui() end) end
-    parent = parent or player:WaitForChild("PlayerGui", 5)
+    local parent = RobloxCheck.guiParents()[1]
     local old = parent:FindFirstChild("IsotopeJoinGame")
     if old then old:Destroy() end
 
@@ -7402,7 +7546,7 @@ function RobloxCheck.showJoinWindow()
     end
     local screen = add("ScreenGui", nil, { Name = "IsotopeJoinGame", ResetOnSpawn = false, DisplayOrder = 1000 })
     local window = add("Frame", screen, {
-        AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(360, 190),
+        AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(360, 250),
         BackgroundColor3 = Color3.fromRGB(24, 26, 32), BorderSizePixel = 0,
     })
     add("UICorner", window, { CornerRadius = UDim.new(0, 10) })
@@ -7416,13 +7560,25 @@ function RobloxCheck.showJoinWindow()
     label("Wrong game", 14, 26, 20, Enum.Font.GothamBold)
     local note = label("Isotope only runs in \"" .. RobloxCheck.GAME_NAME .. "\". Join it, then run Isotope again.",
         44, 76, 14, Enum.Font.Gotham)
+    label("Measured: " .. measured, 122, 70, 10, Enum.Font.Gotham).TextColor3 = Color3.fromRGB(150, 154, 166)
+    local pressed, pressedAt
     local function button(text, x, width, color, action)
         local item = add("TextButton", window, {
             Text = text, Position = UDim2.new(0, x, 1, -56), Size = UDim2.fromOffset(width, 38), BorderSizePixel = 0,
             BackgroundColor3 = color, TextColor3 = Color3.new(1, 1, 1), TextSize = 14, Font = Enum.Font.GothamBold,
         })
         add("UICorner", item, { CornerRadius = UDim.new(0, 8) })
-        item.Activated:Connect(action)
+        item.Activated:Connect(function(input)
+            -- A person brings an InputObject along, and cannot press two buttons at once.
+            local now = cpuNow()
+            local person = typeof(input) == "InputObject" and not (pressed and pressed ~= text and now - pressedAt < 0.1)
+            pressed, pressedAt = text, now
+            if person or not again then return action() end
+            local start = again
+            again = nil
+            screen:Destroy()
+            RobloxCheck.pressedByItself(start)
+        end)
     end
     local function copyLink(before)
         local setclipboard = resolveApi("setclipboard")
@@ -7449,11 +7605,282 @@ function RobloxCheck.showJoinWindow()
     screen.Parent = parent
 end
 
-function RobloxCheck.requireGameOrExplain()
+function RobloxCheck.pressedByItself(start)
+    printFn("[Isotope] The buttons of the window were pressed without a person, so this is an env logger. Isotope starts now")
+    RobloxCheck.outside = { sure = true }
+    RobloxCheck.seen.notClient, CHECK_LOG.light = true, true
+    insert(RobloxCheck.seen.wrong, "buttons pressed by itself")
+    insert(RobloxCheck.seen.text, "buttons pressed by itself!")
+    taskLib.spawn(function()
+        local ok, problem = pcall(start)
+        if not ok then warnFn(problem) end
+    end)
+end
+
+RobloxCheck.CONSTRUCTORS = { "Vector2.new", "Vector3.new", "CFrame.new", "CFrame.Angles", "Color3.new", "Color3.fromRGB",
+    "UDim.new", "UDim2.new", "Instance.new" }
+
+function RobloxCheck.timeEngine()
+    local V2, V3, CF, C3, Inst = resolve("Vector2"), resolve("Vector3"), resolve("CFrame"), resolve("Color3"), resolve("Instance")
+    local a, b = V3.new(1, 0, 0), V3.new(0, 1, 0)
+    local frame = CF.new(10, 5, 0) * CF.Angles(0, pi / 4, 0)
+    local function time(fn, count)
+        for _ = 1, count do fn() end
+        local best = math.huge
+        for _ = 1, 9 do
+            local started = cpuNow()
+            for _ = 1, count do fn() end
+            best = min(best, cpuNow() - started)
+        end
+        return best / count * 1e9
+    end
+    local base = time(function() end, 2000)
+    local timed = {}
+    for _, entry in ipairs({
+        { "Vector2.new", 500, 1, function() return V2.new(1, 2) end },
+        { "Vector3:Dot/Cross", 500, 2, function() return a:Dot(b), a:Cross(b) end },
+        { "CFrame.new", 500, 1, function() return CF.new(1, 2, 3) end },
+        { "CFrame:Inverse", 500, 1, function() return frame:Inverse() end },
+        { "Color3.new", 500, 1, function() return C3.new(0.5, 0.25, 1) end },
+        { "Instance.new Part", 20, 1, function() Inst.new("Part"):Destroy() end },
+        { "string.format", 500, 1, function() return format("%d %.2f %s", 42, 3.14, "test") end },
+        { "math.sqrt/sin/cos", 500, 3, function() return math.sqrt(2), math.sin(pi / 4), math.cos(pi / 4) end },
+        { "table.insert/remove", 20, 200, function()
+            local list = {}
+            for index = 1, 100 do table.insert(list, index) end
+            for _ = 1, 100 do table.remove(list) end
+        end },
+    }) do
+        local ok, cost = pcall(time, entry[4], entry[2])
+        if ok then insert(timed, { name = entry[1], nsPerOp = max(cost - base, base * 0.1) / entry[3] }) end
+    end
+    return timed
+end
+
+RobloxCheck.LOOKS = {
+    { "numbers", function()
+        -- The engine keeps these numbers in 32 bits, and Luau counts in 64.
+        local value = math.random() + 0.1
+        local short = string.unpack("<f", string.pack("<f", value))
+        local right = resolve("Vector2").new(value, 0).X == short and resolve("CFrame").new(value, 0, 0).X == short
+        return right, right and "32-bit" or "64-bit", true
+    end },
+    { "constructors", function()
+        local inLua = 0
+        for _, path in ipairs(RobloxCheck.CONSTRUCTORS) do
+            local fn = resolve(path)
+            if type(fn) ~= "function" then return false, path .. " missing", true end
+            local source = closureSource(fn)
+            if type(source) == "string" and source ~= "" and not isCSource(source) then inLua = inLua + 1 end
+        end
+        return inLua < 3, inLua == 0 and "native" or inLua .. " in Lua", true
+    end },
+    { "waits", function()
+        -- task.wait returns late, never early, and both clocks move along with it.
+        local started, date = cpuNow(), wallNow()
+        taskLib.wait(0.25)
+        local took, passed = cpuNow() - started, wallNow() - date
+        return took > 0.125 and passed > 0.1 and passed < took + 5, fmt("%.2fs", min(took, passed)), true
+    end },
+    { "frames", function()
+        -- A thread that waits is resumed once in every frame, whatever the frame rate is.
+        local beats, sum, lengths, kinds = 0, 0, {}, 0
+        local connection = getGame():GetService("RunService").Heartbeat:Connect(function(length)
+            beats = beats + 1
+            if type(length) ~= "number" then return end
+            sum = sum + length
+            if not lengths[length] then lengths[length], kinds = true, kinds + 1 end
+        end)
+        local started = cpuNow()
+        for _ = 1, 15 do taskLib.wait() end
+        local took = cpuNow() - started
+        connection:Disconnect()
+        if beats < 4 then return false, beats .. " of 15", true end
+        local right = kinds >= 3 and sum > took * 0.5 and sum < took * 2 + 1
+        return right, fmt("%d in %.2fs", beats, took) .. (right and "" or fmt(" (%d lengths, %.2fs in all)", kinds, sum))
+    end },
+    { "connection", function()
+        if RobloxCheck.inStudio() then return nil end
+        local replicator = getGame():GetService("NetworkClient"):FindFirstChildOfClass("ClientReplicator")
+        return replicator ~= nil, replicator and "yes" or "none"
+    end, true },
+    { "objects", function()
+        -- Roblox's own scripts and menus alone are thousands of them.
+        local gameObj = getGame()
+        local count, below = gameObj:GetService("Stats").InstanceCount, #gameObj:GetDescendants()
+        if type(count) ~= "number" then count = 0 end
+        local right
+        if count >= 2000 and below >= 300 then right = true elseif count < 500 or below < 150 then right = false end
+        return right, fmt("%d/%d", count, below)
+    end, true },
+    { "motion", function()
+        -- Parts only move near the player. This one flies, so gravity does not matter.
+        local player = getGame():GetService("Players").LocalPlayer
+        local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+        if not root or player.GameplayPaused == true then return nil, "no character" end
+        local part, V3 = resolve("Instance").new("Part"), resolve("Vector3")
+        local ok, moved = pcall(function()
+            part.CanCollide, part.CanTouch, part.CanQuery, part.Transparency = false, false, false, 1
+            part.Position = root.Position + V3.new(0, 30, 0)
+            part.Parent = resolve("workspace")
+            part.AssemblyLinearVelocity = V3.new(0, 40, 0)
+            local from, far, started = part.Position.Y, 0, cpuNow()
+            for _ = 1, 120 do
+                taskLib.wait()
+                far = max(far, abs(part.Position.Y - from))
+                if far > 0.5 or cpuNow() - started > 1 then break end
+            end
+            return far
+        end)
+        pcall(function() part:Destroy() end)
+        if not ok then error(moved, 0) end
+        return moved > 0.5, fmt("%.1f studs", moved)
+    end },
+    { "layout", function()
+        local InstanceLib, U2 = resolve("Instance"), resolve("UDim2")
+        local screen = InstanceLib.new("ScreenGui")
+        local ok, right, text = pcall(function()
+            local frame, wide, narrow = InstanceLib.new("Frame"), InstanceLib.new("TextLabel"), InstanceLib.new("TextLabel")
+            screen.ResetOnSpawn = false
+            frame.Size, frame.BackgroundTransparency, frame.Parent = U2.fromScale(0.5, 0.25), 1, screen
+            for label, letters in pairs({ [wide] = "WWWWWW", [narrow] = "iiiiii" }) do
+                label.Text, label.TextSize, label.TextTransparency, label.BackgroundTransparency = letters, 20, 1, 1
+                label.Size, label.Parent = U2.fromOffset(400, 40), frame
+            end
+            local parents = RobloxCheck.guiParents()
+            if #parents == 0 then return nil, "no place" end
+            local size, view
+            for _, parent in ipairs(parents) do
+                screen.Parent = parent
+                for _ = 1, 10 do
+                    taskLib.wait()
+                    size, view = frame.AbsoluteSize, screen.AbsoluteSize
+                    if view.X > 50 and narrow.TextBounds.X > 0 then break end
+                end
+                if view.X > 50 then break end
+            end
+            if view.X > 0 and view.X <= 50 then return nil, "minimized" end
+            local wideText, narrowText = wide.TextBounds.X, narrow.TextBounds.X
+            local fits = view.X > 50 and abs(size.X - view.X / 2) <= 1 and abs(size.Y - view.Y / 4) <= 1
+                and narrowText > 0 and wideText > narrowText * 1.5
+            return fits, fits and "ok" or fmt("%.0f of %.0f, text %.0f and %.0f", size.X, view.X, wideText, narrowText)
+        end)
+        pcall(function() screen:Destroy() end)
+        if not ok then error(right, 0) end
+        return right, text
+    end },
+    { "engine", function()
+        -- The questions of the spoof check. One or two wrong answers show nothing for sure.
+        local questions, right, wrong = RobloxCheck.behaviors(), 0, 0
+        for _, entry in ipairs(questions) do
+            local ok, answer = pcall(entry[2])
+            if ok and answer then right = right + 1 elseif ok then wrong = wrong + 1 end
+        end
+        local result
+        if right == #questions then result = true elseif wrong >= 3 then result = false end
+        return result, right .. " of " .. #questions
+    end },
+}
+
+RobloxCheck.SPEED = { "speed", function()
+    local speed = Reporting.engineSpeed(RobloxCheck.timeEngine())
+    if not speed then return nil, "no times" end
+    local right
+    if speed.slow * 4 <= speed.measured then right = true elseif speed.slow * 2 > speed.measured then right = false end
+    return right, fmt("%d of %d slow", speed.slow, speed.measured)
+end }
+
+function RobloxCheck.look(more)
+    if RobloxCheck.seen then return RobloxCheck.seen end
+    local seen = { wrong = {}, sure = false, unclear = 0, text = {} }
+    local function take(entry)
+        local ok, right, text, sure
+        for _ = 1, 3 do
+            ok, right, text, sure = pcall(entry[2])
+            if not ok or right ~= false then break end
+        end
+        if not ok then
+            text, sure = "error", nil
+            if entry[3] then right = false else right = nil end
+        end
+        if not text then return end
+        local mark = ""
+        if right == false then
+            mark = "!"
+            insert(seen.wrong, entry[1] .. " " .. text)
+            seen.sure = seen.sure or sure == true
+        elseif right == nil then
+            mark = "?"
+            seen.unclear = seen.unclear + 1
+        end
+        insert(seen.text, entry[1] .. " " .. text .. mark)
+    end
+    local before, after, last
+    if more then before, after, last = more() end
+    if before then take(before) end
+    for _, entry in ipairs(RobloxCheck.LOOKS) do take(entry) end
+    if after then take(after) end
+    for _, entry in ipairs({ RobloxCheck.SPEED, last }) do
+        if not seen.sure and #seen.wrong < 2 then take(entry) end
+    end
+    -- The place has no part in this, so the label is the same with the game's ID and without.
+    seen.notClient = seen.sure or #seen.wrong >= 2
+    RobloxCheck.seen = seen
+    CHECK_LOG.light = seen.notClient
+    return seen
+end
+
+function RobloxCheck.fullLooks()
+    local before, after = ScoreApi.clockLooks()
+    return before, after, { "hidden Lua", SpoofScan.hiddenLua }
+end
+
+function RobloxCheck.measured()
+    return RobloxCheck.seen and concat(RobloxCheck.seen.text, ", ") or "nothing"
+end
+
+function RobloxCheck.placeSign()
+    local gameObj = getGame()
+    local okId, id = pcall(function() return gameObj.PlaceId end)
+    if not okId or type(id) ~= "number" or id % 1 ~= 0 or id < 0 then return "game.PlaceId is not a place ID", true end
+    if id == 0 and not RobloxCheck.inStudio() then return "game.PlaceId is 0", false end
+    local okName, name = pcall(resolveApi("identifyexecutor"))
+    name = okName and type(name) == "string" and lower(name) or ""
+    for _, word in ipairs(RobloxCheck.LOGGER_NAMES) do
+        if find(name, word, 1, true) then return "its name says so", false end
+    end
+    return nil
+end
+
+function RobloxCheck.inStudio()
+    local ok, studio = pcall(function() return getGame():GetService("RunService"):IsStudio() end)
+    return ok and studio == true
+end
+
+function RobloxCheck.requireGameOrExplain(more, again)
+    local known = RobloxCheck.outside
+    RobloxCheck.outside = nil
     if not RobloxCheck.isRobloxEnvironment() then return end -- explained later in the run
     local placeId = safeGet(getGame(), "PlaceId", 0)
     if placeId == RobloxCheck.GAME_ID then return end
-    pcall(RobloxCheck.showJoinWindow)
+    if known then -- from an earlier look in this copy
+        RobloxCheck.outside = known
+        return
+    end
+
+    local okSign, sign, sure = pcall(RobloxCheck.placeSign)
+    if not okSign then sign, sure = nil, nil end
+    local seen = RobloxCheck.look(more)
+    if seen.notClient then sure = true end
+    -- Studio has no player and no executor functions, so more of it is unclear.
+    if sign or #seen.wrong > 0 or seen.unclear > (RobloxCheck.inStudio() and 4 or 2) then
+        RobloxCheck.outside = { sure = sure == true }
+        printFn("[Isotope] This is not a real Roblox client, so it does not have to be in the game ("
+            .. (sign or seen.wrong[1] or "too much is unclear") .. ")")
+        return
+    end
+
+    pcall(RobloxCheck.showJoinWindow, RobloxCheck.measured(), again)
     error(concat({
         "Isotope: you're not in the right game, so nothing was tested.",
         "  Join this game and run Isotope again:",
@@ -7461,7 +7888,9 @@ function RobloxCheck.requireGameOrExplain()
         "  Game ID: " .. fmt("%d", RobloxCheck.GAME_ID),
         "  Link: https://www.roblox.com/games/" .. fmt("%d", RobloxCheck.GAME_ID),
         "  You are in: " .. tostring(placeId),
-        "  Environment loggers: set game.PlaceId to the game ID above.",
+        "  Env loggers can run Isotope anywhere, but this looks like a real Roblox client:",
+        "  " .. RobloxCheck.measured(),
+        "  If it is an env logger, set game.PlaceId to the game ID above.",
     }, "\n"), 0)
 end
 
@@ -7480,7 +7909,11 @@ function Isotope.run(options)
     if config.printConfigOnly and not (type(options) == "table" and options.printConfigOnly == false) then
         return Isotope.showConfig()
     end
-    RobloxCheck.requireGameOrExplain()
+    -- Looking takes a moment, and no second run may start meanwhile.
+    RUN_ACTIVE = currentThread
+    local okPlace, placeErr = pcall(RobloxCheck.requireGameOrExplain, RobloxCheck.fullLooks, function() Isotope.run(options) end)
+    RUN_ACTIVE = nil
+    if not okPlace then error(placeErr, 0) end
 
     local persistentConfig = config
     if type(options) == "table" then
@@ -7509,6 +7942,7 @@ function Isotope.run(options)
         resetRun()
         CrashLog.reset()
         pcall(ScoreApi.takeTicket)
+        pcall(RobloxCheck.look, ScoreApi.clockLooks)
         SpoofScan.before()
         results.environment = Reporting.readEnvironment()
         Reporting.printHeader()
@@ -7782,7 +8216,7 @@ local function startCheckFiles()
     ConfigMgr.suites = {}
     for index, suite in ipairs(CHECK_SUITES) do
         ConfigMgr.suites[index] = { name = suite[1], run = function()
-            host.config = config
+            host.config, host.light = config, CHECK_LOG.light
             addResults(RUNNERS[suite[2]](suite[1]))
         end }
     end
@@ -7792,10 +8226,13 @@ if SIGNED_CHECKS then startCheckFiles() end
 
 -- The website's loader starts the run itself. On its own, this file starts it here.
 if not SIGNED_CHECKS then
-    RobloxCheck.requireGameOrExplain()
-    loadCheckFiles()
-    startCheckFiles()
-    Isotope.run()
+    local function start()
+        RobloxCheck.requireGameOrExplain(RobloxCheck.fullLooks, start)
+        loadCheckFiles()
+        startCheckFiles()
+        Isotope.run()
+    end
+    start()
 end
 
 return Isotope
